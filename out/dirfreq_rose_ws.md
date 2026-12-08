@@ -1,0 +1,16 @@
+haneda All ws>=5: n=862248 (51.8%), 上位: S:8.72, NNW:7.94, N:6.81, SSW:6.78
+haneda NDJF ws>=5: n=254575 (46.8%), 上位: NNW:15.09, N:9.99, NNE:5.27, NW:3.48
+haneda MASO ws>=5: n=304223 (54.8%), 上位: N:8.28, NNW:7.58, S:7.04, NNE:6.70
+haneda MJJA ws>=5: n=303450 (53.7%), 上位: S:17.80, SSW:11.86, ENE:3.57, NE:3.53
+haneda All ws>=10: n=97104 (5.8%), 上位: SSW:1.48, NNW:1.40, S:1.00, N:0.58
+haneda NDJF ws>=10: n=30187 (5.6%), 上位: NNW:2.58, N:0.79, SW:0.73, SSW:0.53
+haneda MASO ws>=10: n=37691 (6.8%), 上位: SSW:1.84, NNW:1.46, S:1.05, N:0.77
+haneda MJJA ws>=10: n=29226 (5.2%), 上位: SSW:2.03, S:1.78, SW:0.35, NNW:0.20
+narita All ws>=5: n=293543 (24.5%), 上位: NNE:4.07, N:2.82, NE:2.71, NW:2.21
+narita NDJF ws>=5: n=79215 (20.1%), 上位: NW:4.65, N:3.13, NNW:3.00, NNE:2.35
+narita MASO ws>=5: n=118411 (29.5%), 上位: NNE:6.08, N:4.06, NE:3.98, SSW:1.90
+narita MJJA ws>=5: n=95917 (23.7%), 上位: NNE:3.77, SSE:3.24, SE:2.90, NE:2.88
+narita All ws>=10: n=13335 (1.1%), 上位: N:0.18, NNE:0.18, NW:0.18, SW:0.17
+narita NDJF ws>=10: n=3982 (1.0%), 上位: NW:0.32, SW:0.15, NNW:0.15, N:0.14
+narita MASO ws>=10: n=6677 (1.7%), 上位: NNE:0.30, N:0.29, SW:0.21, NW:0.21
+narita MJJA ws>=10: n=2676 (0.7%), 上位: NNE:0.15, SW:0.14, N:0.11, SSW:0.07
