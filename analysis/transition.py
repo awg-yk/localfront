@@ -10,8 +10,7 @@ def b16(a): return (np.round(np.asarray(a)/22.5).astype(int)) % 16
 for name in ['haneda','narita']:
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
     ev['m'] = ev.t.dt.month; ev['b'] = b16(ev.before_dir); ev['a'] = b16(ev.after_dir)
-    for K,L,fs,sz in [(8,['N','NE','E','SE','S','SW','W','NW'],7,(20,5.2)),
-                      (16,['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],6,(24,6.6))]:
+    for K,L,fs,sz in [(16,['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],6,(24,6.6))]:
         step = 360/K
         bk = (np.round(ev.before_dir/step).astype(int)) % K; ak = (np.round(ev.after_dir/step).astype(int)) % K
         fig, axs = plt.subplots(1,4, figsize=sz)
@@ -25,4 +24,4 @@ for name in ['haneda','narita']:
                 for j in range(K):
                     if M[i,j]: ax.text(j,i,M[i,j],ha='center',va='center',fontsize=fs,color='w' if M[i,j]>M.max()/2 else 'k')
         fig.suptitle(f'{name}: transition matrix (before -> after, {K} points, from-direction)'); fig.tight_layout()
-        fig.savefig(f'{O}/transition_{name}' + ('' if K==16 else '_8pt') + '.png', dpi=90); plt.close(fig)
+        fig.savefig(f'{O}/transition_{name}.png', dpi=90); plt.close(fig)
