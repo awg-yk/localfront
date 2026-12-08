@@ -3,6 +3,7 @@ import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True)
 LAB = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 SEAS3 = {'NDJF':[11,12,1,2],'MASO':[3,4,9,10],'MJJA':[5,6,7,8]}
 th = np.deg2rad(np.arange(16)*22.5)
@@ -17,4 +18,4 @@ for r,name in enumerate(['haneda','narita']):
         ax.set_xticks(th[::2]); ax.set_xticklabels(LAB[::2], fontsize=9); ax.tick_params(axis='y', labelsize=7)
         ax.set_title(f'{name}: {lab} (n={m.sum():,})', fontsize=11, pad=14)
 fig.suptitle('Wind rose of all 10-min observations (% , 16 points, from-direction)')
-fig.tight_layout(h_pad=3.5, rect=[0,0,1,0.95]); fig.savefig(f'{O}/dirfreq_rose.png', dpi=90)
+fig.tight_layout(h_pad=3.5, rect=[0,0,1,0.95]); fig.savefig(f'{FIG}/dirfreq_rose.png', dpi=90)

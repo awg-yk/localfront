@@ -2,7 +2,8 @@
 import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-O = sys.argv[1]; W = 36   # ±6h (10分値で36点)
+O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True); W = 36   # ±6h (10分値で36点)
 SEAS = {12:'DJF',1:'DJF',2:'DJF',3:'MAM',4:'MAM',5:'MAM',6:'JJA',7:'JJA',8:'JJA',9:'SON',10:'SON',11:'SON'}
 def quad(d):   # 風向を8方位程度でなく4象限(北/東/南/西)に
     return ['N','E','S','W'][int(((d+45)%360)//90)]
@@ -54,7 +55,7 @@ for name in ['haneda','narita']:
     for a in ax[:,2]: a.set_ylim(bottom=0)
     # 風向成分の合成(全事例)
     fig.suptitle(f'{name}: composites around wind shift (median, IQR)'); fig.tight_layout()
-    fig.savefig(f'{O}/composite_{name}.png', dpi=90); plt.close(fig)
+    fig.savefig(f'{FIG}/composite_{name}.png', dpi=90); plt.close(fig)
     # 数値要約
     base_rain = (df.rain>0).mean()*100
     L = [f'## {name} (n={len(ev)})', f'降水(>0mm)10分値の気候学的頻度: {base_rain:.1f}%']

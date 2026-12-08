@@ -1,2 +1,2 @@
-out/*.pkl
+out/data/*.pkl
 __pycache__/

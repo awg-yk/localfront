@@ -3,6 +3,7 @@ import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True)
 LAB = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 SEAS4 = {'DJF':[12,1,2],'MAM':[3,4,5],'JJA':[6,7,8],'SON':[9,10,11]}
 SEAS3 = {'NDJF':[11,12,1,2],'MASO':[3,4,9,10],'MJJA':[5,6,7,8]}
@@ -26,4 +27,4 @@ for name in ['haneda','narita']:
                     for j in range(K):
                         if M[i,j]: ax.text(j,i,M[i,j],ha='center',va='center',fontsize=fs,color='w' if M[i,j]>M.max()/2 else 'k')
             fig.suptitle(f'{name}: transition matrix (before -> after, {K} points, from-direction)'); fig.tight_layout()
-            fig.savefig(f'{O}/transition_{name}{suf}.png', dpi=90); plt.close(fig)
+            fig.savefig(f'{FIG}/transition_{name}{suf}.png', dpi=90); plt.close(fig)

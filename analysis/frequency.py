@@ -3,6 +3,7 @@ import sys, numpy as np, pandas as pd, calendar
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True)
 SEAS3 = {'NDJF':[11,12,1,2],'MASO':[3,4,9,10],'MJJA':[5,6,7,8]}
 COL = {'NDJF':'#3366aa','MASO':'#dd8833','MJJA':'#cc3344'}
 fig, axs = plt.subplots(2,2, figsize=(12,9))
@@ -24,7 +25,7 @@ for r,name in enumerate(['haneda','narita']):
     for i,(v,c) in enumerate(zip(ch.values/yrs, ch.values)): ax.text(i, v, str(c), ha='center', va='bottom', fontsize=7)
     ax.set_ylim(top=(ch.values/yrs).max()*1.1); ax.set_xticks(range(0,24,2)); ax.set_title(f'{name}: events per year by hour (JST, label = total count)'); ax.set_xlabel('hour'); ax.set_ylabel('events / year')
     rows.append((name, per_month, ch/yrs, cm, ch))
-fig.tight_layout(); fig.savefig(f'{O}/frequency.png', dpi=90)
+fig.tight_layout(); fig.savefig(f'{FIG}/frequency.png', dpi=90)
 L=[]
 for name,pm,hy,cm,ch in rows:
     L += [f'## {name}', '月別 件/月: '+', '.join(f'{m}月:{v:.2f}' for m,v in pm.items()),

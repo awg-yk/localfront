@@ -2,6 +2,7 @@ import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True)
 try:
     import japanize_matplotlib  # noqa
 except Exception:
@@ -47,5 +48,5 @@ lines += ['## 2地点対応(共通期間2003-)', f'成田事例 {len(n0)} 件の
           f'  ±1h以内 {(abs(d)<=60).sum()} 件, ±3h以内 {(abs(d)<=180).sum()} 件',
           f'  時間差(羽田-成田) 中央値 {np.median(d):.0f} 分' if len(d) else '']
 ax[1,2].axis('off')
-plt.tight_layout(); plt.savefig(f'{O}/summary.png', dpi=110)
+plt.tight_layout(); plt.savefig(f'{FIG}/summary.png', dpi=110)
 open(f'{O}/summary.md','w').write('\n'.join(lines)); print('\n'.join(lines))

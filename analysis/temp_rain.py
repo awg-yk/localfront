@@ -3,6 +3,7 @@ import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True)
 SEAS3 = {'NDJF':[11,12,1,2],'MASO':[3,4,9,10],'MJJA':[5,6,7,8]}
 def seas(m): return next(k for k,v in SEAS3.items() if m in v)
 fig, axs = plt.subplots(2,4, figsize=(22,9)); L=[]
@@ -50,5 +51,5 @@ for r,name in enumerate(['haneda','narita']):
           '降水(前後約1h): あり %d件 (%.0f%%), 内訳 %s'%(ev.rain.sum(), ev.rain.mean()*100, ev.rtype.value_counts().to_dict()),
           '季節別 降水あり(%) 急変/気候値:\n'+pd.DataFrame({'event':(R['mean']*100).round(1),'climatology':(base.reindex(list(SEAS3))*100).round(1)}).to_string(),
           '気温変化(中央値) 降水あり/なし: %.2f / %.2f ; 気温変化階級(%%):\n%s'%(ev[ev.rain].dtemp.median(), ev[~ev.rain].dtemp.median(), P2.round(0).astype(int).to_string()), '']
-fig.tight_layout(); fig.savefig(f'{O}/temp_rain.png', dpi=90)
+fig.tight_layout(); fig.savefig(f'{FIG}/temp_rain.png', dpi=90)
 open(f'{O}/temp_rain.md','w').write('\n'.join(L)); print('\n'.join(L))

@@ -4,7 +4,8 @@ import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from detect import angdiff
-O = sys.argv[1]; N = 3
+O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True); N = 3
 DIFFS = [30,45,60,75,90,105,120]; WSS = [2,3,4,5,6,7,8]
 
 def prep(df):
@@ -63,7 +64,7 @@ for r,name in enumerate(['haneda','narita']):
                 v = M.values[i,j]
                 if np.isfinite(v): ax.text(j,i,f'{v:.0f}' if k in('per_year','sw_after') else f'{v:.1f}', ha='center', va='center', fontsize=7, color='w')
         fig.colorbar(im, ax=ax, shrink=.8)
-fig.tight_layout(); fig.savefig(f'{O}/threshold_sensitivity.png', dpi=90)
+fig.tight_layout(); fig.savefig(f'{FIG}/threshold_sensitivity.png', dpi=90)
 pd.set_option('display.width',200)
 for name in ['haneda','narita']:
     print(name); print(R[(R.station==name)&(R.ws==5)][['diff','n','per_year','cool_enrich','abs_dT','rain_enrich','sw_after','n_after','e_after']].round(2).to_string(index=False))

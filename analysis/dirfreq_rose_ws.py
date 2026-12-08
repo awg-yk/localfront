@@ -3,6 +3,7 @@ import sys, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 O = sys.argv[1]
+import os; FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures'); os.makedirs(FIG, exist_ok=True)
 LAB = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 SEAS3 = {'NDJF':[11,12,1,2],'MASO':[3,4,9,10],'MJJA':[5,6,7,8]}
 th = np.deg2rad(np.arange(16)*22.5); THR=[5,10]; L=[]
@@ -20,5 +21,5 @@ for name in ['haneda','narita']:
             ax.set_title(f'{name}: {lab}, ws>={t} m/s\n(n={n:,}, {n/m.sum()*100:.1f}% of obs)', fontsize=10, pad=14)
             L.append(f'{name} {lab} ws>={t}: n={n} ({n/m.sum()*100:.1f}%), 上位: '+', '.join(f'{LAB[i]}:{p[i]:.2f}' for i in np.argsort(p)[::-1][:4]))
     fig.suptitle(f'{name}: wind rose for strong winds (% of all 10-min obs in each period, 16 points, from-direction)')
-    fig.tight_layout(h_pad=4, rect=[0,0,1,0.95]); fig.savefig(f'{O}/dirfreq_rose_ws_{name}.png', dpi=90); plt.close(fig)
+    fig.tight_layout(h_pad=4, rect=[0,0,1,0.95]); fig.savefig(f'{FIG}/dirfreq_rose_ws_{name}.png', dpi=90); plt.close(fig)
 open(f'{O}/dirfreq_rose_ws.md','w').write('\n'.join(L)); print('\n'.join(L))
