@@ -20,7 +20,9 @@ for r,name in enumerate(['haneda','narita']):
     ax=axs[r,0]; ax.bar(range(1,13), per_month.values, color='#557799'); ax.set_xticks(range(1,13))
     for i,(v,c) in enumerate(zip(per_month.values, cm.values)): ax.text(i+1, v, str(c), ha='center', va='bottom', fontsize=7)
     ax.set_title(f'{name}: events per month (label = total count)'); ax.set_xlabel('month'); ax.set_ylabel('events / month')
-    ax=axs[r,1]; ax.bar(range(24), ch.values/yrs, color='#775533'); ax.set_xticks(range(0,24,2)); ax.set_title(f'{name}: events per year by hour (JST)'); ax.set_xlabel('hour'); ax.set_ylabel('events / year')
+    ax=axs[r,1]; ax.bar(range(24), ch.values/yrs, color='#775533')
+    for i,(v,c) in enumerate(zip(ch.values/yrs, ch.values)): ax.text(i, v, str(c), ha='center', va='bottom', fontsize=7)
+    ax.set_ylim(top=(ch.values/yrs).max()*1.1); ax.set_xticks(range(0,24,2)); ax.set_title(f'{name}: events per year by hour (JST, label = total count)'); ax.set_xlabel('hour'); ax.set_ylabel('events / year')
     rows.append((name, per_month, ch/yrs, cm, ch))
 fig.tight_layout(); fig.savefig(f'{O}/frequency.png', dpi=90)
 L=[]
