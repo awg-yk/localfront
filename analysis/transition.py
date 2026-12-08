@@ -11,7 +11,7 @@ def b16(a): return (np.round(np.asarray(a)/22.5).astype(int)) % 16
 for name in ['haneda','narita']:
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
     ev['m'] = ev.t.dt.month; ev['b'] = b16(ev.before_dir); ev['a'] = b16(ev.after_dir)
-    for SEAS,suf in [(SEAS4,''),(SEAS3,'_3season')]:
+    for SEAS,suf in [(SEAS3,'')]:
         for K,L,fs,sz in [(16,['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],6,(24,6.6) if len(SEAS)==4 else (19,6.6))]:
             step = 360/K
             bk = (np.round(ev.before_dir/step).astype(int)) % K; ak = (np.round(ev.after_dir/step).astype(int)) % K
