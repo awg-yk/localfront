@@ -23,9 +23,9 @@ FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 W = 36   # 前後6時間 = 10分値で36点
 
-# 月 → 季節名(3区分: NDJF=11〜2月、MASO=3・4・9・10月、MJJA=5〜8月)
-SEAS = {11: 'NDJF', 12: 'NDJF', 1: 'NDJF', 2: 'NDJF', 3: 'MASO', 4: 'MASO', 9: 'MASO', 10: 'MASO',
-        5: 'MJJA', 6: 'MJJA', 7: 'MJJA', 8: 'MJJA'}
+# 月 → 季節名(気象学の標準的な4区分: DJF=12〜2月、MAM=3〜5月、JJA=6〜8月、SON=9〜11月)
+SEAS = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJA', 7: 'JJA', 8: 'JJA',
+        9: 'SON', 10: 'SON', 11: 'SON'}
 
 
 def quad(d):
@@ -91,7 +91,7 @@ for name in ['haneda', 'narita']:
     ev.to_csv(f'{O}/{name}_events_ext.csv', index=False)
 
     # グループ分けの定義(列名 → その列で分ける値)
-    groups = {'season': ['NDJF', 'MASO', 'MJJA'], 'daynight': ['day', 'night'],
+    groups = {'season': ['DJF', 'MAM', 'JJA', 'SON'], 'daynight': ['day', 'night'],
               'dTsign': ['cooling', 'steady', 'warming']}
     top = ev.pair.value_counts().head(4).index.tolist()    # 風向遷移は件数の多い上位4種類だけ
     groups['pair'] = top

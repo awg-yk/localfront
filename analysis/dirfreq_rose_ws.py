@@ -7,8 +7,8 @@
     各方位の値 = (その方位で風速が閾値以上の観測数) ÷ (その期間の全観測数) × 100 (%)
     ※分母は「強風の観測数」ではなく「その期間の全観測数」。
       つまり「全体のうち何%が、その方位の強風か」を表す(全方位の合計 = 強風の出現割合)。
-    行 = 風速条件(上段 5 m/s以上、下段 10 m/s以上)、列 = 全期間 / NDJF / MASO / MJJA。
-    放射軸の最大値は、同じ行(同じ風速条件)の4枚で共通。
+    行 = 風速条件(上段 5 m/s以上、下段 10 m/s以上)、列 = 全期間 / DJF / MAM / JJA / SON。
+    放射軸の最大値は、同じ行(同じ風速条件)の5枚で共通。
 出力: dirfreq_rose_ws_haneda.png, dirfreq_rose_ws_narita.png, dirfreq_rose_ws.md(数値)
 """
 import sys, os
@@ -21,7 +21,7 @@ FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 
 LAB = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-SEAS3 = {'NDJF': [11, 12, 1, 2], 'MASO': [3, 4, 9, 10], 'MJJA': [5, 6, 7, 8]}
+SEAS4 = {'DJF': [12, 1, 2], 'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11]}
 th = np.deg2rad(np.arange(16) * 22.5)    # 各方位の棒を置く角度(rad)
 THR = [5, 10]                            # 風速の閾値(m/s)
 L = []                                   # md に書き出す数値
@@ -30,15 +30,15 @@ for name in ['haneda', 'narita']:
     df = pd.read_pickle(f'{O}/{name}_clean.pkl')
     d = df.dropna(subset=['wdir', 'ws'])                 # 風向・風速の両方がある観測だけ
     k = (d.wdir / 22.5).round().astype(int) % 16         # 風向を16方位の番号に丸める
-    # 4つの集合: 全期間と3季節(観測時刻の月で季節を決める)
-    sets = [('All', np.ones(len(d), bool))] + [(s, d.index.month.isin(ms)) for s, ms in SEAS3.items()]
+    # 5つの集合: 全期間と4季節(観測時刻の月で季節を決める)
+    sets = [('All', np.ones(len(d), bool))] + [(s, d.index.month.isin(ms)) for s, ms in SEAS4.items()]
 
-    fig, axs = plt.subplots(2, 4, figsize=(20, 10.5), subplot_kw=dict(projection='polar'))
+    fig, axs = plt.subplots(2, 5, figsize=(25, 10.5), subplot_kw=dict(projection='polar'))
     for r, t in enumerate(THR):
         strong = (d.ws >= t).values                      # 風速が閾値以上の観測
         # 各集合・各方位の割合(%): 分子=強風の観測数、分母=その集合の全観測数
         P = [np.bincount(k[m & strong], minlength=16) / m.sum() * 100 for _, m in sets]
-        rmax = max(p.max() for p in P) * 1.1             # 同じ行の4枚で軸をそろえる
+        rmax = max(p.max() for p in P) * 1.1             # 同じ行の5枚で軸をそろえる
 
         for c, ((lab, m), p) in enumerate(zip(sets, P)):
             ax = axs[r, c]

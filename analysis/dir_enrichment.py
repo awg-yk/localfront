@@ -10,7 +10,7 @@
     - 急変前の風向: 比較相手は「全観測」(急変前には風速の条件がないため)
     比 > 1: ふつうより急変で出やすい方位、比 < 1: 出にくい方位。
     縦軸は対数(2倍と1/2倍が同じ長さに見える)。急変の件数が3件未満の方位は不安定なので描かない。
-季節: 急変は開始時刻の月、比較相手は観測時刻の月で NDJF / MASO / MJJA に分ける。
+季節: 急変は開始時刻の月、比較相手は観測時刻の月で DJF / MAM / JJA / SON に分ける。
 出力: dir_enrichment.png、dir_enrichment.md(数値)
 """
 import sys, os
@@ -22,16 +22,16 @@ O = sys.argv[1]
 FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 LAB = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-SEAS3 = {'NDJF': [11, 12, 1, 2], 'MASO': [3, 4, 9, 10], 'MJJA': [5, 6, 7, 8]}
+SEAS4 = {'DJF': [12, 1, 2], 'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11]}
 MIN_N = 3          # これ未満の件数の方位は描かない
 b16 = lambda a: (np.round(np.asarray(a) / 22.5).astype(int)) % 16   # 角度 → 16方位の番号
 
-fig, axs = plt.subplots(2, 3, figsize=(20, 9), sharey=True); L = []
+fig, axs = plt.subplots(2, 4, figsize=(25, 9), sharey=True); L = []
 for r, name in enumerate(['haneda', 'narita']):
     df = pd.read_pickle(f'{O}/{name}_clean.pkl').dropna(subset=['wdir', 'ws'])
     kc = b16(df.wdir.values)                                   # 全観測の方位番号
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
-    for c, (sn, ms) in enumerate(SEAS3.items()):
+    for c, (sn, ms) in enumerate(SEAS4.items()):
         mo = df.index.month.isin(ms)                           # この季節の観測
         clim_all = np.bincount(kc[mo], minlength=16) / mo.sum()                     # 全観測の方位割合
         strong = mo & (df.ws.values >= 5)
