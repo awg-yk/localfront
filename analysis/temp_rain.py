@@ -8,14 +8,16 @@
     気温変化の階級: dtemp <= -1℃ を cooling、dtemp >= +1℃ を warming、その間を no change
     降水あり = 急変前60分(i-6〜i-1)または後60分(i〜i+5)の降水量合計が 0 mm より大きい
               (10分値12点の窓で、中央が急変の開始時刻)
-    ふつうの時(比較の基準) = 全期間の10分値について、同じ12点の窓の中に降水(>0 mm)がある割合を
-              季節ごとに求めたもの(急変とは無関係に、ふつう何%の窓で降水があるか)
 
 図A temp_change.png(問い: 急変で気温はどう変わるか)  上段=羽田、下段=成田
     左: 気温変化のヒストグラム(1℃刻み、±9℃で打ち切り。青=cooling、灰=no change、赤=warming)
     右: 季節別の cooling / no change / warming の割合(棒の上は 割合 と 件数)
-図B rain.png(問い: 急変は降水を伴いやすいか)  左=羽田、右=成田
-    季節別に「急変の前後に降水がある割合」と「ふつうの時の割合」を並べる(棒の上は 割合 と 件数)
+図B rain.png(問い: 急変の前後で、雨はいつ・どのくらい降るか)  左=羽田、右=成田
+    横軸 = 急変の開始時刻からの時間(3時間前〜3時間後を30分ずつ12区間に分ける)
+    縦軸 = その30分間に雨(10分値で降水量 > 0 mm)が1回でもあった事例の割合(%)
+    点線 = 基準。各事例と同じ月について、全期間の任意の30分間に雨がある割合を求め、事例で平均したもの
+           (急変の季節の偏りをそろえた「ふつうの時」の値)
+    ※10分値の時刻は10分間の終わりの時刻なので、「0〜30分後」の区間は開始点 i〜i+2 の3点にあたる。
 
 降水の有無と気温変化の関係(以前の4枚目のパネル)は図にせず、temp_rain.md に数値だけを残す。
 出力: temp_change.png、rain.png、temp_rain.md(数値)
@@ -34,7 +36,7 @@ SN = list(SEAS4)
 ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の階級
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}
 DEF_T = 'cooling: <= -1 C, no change: between, warming: >= +1 C  (after - before, 30-min means)'
-DEF_R = 'rain = precipitation > 0 mm within 60 min before or after the shift'
+DEF_R = 'bars: % of wind-shift events with rain (> 0 mm) in each 30-min interval;  dashed line: usual chance of rain in any 30 min (same months)'
 
 
 def seas(m):
@@ -43,7 +45,7 @@ def seas(m):
 
 
 figA, axA = plt.subplots(2, 2, figsize=(14, 9))
-figB, axB = plt.subplots(1, 2, figsize=(13, 5))
+figB, axB = plt.subplots(1, 2, figsize=(14, 5), sharey=True)
 L = []
 for r, name in enumerate(['haneda', 'narita']):
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
@@ -56,13 +58,6 @@ for r, name in enumerate(['haneda', 'narita']):
     ev['rain'] = (rb > 0) | (ra > 0)                                       # 前後どちらかで降水あり
     ev['rtype'] = np.select([(rb > 0) & (ra > 0), rb > 0, ra > 0],         # 降水のタイミングの内訳(md 用)
                             ['before+after', 'before only', 'after only'], 'none')
-
-    # --- ふつうの時の降水の割合: 全時刻について「12点の窓に降水がある」割合を季節別に ---
-    # rolling(12) は「その時刻を末尾とする12点」、shift(-5) で窓を「i-6〜i+5」にずらす
-    # (急変事例の降水の判定と同じ窓)。降水が欠測の時刻は除外する。
-    w = ((df.rain > 0).astype(float).rolling(12, min_periods=1).sum().shift(-5) > 0)
-    ok = df.rain.notna()
-    base = w[ok].groupby(df.index[ok].month.map(seas)).mean().reindex(SN)
 
     # === 図A 左: 気温変化のヒストグラム ========================================
     ax = axA[r, 0]
@@ -90,18 +85,35 @@ for r, name in enumerate(['haneda', 'narita']):
     ax.legend(fontsize=8, loc='upper left')
     ax.set_title(f'{name}: cooling / no change / warming by season', fontsize=11)
 
-    # === 図B: 季節別の降水あり割合(急変 vs ふつうの時) ==========================
+    # === 図B: 急変の前後の雨の時間変化 ======================================
+    BIN = 3; NB = 6                                   # 30分(3点)ずつ、前後それぞれ6区間(=3時間)
+    rr = (df.rain > 0).astype(float).where(df.rain.notna()).values   # 雨あり=1、なし=0、欠測=NaN
+    idx = df.index.get_indexer(ev.t)                  # 各事例の開始時刻が何番目の10分値か
+    rows = []
+    for i in idx:
+        if i - NB * BIN < 0 or i + NB * BIN > len(rr):
+            continue                                  # 前後3時間がデータの範囲外の事例は除く
+        seg = rr[i - NB * BIN:i + NB * BIN].reshape(2 * NB, BIN)     # 12区間 × 3点
+        # 各区間で「雨が1回でもあれば1」。区間内が全部欠測なら NaN
+        rows.append(np.where(np.isnan(seg).all(axis=1), np.nan, np.nansum(seg, axis=1) > 0))
+    Mrain = np.array(rows, float)
+    prob = np.nanmean(Mrain, axis=0) * 100            # 区間ごとの「雨があった事例の割合」
+    # 基準: 月ごとに、全期間の任意の30分間(3点)で雨がある割合 → 事例の月で平均
+    w30 = pd.Series(rr, index=df.index).rolling(BIN, min_periods=BIN).max()
+    pm = w30.groupby(df.index.month).mean()
+    base_ev = pm.reindex(ev.t.dt.month).mean() * 100
     ax = axB[r]
-    R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # 降水ありの割合・件数・事例数
-    ax.bar(x - .18, R['mean'] * 100, .36, color='#557799', label='around wind shifts')
-    ax.bar(x + .18, base.values * 100, .36, color='#bbbbbb', label='all times (same 2-hour window)')
-    for xi, v, n_, c_ in zip(x - .18, R['mean'] * 100, R['sum'], R['count']):
-        ax.text(xi, v, f'{v:.0f}%\n({n_}/{c_})', ha='center', va='bottom', fontsize=8)
-    for xi, v in zip(x + .18, base.values * 100):
-        ax.text(xi, v, f'{v:.0f}%', ha='center', va='bottom', fontsize=8)
-    ax.set_xticks(x); ax.set_xticklabels(SN); ax.set_ylabel('% with rain')
-    ax.set_ylim(0, max(R['mean'].max(), base.max()) * 100 * 1.3); ax.legend(fontsize=8, loc='upper left')
-    ax.set_title(f'{name}: how often rain accompanies wind shifts', fontsize=11)
+    centers = (np.arange(-NB, NB) + .5) * 0.5        # 区間の中心(時間)
+    ax.bar(centers, prob, width=.45, color=['#99aabb' if c < 0 else '#335577' for c in centers])
+    for c_, v in zip(centers, prob):
+        ax.text(c_, v, f'{v:.0f}', ha='center', va='bottom', fontsize=8)
+    ax.axhline(base_ev, color='k', ls='--', lw=1)
+    ax.text(centers[0] - .2, base_ev, f' usual: {base_ev:.1f}%', va='bottom', fontsize=8)
+    ax.axvline(0, color='r', lw=1)
+    ax.set_xticks(np.arange(-3, 3.1, 1)); ax.set_xlabel('hours from wind shift (0 = shift)')
+    if r == 0: ax.set_ylabel('% of events with rain in the 30-min interval')
+    ax.set_title(f'{name}: rain before and after wind shifts (n={len(Mrain)})', fontsize=11)
+    R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # md 用(前後60分の降水あり)
 
     # --- 数値をテキストに書き出す(本文用) ---------------------------------------
     d = ev.dtemp.dropna()
@@ -113,8 +125,8 @@ for r, name in enumerate(['haneda', 'narita']):
           '階級: ' + ', '.join(f'{k} {T[k].sum()}件({T[k].sum() / len(ev) * 100:.0f}%)' for k in ORDER),
           '季節別 気温変化階級(%):\n' + P.round(0).astype(int).to_string(),
           '降水(前後60分): あり %d件 (%.0f%%), 内訳 %s' % (ev.rain.sum(), ev.rain.mean() * 100, ev.rtype.value_counts().to_dict()),
-          '季節別 降水あり(%) 急変/ふつうの時:\n' + pd.DataFrame({'event': (R['mean'] * 100).round(1),
-                                                              'all_times': (base * 100).round(1)}).to_string(),
+          '季節別 前後60分の降水あり(%): ' + str((R['mean'] * 100).round(1).to_dict()),
+          '30分区間ごとの雨ありの割合(%)、-3h〜+3h: ' + ', '.join(f'{v:.1f}' for v in prob) + f' / 基準 {base_ev:.1f}%',
           '[本文用] 降水の有無別の気温変化: 中央値 降水あり %.2f / なし %.2f\n階級(%%):\n%s\n件数:\n%s' % (
               ev[ev.rain].dtemp.median(), ev[~ev.rain].dtemp.median(),
               P2.round(0).astype(int).to_string(), T2.to_string()), '']
