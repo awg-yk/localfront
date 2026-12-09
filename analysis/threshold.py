@@ -25,7 +25,7 @@ O = sys.argv[1]
 FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 N = 3                                  # 前後の窓の点数(3点=30分)
-MIN_BEFORE_WS = 2.0                    # 急変前の平均風速の下限(m/s)。detect.py の既定値と同じ
+MIN_BEFORE_WS = 0.0                    # 急変前の平均風速の下限(m/s)。detect.py の既定値と同じ(0=条件なし)
 DIFFS = [30, 45, 60, 75, 90, 105, 120]   # 試す風向差の閾値(度)
 WSS = [2, 3, 4, 5, 6, 7, 8]              # 試す急変後風速の閾値(m/s)
 
@@ -36,7 +36,7 @@ def prep(df):
     各時刻 i を「後の窓の最初の点」とみなし、次の量を配列で返す(欠測のある窓は NaN)。
         bd, ad : 前の窓・後の窓の平均風向(ベクトル平均、度)
         aws    : 後の窓の平均風速
-        bws    : 前の窓の平均風速(detect.py の条件4: 2 m/s 以上のものだけを事例とする)
+        bws    : 前の窓の平均風速(detect.py の任意条件。既定の 0 では条件なし)
         dmin   : 「後の窓の各点と前の平均風向の差」の最小値 と 「前後の平均風向の差」 の小さいほう
                  → これが閾値以上なら、detect.py の条件1・2を同時に満たす
         dtemp  : 気温変化(後30分平均 - 前30分平均)
