@@ -4,6 +4,7 @@
   1. 急変前30分(3点)の平均風向と、急変後30分(3点)の平均風向の差が 90°以上
   2. 急変後の3点それぞれの風向が、前の平均風向から 90°以上離れている(=30分以上継続)
   3. 急変後30分の平均風速が 5 m/s 以上
+  4. 急変前30分の平均風速が 2 m/s 以上(風が弱いと風向が不安定で、見かけの急変が混ざるため)
 近接する候補は1つの事例にまとめ、最初の時刻を急変の開始時刻とする。
 
 時刻 i を「急変の開始時刻(後の窓の最初の点)」として次の窓を考える(10分値で n=3 点):
@@ -17,12 +18,13 @@ def angdiff(a, b):
     return np.abs((a - b + 180) % 360 - 180)
 
 
-def detect(df, min_diff=90, min_ws=5.0, n=3, merge_gap=6):
+def detect(df, min_diff=90, min_ws=5.0, n=3, merge_gap=6, min_before_ws=2.0):
     """急変事例を抽出して DataFrame で返す。
 
     df        : load.load() の出力(列 wdir, ws, temp, rain)
     min_diff  : 風向差の閾値(度)
     min_ws    : 急変後の平均風速の閾値(m/s)
+    min_before_ws : 急変前の平均風速の下限(m/s)。弱風時の風向の揺らぎを除くため
     n         : 前後の窓の点数(3点=30分)
     merge_gap : この点数(6点=60分)以内に続く候補を同じ事例とみなす
     """
@@ -42,6 +44,8 @@ def detect(df, min_diff=90, min_ws=5.0, n=3, merge_gap=6):
     after_dir = np.rad2deg(np.arctan2(r['y'].shift(-(n-1)), r['x'].shift(-(n-1)))) % 360
     # 後の窓の平均風速(風速は単純な算術平均)
     after_ws = r['ws'].shift(-(n-1))
+    # 前の窓の平均風速(時刻 i に「i-n〜i-1 の平均」が来る)
+    before_ws = r['ws'].shift(1)
 
     # --- 急変の条件を判定 ---------------------------------------------------
     wd = df['wdir']
@@ -52,6 +56,8 @@ def detect(df, min_diff=90, min_ws=5.0, n=3, merge_gap=6):
         cond &= angdiff(wd.shift(-k), before_dir) >= min_diff
     # 条件3: 後の窓の平均風速が閾値以上
     cond &= after_ws >= min_ws
+    # 条件4: 前の窓の平均風速が下限以上(弱風からの風向の揺らぎを除く)
+    cond &= before_ws >= min_before_ws
     # 欠測のため比較できなかった時刻(NaN)は条件を満たさない扱い
     cand = np.flatnonzero(cond.fillna(False).values)
 

@@ -2,9 +2,6 @@
 
 使い方: python3 composite.py <データフォルダ(out/data)> [<PNG出力先>]
 
-【注意】このスクリプトの季節区分は、初期の4区分(DJF/MAM/JJA/SON)のまま。
-        その後に決めた3区分(NDJF/MASO/MJJA)には未対応。
-
 処理の流れ:
     1. 各急変事例の開始時刻 i を 0 として、前後6時間(±36点)の 気温・風速・風の東西/南北成分・降水 を切り出す。
     2. 気温は、急変前30分の平均気温からの差(dT)にする。
@@ -26,9 +23,9 @@ FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 W = 36   # 前後6時間 = 10分値で36点
 
-# 月 → 季節名(4区分。上の注意を参照)
-SEAS = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJA', 7: 'JJA', 8: 'JJA',
-        9: 'SON', 10: 'SON', 11: 'SON'}
+# 月 → 季節名(3区分: NDJF=11〜2月、MASO=3・4・9・10月、MJJA=5〜8月)
+SEAS = {11: 'NDJF', 12: 'NDJF', 1: 'NDJF', 2: 'NDJF', 3: 'MASO', 4: 'MASO', 9: 'MASO', 10: 'MASO',
+        5: 'MJJA', 6: 'MJJA', 7: 'MJJA', 8: 'MJJA'}
 
 
 def quad(d):
@@ -94,7 +91,7 @@ for name in ['haneda', 'narita']:
     ev.to_csv(f'{O}/{name}_events_ext.csv', index=False)
 
     # グループ分けの定義(列名 → その列で分ける値)
-    groups = {'season': ['DJF', 'MAM', 'JJA', 'SON'], 'daynight': ['day', 'night'],
+    groups = {'season': ['NDJF', 'MASO', 'MJJA'], 'daynight': ['day', 'night'],
               'dTsign': ['cooling', 'steady', 'warming']}
     top = ev.pair.value_counts().head(4).index.tolist()    # 風向遷移は件数の多い上位4種類だけ
     groups['pair'] = top

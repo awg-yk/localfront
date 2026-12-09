@@ -25,6 +25,7 @@ O = sys.argv[1]
 FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 N = 3                                  # 前後の窓の点数(3点=30分)
+MIN_BEFORE_WS = 2.0                    # 急変前の平均風速の下限(m/s)。detect.py の既定値と同じ
 DIFFS = [30, 45, 60, 75, 90, 105, 120]   # 試す風向差の閾値(度)
 WSS = [2, 3, 4, 5, 6, 7, 8]              # 試す急変後風速の閾値(m/s)
 
@@ -35,6 +36,7 @@ def prep(df):
     各時刻 i を「後の窓の最初の点」とみなし、次の量を配列で返す(欠測のある窓は NaN)。
         bd, ad : 前の窓・後の窓の平均風向(ベクトル平均、度)
         aws    : 後の窓の平均風速
+        bws    : 前の窓の平均風速(detect.py の条件4: 2 m/s 以上のものだけを事例とする)
         dmin   : 「後の窓の各点と前の平均風向の差」の最小値 と 「前後の平均風向の差」 の小さいほう
                  → これが閾値以上なら、detect.py の条件1・2を同時に満たす
         dtemp  : 気温変化(後30分平均 - 前30分平均)
@@ -46,6 +48,7 @@ def prep(df):
     bd = np.rad2deg(np.arctan2(r.y.shift(1), r.x.shift(1))) % 360               # 前の窓 [i-3, i-1]
     ad = np.rad2deg(np.arctan2(r.y.shift(-(N - 1)), r.x.shift(-(N - 1)))) % 360   # 後の窓 [i, i+2]
     aws = r.ws.shift(-(N - 1)).values
+    bws = r.ws.shift(1).values
     wd = df.wdir
     # 後の窓の各点(i, i+1, i+2)の風向が、前の平均風向からどれだけ離れているか
     dpt = np.vstack([angdiff(wd.shift(-k).values, bd.values) for k in range(N)])
@@ -55,14 +58,14 @@ def prep(df):
     dtemp = (tr.shift(-(N - 1)) - tr.shift(1)).values
     rain = (df.rain > 0).astype(float)
     rsum = rain.rolling(12, min_periods=1).sum().shift(-5).values    # 窓 i-6〜i+5 の降水ありの点数
-    return dict(bd=bd.values, ad=ad.values, aws=aws, dmin=np.fmin(dpt_min, dmean), dtemp=dtemp,
+    return dict(bd=bd.values, ad=ad.values, aws=aws, bws=bws, dmin=np.fmin(dpt_min, dmean), dtemp=dtemp,
                 rain=rsum > 0, n=len(df), years=(df.index[-1] - df.index[0]).days / 365.25)
 
 
 def events(P, dmin, ws, gap=6):
     """閾値(風向差 dmin、風速 ws)を満たす時刻を候補とし、gap 点以内の候補を1事例にまとめて
     各事例の開始点(最初の候補)の番号を返す。"""
-    ok = (P['dmin'] >= dmin) & (P['aws'] >= ws)
+    ok = (P['dmin'] >= dmin) & (P['aws'] >= ws) & (P['bws'] >= MIN_BEFORE_WS)
     idx = np.flatnonzero(ok)
     if len(idx) == 0:
         return idx
