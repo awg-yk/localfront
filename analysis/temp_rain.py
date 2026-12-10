@@ -12,9 +12,10 @@
 図A temp_change.png(問い: 急変で気温はどう変わるか)  上段=羽田、下段=成田
     左: 気温変化のヒストグラム(1℃刻み、±9℃で打ち切り。青=cooling、灰=no change、赤=warming)
     右: 季節別の cooling / no change / warming の割合(棒の上は 割合 と 件数)
-図B rain_after1h.png / 図C rain_pm30min.png(問い: 急変の前後に、事例ごとにどのくらいの量の雨が降るか)
-    左=羽田、右=成田。どちらも 1事例 = 1本の棒。窓の降水量合計が 0 mm より大きい事例だけを、多い順に並べる。
-    雨のなかった事例の数は、パネルのタイトルに書く。
+図B rain_after1h.png / 図C rain_pm30min.png(問い: 急変の前後に、どのくらいの量の雨が何回あったか)
+    左=羽田、右=成田。ヒストグラム: 横軸 = 窓の降水量合計(mm)を1 mmごとの階級に分けたもの
+    ((0,1], (1,2], ..., (9,10], 10超。10分降水量は0.5 mm刻み)、縦軸 = その階級に入る事例の数。
+    雨のなかった事例(0 mm)は棒に描かず、その数をパネルのタイトルに書く。
     図B: 窓 = 急変の後1時間(i〜i+5)。 図C: 窓 = 急変の前30分と後30分の計1時間(i-3〜i+2)。
     ※降水の頻度・降るときの量の時間変化(30分ごと)は図にせず、temp_rain.md に数値だけ残す。
 
@@ -35,8 +36,8 @@ SN = list(SEAS4)
 ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の階級
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}
 DEF_T = 'cooling: <= -1 C, no change: between, warming: >= +1 C  (after - before, 30-min means)'
-DEF_R = 'one bar = one wind-shift event: total rain (mm) in the 1 h after the shift'
-DEF_C = 'one bar = one wind-shift event: total rain (mm) in the 30 min before + 30 min after the shift (1 h in total)'
+DEF_R = 'number of wind-shift events by total rain (mm) in the 1 h after the shift (1-mm classes: lower < rain <= upper)'
+DEF_C = 'number of wind-shift events by total rain (mm) in the 30 min before + 30 min after the shift (1 h in total)'
 
 
 def seas(m):
@@ -118,10 +119,15 @@ for r, name in enumerate(['haneda', 'narita']):
                               (axC[r], pm, '30 min before + 30 min after', 'pm30')]:
         v = vals[~np.isnan(vals)]
         nrain = int((v == 0).sum())                            # 窓に雨なしの事例数
-        w = np.sort(v[v > 0])[::-1]                            # 雨のあった事例を降水量の多い順に
-        ax.bar(np.arange(len(w)), w, width=1.0, color='#335577')
-        ax.set_xlabel(f'wind-shift events with rain in the window, sorted by amount (1 bar = 1 event, n={len(w)})')
-        if r == 0: ax.set_ylabel(f'total rain in the window (mm)')
+        w = v[v > 0]                                           # 雨のあった事例の降水量
+        EDGES = list(range(0, 11)) + [np.inf]                  # (0,1], (1,2], ..., (9,10], 10超
+        cnt = np.array([((w > lo) & (w <= hi)).sum() for lo, hi in zip(EDGES[:-1], EDGES[1:])])  # 下限 < 値 <= 上限
+        ax.bar(np.arange(len(cnt)), cnt, width=.8, color='#335577')
+        for x_, c_ in zip(np.arange(len(cnt)), cnt):
+            ax.text(x_, c_, str(c_), ha='center', va='bottom', fontsize=8)
+        ax.set_xticks(range(len(cnt))); ax.set_xticklabels([f'{k}-{k + 1}' for k in range(10)] + ['>10'], fontsize=8)
+        ax.set_xlabel('total rain in the window (mm), class = lower < rain <= upper')
+        if r == 0: ax.set_ylabel('number of events')
         ax.set_title(f'{name}: {len(w)} of {len(v)} events had rain in the {win} ({nrain} had none)', fontsize=10)
         if jp == 'pm30': L.append(f'{name}: 前後30分(計1時間)に雨のあった事例 {len(w)}/{len(v)}件, 10 mm超 {(w > 10).sum()}件, 最大 {w.max():.1f} mm, 中央値 {np.median(w):.1f} mm')
     R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # md 用(前後60分の降水あり)
