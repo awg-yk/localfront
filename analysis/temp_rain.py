@@ -12,15 +12,11 @@
 図A temp_change.png(問い: 急変で気温はどう変わるか)  上段=羽田、下段=成田
     左: 気温変化のヒストグラム(1℃刻み、±9℃で打ち切り。青=cooling、灰=no change、赤=warming)
     右: 季節別の cooling / no change / warming の割合(棒の上は 割合 と 件数)
-図B rain.png(問い: 急変の前後で、雨はどのくらいの量が降るか)  左=羽田、右=成田
-    1段目: 横軸 = 急変の開始時刻からの時間(3時間前〜3時間後を30分ずつ12区間に分ける)
-           縦軸 = その30分間に雨(降水量 > 0 mm)があった事例の割合(%)  ← 「降る頻度」
-    2段目: 同じ横軸。縦軸 = その30分間に雨があった事例だけで平均した降水量(mm/30分)  ← 「降るときの量」
-           (棒の下の n は、その区間で雨があった事例の数)
-    3段目: 急変の前1時間・後1時間の降水量合計を 0 / 0.5-1.0 / 1.5-4.5 / 5.0以上 mm の4階級に分け、
-          各階級に入る事例の割合(%)を前と後で並べる(0 mm の事例の割合はタイトルに書き、棒は雨のあった3階級だけ描く)(10分降水量は0.5 mm刻みの値)
-    (参考の気候値: 事例と同じ月について、全期間の30分間の降水量の平均。図には描かず md に数値だけ残す)
-    ※10分値の時刻は10分間の終わりの時刻なので、「0〜30分後」の区間は開始点 i〜i+2 の3点にあたる。
+図B rain.png(問い: 急変の前後1時間に、どのくらいの量の雨が降るか)  左=羽田、右=成田
+    横軸 = 1時間降水量合計(mm)を1 mmごとの階級に分けたもの((0,1], (1,2], ..., (9,10], 10超。10分降水量は0.5 mm刻み)
+    縦軸 = その階級に入る事例の割合(%、分母は全事例)。薄い色=急変の前1時間、濃い色=急変の後1時間
+    降水量が0 mm の事例(雨なし)の割合は、パネルのタイトルに書く(棒は雨のあった事例だけ)。
+    ※降水の頻度・降るときの量の時間変化(30分ごと)は図にせず、temp_rain.md に数値だけ残す。
 
 降水の有無と気温変化の関係(以前の4枚目のパネル)は図にせず、temp_rain.md に数値だけを残す。
 出力: temp_change.png、rain.png、temp_rain.md(数値)
@@ -39,7 +35,7 @@ SN = list(SEAS4)
 ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の階級
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}
 DEF_T = 'cooling: <= -1 C, no change: between, warming: >= +1 C  (after - before, 30-min means)'
-DEF_R = 'rows 1-2: how often it rains / how much it rains (events with rain only), per 30-min interval;  row 3: total rain in the 1 h before / after'
+DEF_R = 'total rain in the 1 h before / after the wind shift, 1-mm classes (class = lower < rain <= upper);  % of all events'
 
 
 def seas(m):
@@ -48,7 +44,7 @@ def seas(m):
 
 
 figA, axA = plt.subplots(2, 2, figsize=(14, 9))
-figB, axB = plt.subplots(3, 2, figsize=(14, 13), sharey='row')
+figB, axB = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
 L = []
 for r, name in enumerate(['haneda', 'narita']):
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
@@ -111,36 +107,27 @@ for r, name in enumerate(['haneda', 'narita']):
     w30 = df.rain.rolling(BIN, min_periods=BIN).sum()
     pm = w30.groupby(df.index.month).mean()
     base_ev = pm.reindex(ev.t.dt.month).mean()
-    centers = (np.arange(-NB, NB) + .5) * 0.5        # 区間の中心(時間)
-    colb = ['#99aabb' if c < 0 else '#335577' for c in centers]
-    for row, (vals, ylab, fmt) in enumerate([(freq, '% of events with rain', '{:.0f}%'),
-                                              (cond, 'mean rain, events with rain (mm / 30 min)', '{:.1f} mm')]):
-        ax = axB[row, r]
-        ax.bar(centers, vals, width=.45, color=colb)
-        for c_, v_, n_ in zip(centers, vals, nwet):
-            ax.text(c_, v_, fmt.format(v_) + (f'\nn={n_}' if row == 1 else ''), ha='center', va='bottom', fontsize=8)
-        ax.axvline(0, color='r', lw=1)
-        ax.set_xticks(np.arange(-3, 3.1, 1)); ax.set_xlabel('hours from wind shift (0 = shift)')
-        if r == 0: ax.set_ylabel(ylab)
-        ax.set_ylim(0, vals.max() * 1.25)
-    axB[0, r].set_title(f'{name}: how often it rains  [label = % of the {len(Mrain)} events]', fontsize=11)
-    axB[1, r].set_title(f'{name}: how much it rains when it does  [label = mean mm; n = events with rain]', fontsize=11)
-    # 下段: 前1時間・後1時間の降水量合計の階級別割合
-    EDGES = [0, 0.5, 1.5, 5.0, np.inf]; LAB = ['0', '0.5-1.0', '1.5-4.5', '>=5.0']; NR = {}
-    ax = axB[2, r]
+
+    # 前1時間・後1時間の降水量合計を1 mmごとの階級に分け、各階級の事例の割合を前後で並べる
+    EDGES = list(range(0, 11)) + [np.inf]                      # (0,1], (1,2], ..., (9,10], 10超
+    LAB = [f'{k}-{k + 1}' for k in range(10)] + ['>10']
+    ax = axB[r]; NR = {}
     for k, (col, lab, vals) in enumerate([('#99aabb', '1 h before', ev.rain_before), ('#335577', '1 h after', ev.rain_after)]):
         v = vals.dropna()
-        cnt = np.histogram(v, bins=EDGES)[0]
+        NR[lab] = (v == 0).mean() * 100                        # 雨なし(0 mm)の割合はタイトルに書く
+        # 階級は「下限 < 値 <= 上限」(ちょうど1.0, 2.0, ... の値は下の階級に入れる)。0 mm は含めない
+        cnt = np.array([((v > lo) & (v <= hi)).sum() for lo, hi in zip(EDGES[:-1], EDGES[1:])])
         pct = cnt / len(v) * 100
-        NR[lab] = pct[0]                              # 雨なし(0 mm)の割合はタイトルに書く
-        x = np.arange(3) + (k - .5) * .38
-        ax.bar(x, pct[1:], width=.36, color=col, label=lab)
-        for x_, p_, c_ in zip(x, pct[1:], cnt[1:]):
-            ax.text(x_, p_, f'{p_:.0f}%\nn={c_}', ha='center', va='bottom', fontsize=8)
-    ax.set_xticks(range(3)); ax.set_xticklabels(LAB[1:]); ax.set_xlabel('total rain (mm), events with rain only shown')
+        x = np.arange(len(cnt)) + (k - .5) * .4
+        ax.bar(x, pct, width=.38, color=col, label=lab)
+        for x_, p_, c_ in zip(x, pct, cnt):
+            ax.text(x_, p_, f'{c_}', ha='center', va='bottom', fontsize=7)
+    ax.set_xticks(range(len(LAB))); ax.set_xticklabels(LAB, fontsize=8)
+    ax.set_xlabel('total rain in 1 h (mm), class = lower < rain <= upper')
     if r == 0: ax.set_ylabel('% of all events')
-    ax.set_ylim(0, 16); ax.legend(fontsize=8, loc='upper left')
-    ax.set_title(f'{name}: total rain in 1 h before / after  [label = % of events; n = events]\n(events with no rain: {NR["1 h before"]:.0f}% before / {NR["1 h after"]:.0f}% after)', fontsize=11)
+    ax.legend(fontsize=8, loc='upper center')
+    ax.set_title(f'{name}: 1-h total rain  [bar = % of events, number = events]\n'
+                 f'(events with no rain: {NR["1 h before"]:.0f}% before / {NR["1 h after"]:.0f}% after)', fontsize=10)
     R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # md 用(前後60分の降水あり)
 
     # --- 数値をテキストに書き出す(本文用) ---------------------------------------
@@ -165,6 +152,6 @@ for r, name in enumerate(['haneda', 'narita']):
 
 figA.suptitle(DEF_T, fontsize=10, y=0.995); figA.tight_layout(rect=[0, 0, 1, 0.97])
 figA.savefig(f'{FIG}/temp_change.png', dpi=90)
-figB.suptitle(DEF_R, fontsize=10, y=0.995); figB.tight_layout(rect=[0, 0, 1, 0.95])
+figB.suptitle(DEF_R, fontsize=10, y=0.995); figB.tight_layout(rect=[0, 0, 1, 0.93])
 figB.savefig(f'{FIG}/rain.png', dpi=90)
 open(f'{O}/temp_rain.md', 'w').write('\n'.join(L)); print('\n'.join(L))
