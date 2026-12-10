@@ -113,8 +113,8 @@ for r, name in enumerate(['haneda', 'narita']):
     base_ev = pm.reindex(ev.t.dt.month).mean()
     centers = (np.arange(-NB, NB) + .5) * 0.5        # 区間の中心(時間)
     colb = ['#99aabb' if c < 0 else '#335577' for c in centers]
-    for row, (vals, ylab, fmt) in enumerate([(freq, '% of events with rain', '{:.0f}'),
-                                              (cond, 'mean rain, events with rain (mm / 30 min)', '{:.1f}')]):
+    for row, (vals, ylab, fmt) in enumerate([(freq, '% of events with rain', '{:.0f}%'),
+                                              (cond, 'mean rain, events with rain (mm / 30 min)', '{:.1f} mm')]):
         ax = axB[row, r]
         ax.bar(centers, vals, width=.45, color=colb)
         for c_, v_, n_ in zip(centers, vals, nwet):
@@ -123,8 +123,8 @@ for r, name in enumerate(['haneda', 'narita']):
         ax.set_xticks(np.arange(-3, 3.1, 1)); ax.set_xlabel('hours from wind shift (0 = shift)')
         if r == 0: ax.set_ylabel(ylab)
         ax.set_ylim(0, vals.max() * 1.25)
-    axB[0, r].set_title(f'{name}: how often it rains (n={len(Mrain)} events)', fontsize=11)
-    axB[1, r].set_title(f'{name}: how much it rains when it does', fontsize=11)
+    axB[0, r].set_title(f'{name}: how often it rains  [label = % of the {len(Mrain)} events]', fontsize=11)
+    axB[1, r].set_title(f'{name}: how much it rains when it does  [label = mean mm; n = events with rain]', fontsize=11)
     # 下段: 前1時間・後1時間の降水量合計の階級別割合
     EDGES = [0, 0.5, 1.5, 5.0, np.inf]; LAB = ['0', '0.5-1.0', '1.5-4.5', '>=5.0']; NR = {}
     ax = axB[2, r]
@@ -136,11 +136,11 @@ for r, name in enumerate(['haneda', 'narita']):
         x = np.arange(3) + (k - .5) * .38
         ax.bar(x, pct[1:], width=.36, color=col, label=lab)
         for x_, p_, c_ in zip(x, pct[1:], cnt[1:]):
-            ax.text(x_, p_, f'{p_:.0f}%\n({c_})', ha='center', va='bottom', fontsize=8)
+            ax.text(x_, p_, f'{p_:.0f}%\nn={c_}', ha='center', va='bottom', fontsize=8)
     ax.set_xticks(range(3)); ax.set_xticklabels(LAB[1:]); ax.set_xlabel('total rain (mm), events with rain only shown')
     if r == 0: ax.set_ylabel('% of all events')
     ax.set_ylim(0, 16); ax.legend(fontsize=8, loc='upper left')
-    ax.set_title(f'{name}: total rain in 1 h before / after (no rain: {NR["1 h before"]:.0f}% / {NR["1 h after"]:.0f}%)', fontsize=11)
+    ax.set_title(f'{name}: total rain in 1 h before / after  [label = % of events; n = events]\n(events with no rain: {NR["1 h before"]:.0f}% before / {NR["1 h after"]:.0f}% after)', fontsize=11)
     R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # md 用(前後60分の降水あり)
 
     # --- 数値をテキストに書き出す(本文用) ---------------------------------------
