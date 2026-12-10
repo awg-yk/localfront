@@ -59,7 +59,7 @@ cd analysis
 python3 run_detect.py ../data ../out/data   # 読み込み+急変抽出(約10秒)
 python3 frequency.py ../out/data            # 月別・時別頻度
 python3 transition.py ../out/data           # 風向遷移ヒートマップ(3季節)
-python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain.png)
+python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain_after1h.png, rain_pm30min.png)
 python3 dirfreq_rose.py ../out/data         # 風向頻度の風配図(条件なし)
 python3 dirfreq_rose_ws.py ../out/data      # 強風(>=5, >=10 m/s)の風配図
 python3 composite.py ../out/data <PNG出力先>   # 前後6時間の合成(PNGは必要なときだけ)
