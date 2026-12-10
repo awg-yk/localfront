@@ -43,6 +43,7 @@
 | `frequency.png`(時別) | 急変事例 | 開始時刻の時(JST、10分間の終わりの時刻)で数える。総件数 ÷ 観測期間の年数=件/年。棒の上は総件数 |
 | `transition_*.png` | 急変事例 | 縦軸=急変前の平均風向、横軸=急変後の平均風向(16方位に丸める)。季節は開始時刻の月で DJF/MAM/JJA/SON。セル=件数 |
 | `temp_change.png` | 急変事例 | 気温変化=後30分平均−前30分平均。左=ヒストグラム(1℃刻み)、右=季節別の階級の割合。階級は −1℃以下=cooling、+1℃以上=warming、その間=no change |
+| `temp_change_1h.png` | 急変事例 | 気温変化の窓を1時間にした版。後1時間(i〜i+5)の平均気温 − 前1時間(i-6〜i-1)の平均気温。構成・階級は `temp_change.png` と同じ。30分版との比較は `out/data/temp_window.md`(どちらを使うか未決定) |
 | `rain.png` | 急変事例 | ヒストグラム。横軸=急変の前30分+後30分の計1時間(i-3〜i+2)の降水量合計を、気象庁の1時間降水量の区切り((0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超。下限<値<=上限)に分けたもの、縦軸=その階級の事例数。雨なし(0 mm)の事例数はタイトルに書き、棒には描かない。後1時間だけの版は削除。時間ごとの頻度・降るときの量は `out/data/temp_rain.md` に数値のみ |
 | `dirfreq_rose.png` | **全10分値**(急変ではない) | 風向を16方位に丸めた頻度(%)。分母は静穏・欠測を除く観測数。観測の月で全期間と4季節に分ける |
 | `dirfreq_rose_ws_*.png` | **全10分値**(急変ではない) | 10分平均風速が5 m/s以上・10 m/s以上の観測だけを数える。分母は**その期間の全観測数**(強風に限らない)=「全体のうち何%がその方位の強風か」 |
@@ -59,6 +60,7 @@ python3 run_detect.py ../data ../out/data   # 読み込み+急変抽出(約10秒
 python3 frequency.py ../out/data            # 月別・時別頻度
 python3 transition.py ../out/data           # 風向遷移ヒートマップ(3季節)
 python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain.png)
+python3 temp_window.py ../out/data          # 気温変化を1時間平均にした版(temp_change_1h.png)
 python3 dirfreq_rose.py ../out/data         # 風向頻度の風配図(条件なし)
 python3 dirfreq_rose_ws.py ../out/data      # 強風(>=5, >=10 m/s)の風配図
 python3 composite.py ../out/data <PNG出力先>   # 前後6時間の合成(PNGは必要なときだけ)
