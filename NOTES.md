@@ -43,13 +43,12 @@
 | `frequency.png`(時別) | 急変事例 | 開始時刻の時(JST、10分間の終わりの時刻)で数える。総件数 ÷ 観測期間の年数=件/年。棒の上は総件数 |
 | `transition_*.png` | 急変事例 | 縦軸=急変前の平均風向、横軸=急変後の平均風向(16方位に丸める)。季節は開始時刻の月で DJF/MAM/JJA/SON。セル=件数 |
 | `temp_change.png` | 急変事例 | 気温変化=後30分平均−前30分平均。左=ヒストグラム(1℃刻み)、右=季節別の階級の割合。階級は −1℃以下=cooling、+1℃以上=warming、その間=no change |
-| `rain_after1h.png` | 急変事例 | ヒストグラム。横軸=急変の後1時間(開始点〜+50分)の降水量合計を気象庁の1時間降水量の区切り((0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超。下限<値<=上限)に分けたもの、縦軸=その階級の事例数。雨なし(0 mm)の事例数はタイトルに書き、棒には描かない |
-| `rain_pm30min.png` | 急変事例 | 同上で、窓を急変の前30分+後30分の計1時間(i-3〜i+2)にしたもの。2枚を見比べてどちらを残すか決める(未決定)。時間ごとの頻度・降るときの量は `out/data/temp_rain.md` に数値のみ |
+| `rain.png` | 急変事例 | ヒストグラム。横軸=急変の前30分+後30分の計1時間(i-3〜i+2)の降水量合計を、気象庁の1時間降水量の区切り((0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超。下限<値<=上限)に分けたもの、縦軸=その階級の事例数。雨なし(0 mm)の事例数はタイトルに書き、棒には描かない。後1時間だけの版は削除。時間ごとの頻度・降るときの量は `out/data/temp_rain.md` に数値のみ |
 | `dirfreq_rose.png` | **全10分値**(急変ではない) | 風向を16方位に丸めた頻度(%)。分母は静穏・欠測を除く観測数。観測の月で全期間と4季節に分ける |
 | `dirfreq_rose_ws_*.png` | **全10分値**(急変ではない) | 10分平均風速が5 m/s以上・10 m/s以上の観測だけを数える。分母は**その期間の全観測数**(強風に限らない)=「全体のうち何%がその方位の強風か」 |
 
 ## 出力
-- `out/figures/`: PNG のみ。`frequency.png`、`transition_haneda.png`、`transition_narita.png`、`temp_change.png`、`rain_after1h.png`・`rain_pm30min.png`、
+- `out/figures/`: PNG のみ。`frequency.png`、`transition_haneda.png`、`transition_narita.png`、`temp_change.png`、`rain.png`、
   `dirfreq_rose.png`、`dirfreq_rose_ws_haneda.png`、`dirfreq_rose_ws_narita.png`
 - `out/data/`: CSV・Markdown・pkl(pklは git 管理外)。事例一覧 `*_events.csv`、数値の要約 `*.md`
 - コード: `analysis/`(`load.py` 読み込み、`detect.py` 抽出、`run_detect.py` 実行、他は図ごとのスクリプト。各ファイルに処理内容のコメントあり)
@@ -59,7 +58,7 @@ cd analysis
 python3 run_detect.py ../data ../out/data   # 読み込み+急変抽出(約10秒)
 python3 frequency.py ../out/data            # 月別・時別頻度
 python3 transition.py ../out/data           # 風向遷移ヒートマップ(3季節)
-python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain_after1h.png, rain_pm30min.png)
+python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain.png)
 python3 dirfreq_rose.py ../out/data         # 風向頻度の風配図(条件なし)
 python3 dirfreq_rose_ws.py ../out/data      # 強風(>=5, >=10 m/s)の風配図
 python3 composite.py ../out/data <PNG出力先>   # 前後6時間の合成(PNGは必要なときだけ)
@@ -75,10 +74,10 @@ matplotlib は pip で導入が必要だった。
   南西風への急変は少ない。
 - 気温: 羽田は低下40%・変化小39%・上昇21%、成田は低下72%・変化小22%・上昇6%。
   羽田では降水があると低下が増える(降水あり 低下68%、なし 33%)。この関係は図にせず本文で述べる(数値は `out/data/temp_rain.md`)。成田の夏(JJA)は上昇が0件。
-- 降水(`rain_after1h.png` / `rain_pm30min.png`): 後1時間に雨があった事例は羽田164/891件(18%)・成田71/271件(26%)。
-  多くは数 mm 以下で、少数の事例だけが20 mmを超える(最大は羽田73.5 mm、成田44.5 mm)。後1時間に10 mm超は羽田29件・成田24件。
+- 降水(`rain.png`): 急変の前30分+後30分に雨のあった事例は羽田156/892件(17%)・成田66/271件(24%)。
+  階級別(mm): 羽田は 0-1:39, 1-3:39, 3-10:45, 10-20:16, 20-30:11, 30-50:5, >50:1。成田は 0-1:14, 1-3:13, 3-10:24, 10-20:11, 20-30:2, 30-50:2。
+  最大は羽田57.0 mm・成田37.5 mm。成田は件数が少なく、階級ごとの差は偶然の影響が大きい。
   時間ごとの頻度(直後30分: 羽田16%・成田22%)と降るときの量(同: 5.0・5.3 mm/30分)は `temp_rain.md`。
-  前後30分(計1時間)では、雨のあった事例は羽田156/892件・成田66/271件、10 mm超は羽田33件・成田15件、最大は羽田57.0 mm・成田37.5 mm。
 - 風向の気候: 羽田は冬に北北西、夏に南〜南南西が卓越。強風(10 m/s以上)では南南西が通年で最多。成田は冬に北西、夏に南東〜南南東。
   急変後の風向は、各季節の卓越風向に引きずられている可能性がある。
   (風配図は風向と風速だけを使うので、`]` の欠測化の影響を受けない)

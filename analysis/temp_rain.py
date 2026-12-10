@@ -12,12 +12,13 @@
 図A temp_change.png(問い: 急変で気温はどう変わるか)  上段=羽田、下段=成田
     左: 気温変化のヒストグラム(1℃刻み、±9℃で打ち切り。青=cooling、灰=no change、赤=warming)
     右: 季節別の cooling / no change / warming の割合(棒の上は 割合 と 件数)
-図B rain_after1h.png / 図C rain_pm30min.png(問い: 急変の前後に、どのくらいの量の雨が何回あったか)
-    左=羽田、右=成田。ヒストグラム: 横軸 = 窓の降水量合計(mm)を、気象庁の1時間降水量の区切り(1, 3, 10, 20, 30, 50 mm)で
-    分けた階級 (0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超(下限 < 値 <= 上限)。縦軸 = その階級に入る事例の数。
+図B rain.png(問い: 急変の前後に、どのくらいの量の雨が何回あったか)
+    左=羽田、右=成田。ヒストグラム: 横軸 = 急変の前30分と後30分の計1時間(i-3〜i+2)の降水量合計(mm)を、
+    気象庁の1時間降水量の区切り(1, 3, 10, 20, 30, 50 mm)で分けた階級 (0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超
+    (下限 < 値 <= 上限)。縦軸 = その階級に入る事例の数。
     10分降水量は0.5 mm刻みなので、最小の階級 (0,1] は 0.5 mm と 1.0 mm の事例。
     雨のなかった事例(0 mm)は棒に描かず、その数をパネルのタイトルに書く。
-    図B: 窓 = 急変の後1時間(i〜i+5)。 図C: 窓 = 急変の前30分と後30分の計1時間(i-3〜i+2)。
+    ※急変の後1時間だけの版は、前後30分の版を採用したため削除した(必要なら窓を i〜i+5 に変えれば再現できる)。
     ※降水の頻度・降るときの量の時間変化(30分ごと)は図にせず、temp_rain.md に数値だけ残す。
 
 降水の有無と気温変化の関係(以前の4枚目のパネル)は図にせず、temp_rain.md に数値だけを残す。
@@ -37,8 +38,7 @@ SN = list(SEAS4)
 ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の階級
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}
 DEF_T = 'cooling: <= -1 C, no change: between, warming: >= +1 C  (after - before, 30-min means)'
-DEF_R = 'number of wind-shift events by total rain (mm) in the 1 h after the shift  (class = lower < rain <= upper; boundaries follow JMA hourly-rain categories)'
-DEF_C = 'number of wind-shift events by total rain (mm) in the 30 min before + 30 min after the shift  (class = lower < rain <= upper; boundaries follow JMA hourly-rain categories)'
+DEF_R = 'number of wind-shift events by total rain (mm) in the 30 min before + 30 min after the shift  (class = lower < rain <= upper; boundaries follow JMA hourly-rain categories)'
 
 
 def seas(m):
@@ -48,7 +48,6 @@ def seas(m):
 
 figA, axA = plt.subplots(2, 2, figsize=(14, 9))
 figB, axB = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
-figC, axC = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
 L = []
 for r, name in enumerate(['haneda', 'narita']):
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
@@ -116,8 +115,7 @@ for r, name in enumerate(['haneda', 'narita']):
     # 図B: 窓=後1時間(i〜i+5)。図C: 窓=前30分+後30分(i-3〜i+2)。10分値は全部欠測の窓なら NaN にする。
     pm = np.array([np.nan if (i < 3 or i + 3 > len(rv) or np.isnan(rv[i - 3:i + 3]).all())
                    else np.nansum(rv[i - 3:i + 3]) for i in idx])
-    for ax, vals, win, jp in [(axB[r], ev.rain_after.values, '1 h after', 'after'),
-                              (axC[r], pm, '30 min before + 30 min after', 'pm30')]:
+    for ax, vals, win, jp in [(axB[r], pm, '30 min before + 30 min after', 'pm30')]:
         v = vals[~np.isnan(vals)]
         nrain = int((v == 0).sum())                            # 窓に雨なしの事例数
         w = v[v > 0]                                           # 雨のあった事例の降水量
@@ -156,7 +154,5 @@ for r, name in enumerate(['haneda', 'narita']):
 figA.suptitle(DEF_T, fontsize=10, y=0.995); figA.tight_layout(rect=[0, 0, 1, 0.97])
 figA.savefig(f'{FIG}/temp_change.png', dpi=90)
 figB.suptitle(DEF_R, fontsize=10, y=0.995); figB.tight_layout(rect=[0, 0, 1, 0.93])
-figB.savefig(f'{FIG}/rain_after1h.png', dpi=90)
-figC.suptitle(DEF_C, fontsize=10, y=0.995); figC.tight_layout(rect=[0, 0, 1, 0.93])
-figC.savefig(f'{FIG}/rain_pm30min.png', dpi=90)
+figB.savefig(f'{FIG}/rain.png', dpi=90)
 open(f'{O}/temp_rain.md', 'w').write('\n'.join(L)); print('\n'.join(L))
