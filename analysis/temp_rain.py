@@ -12,10 +12,10 @@
 図A temp_change.png(問い: 急変で気温はどう変わるか)  上段=羽田、下段=成田
     左: 気温変化のヒストグラム(1℃刻み、±9℃で打ち切り。青=cooling、灰=no change、赤=warming)
     右: 季節別の cooling / no change / warming の割合(棒の上は 割合 と 件数)
-図B rain.png(問い: 急変の前後1時間に、どのくらいの量の雨が降るか)  左=羽田、右=成田
-    横軸 = 1時間降水量合計(mm)を1 mmごとの階級に分けたもの((0,1], (1,2], ..., (9,10], 10超。10分降水量は0.5 mm刻み)
-    縦軸 = その階級に入る事例の割合(%、分母は全事例)。薄い色=急変の前1時間、濃い色=急変の後1時間
-    降水量が0 mm の事例(雨なし)の割合は、パネルのタイトルに書く(棒は雨のあった事例だけ)。
+図B rain.png(問い: 急変の後1時間に、事例ごとにどのくらいの量の雨が降るか)  左=羽田、右=成田
+    1事例 = 1本の棒。後1時間(i〜i+5)に雨のあった事例だけを、降水量の多い順に並べる。
+    棒の高さ = 後1時間の降水量合計(mm)。黒い点 = 同じ事例の前1時間(i-6〜i-1)の降水量合計(mm)。
+    後1時間に雨がなかった事例の数は、パネルのタイトルに書く。
     ※降水の頻度・降るときの量の時間変化(30分ごと)は図にせず、temp_rain.md に数値だけ残す。
 
 降水の有無と気温変化の関係(以前の4枚目のパネル)は図にせず、temp_rain.md に数値だけを残す。
@@ -35,7 +35,7 @@ SN = list(SEAS4)
 ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の階級
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}
 DEF_T = 'cooling: <= -1 C, no change: between, warming: >= +1 C  (after - before, 30-min means)'
-DEF_R = 'total rain in the 1 h before / after the wind shift, 1-mm classes (class = lower < rain <= upper);  % of all events'
+DEF_R = 'one bar = one wind-shift event: total rain (mm) in the 1 h after the shift'
 
 
 def seas(m):
@@ -108,26 +108,18 @@ for r, name in enumerate(['haneda', 'narita']):
     pm = w30.groupby(df.index.month).mean()
     base_ev = pm.reindex(ev.t.dt.month).mean()
 
-    # 前1時間・後1時間の降水量合計を1 mmごとの階級に分け、各階級の事例の割合を前後で並べる
-    EDGES = list(range(0, 11)) + [np.inf]                      # (0,1], (1,2], ..., (9,10], 10超
-    LAB = [f'{k}-{k + 1}' for k in range(10)] + ['>10']
-    ax = axB[r]; NR = {}
-    for k, (col, lab, vals) in enumerate([('#99aabb', '1 h before', ev.rain_before), ('#335577', '1 h after', ev.rain_after)]):
-        v = vals.dropna()
-        NR[lab] = (v == 0).mean() * 100                        # 雨なし(0 mm)の割合はタイトルに書く
-        # 階級は「下限 < 値 <= 上限」(ちょうど1.0, 2.0, ... の値は下の階級に入れる)。0 mm は含めない
-        cnt = np.array([((v > lo) & (v <= hi)).sum() for lo, hi in zip(EDGES[:-1], EDGES[1:])])
-        pct = cnt / len(v) * 100
-        x = np.arange(len(cnt)) + (k - .5) * .4
-        ax.bar(x, pct, width=.38, color=col, label=lab)
-        for x_, p_, c_ in zip(x, pct, cnt):
-            ax.text(x_, p_, f'{c_}', ha='center', va='bottom', fontsize=7)
-    ax.set_xticks(range(len(LAB))); ax.set_xticklabels(LAB, fontsize=8)
-    ax.set_xlabel('total rain in 1 h (mm), class = lower < rain <= upper')
-    if r == 0: ax.set_ylabel('% of all events')
-    ax.legend(fontsize=8, loc='upper center')
-    ax.set_title(f'{name}: 1-h total rain  [bar = % of events, number = events]\n'
-                 f'(events with no rain: {NR["1 h before"]:.0f}% before / {NR["1 h after"]:.0f}% after)', fontsize=10)
+    # 1事例=1本の棒。後1時間に雨があった事例だけを、降水量の多い順に並べる(雨なしの件数はタイトルに書く)。
+    # 棒の高さ=後1時間の降水量合計(mm)。黒い点=同じ事例の前1時間の降水量合計(mm)。
+    v = ev[['rain_before', 'rain_after']].dropna(subset=['rain_after'])
+    nrain = int((v.rain_after == 0).sum())                     # 後1時間に雨なしの事例数
+    w = v[v.rain_after > 0].sort_values('rain_after', ascending=False)
+    ax = axB[r]
+    ax.bar(np.arange(len(w)), w.rain_after.values, width=1.0, color='#335577', label='1 h after (bar)')
+    ax.scatter(np.arange(len(w)), w.rain_before.fillna(0).values, s=5, color='k', zorder=3, label='1 h before (dot, same event)')
+    ax.set_xlabel(f'wind-shift events with rain in the 1 h after, sorted by amount (1 bar = 1 event, n={len(w)})')
+    if r == 0: ax.set_ylabel('total rain in 1 h (mm)')
+    ax.legend(fontsize=8, loc='upper right')
+    ax.set_title(f'{name}: {len(w)} of {len(v)} events had rain in the 1 h after ({nrain} had none)', fontsize=10)
     R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # md 用(前後60分の降水あり)
 
     # --- 数値をテキストに書き出す(本文用) ---------------------------------------
