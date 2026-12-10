@@ -12,10 +12,10 @@
 図A temp_change.png(問い: 急変で気温はどう変わるか)  上段=羽田、下段=成田
     左: 気温変化のヒストグラム(1℃刻み、±9℃で打ち切り。青=cooling、灰=no change、赤=warming)
     右: 季節別の cooling / no change / warming の割合(棒の上は 割合 と 件数)
-図B rain.png(問い: 急変の後1時間に、事例ごとにどのくらいの量の雨が降るか)  左=羽田、右=成田
-    1事例 = 1本の棒。後1時間(i〜i+5)に雨のあった事例だけを、降水量の多い順に並べる。
-    棒の高さ = 後1時間の降水量合計(mm)。黒い点 = 同じ事例の前1時間(i-6〜i-1)の降水量合計(mm)。
-    後1時間に雨がなかった事例の数は、パネルのタイトルに書く。
+図B rain_after1h.png / 図C rain_pm30min.png(問い: 急変の前後に、事例ごとにどのくらいの量の雨が降るか)
+    左=羽田、右=成田。どちらも 1事例 = 1本の棒。窓の降水量合計が 0 mm より大きい事例だけを、多い順に並べる。
+    雨のなかった事例の数は、パネルのタイトルに書く。
+    図B: 窓 = 急変の後1時間(i〜i+5)。 図C: 窓 = 急変の前30分と後30分の計1時間(i-3〜i+2)。
     ※降水の頻度・降るときの量の時間変化(30分ごと)は図にせず、temp_rain.md に数値だけ残す。
 
 降水の有無と気温変化の関係(以前の4枚目のパネル)は図にせず、temp_rain.md に数値だけを残す。
@@ -36,6 +36,7 @@ ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の�
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}
 DEF_T = 'cooling: <= -1 C, no change: between, warming: >= +1 C  (after - before, 30-min means)'
 DEF_R = 'one bar = one wind-shift event: total rain (mm) in the 1 h after the shift'
+DEF_C = 'one bar = one wind-shift event: total rain (mm) in the 30 min before + 30 min after the shift (1 h in total)'
 
 
 def seas(m):
@@ -45,6 +46,7 @@ def seas(m):
 
 figA, axA = plt.subplots(2, 2, figsize=(14, 9))
 figB, axB = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
+figC, axC = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
 L = []
 for r, name in enumerate(['haneda', 'narita']):
     ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
@@ -108,18 +110,20 @@ for r, name in enumerate(['haneda', 'narita']):
     pm = w30.groupby(df.index.month).mean()
     base_ev = pm.reindex(ev.t.dt.month).mean()
 
-    # 1事例=1本の棒。後1時間に雨があった事例だけを、降水量の多い順に並べる(雨なしの件数はタイトルに書く)。
-    # 棒の高さ=後1時間の降水量合計(mm)。黒い点=同じ事例の前1時間の降水量合計(mm)。
-    v = ev[['rain_before', 'rain_after']].dropna(subset=['rain_after'])
-    nrain = int((v.rain_after == 0).sum())                     # 後1時間に雨なしの事例数
-    w = v[v.rain_after > 0].sort_values('rain_after', ascending=False)
-    ax = axB[r]
-    ax.bar(np.arange(len(w)), w.rain_after.values, width=1.0, color='#335577', label='1 h after (bar)')
-    ax.scatter(np.arange(len(w)), w.rain_before.fillna(0).values, s=5, color='k', zorder=3, label='1 h before (dot, same event)')
-    ax.set_xlabel(f'wind-shift events with rain in the 1 h after, sorted by amount (1 bar = 1 event, n={len(w)})')
-    if r == 0: ax.set_ylabel('total rain in 1 h (mm)')
-    ax.legend(fontsize=8, loc='upper right')
-    ax.set_title(f'{name}: {len(w)} of {len(v)} events had rain in the 1 h after ({nrain} had none)', fontsize=10)
+    # 1事例=1本の棒。窓の降水量合計が0 mmより大きい事例だけを、多い順に並べる(雨なしの件数はタイトルに書く)。
+    # 図B: 窓=後1時間(i〜i+5)。図C: 窓=前30分+後30分(i-3〜i+2)。10分値は全部欠測の窓なら NaN にする。
+    pm = np.array([np.nan if (i < 3 or i + 3 > len(rv) or np.isnan(rv[i - 3:i + 3]).all())
+                   else np.nansum(rv[i - 3:i + 3]) for i in idx])
+    for ax, vals, win, jp in [(axB[r], ev.rain_after.values, '1 h after', 'after'),
+                              (axC[r], pm, '30 min before + 30 min after', 'pm30')]:
+        v = vals[~np.isnan(vals)]
+        nrain = int((v == 0).sum())                            # 窓に雨なしの事例数
+        w = np.sort(v[v > 0])[::-1]                            # 雨のあった事例を降水量の多い順に
+        ax.bar(np.arange(len(w)), w, width=1.0, color='#335577')
+        ax.set_xlabel(f'wind-shift events with rain in the window, sorted by amount (1 bar = 1 event, n={len(w)})')
+        if r == 0: ax.set_ylabel(f'total rain in the window (mm)')
+        ax.set_title(f'{name}: {len(w)} of {len(v)} events had rain in the {win} ({nrain} had none)', fontsize=10)
+        if jp == 'pm30': L.append(f'{name}: 前後30分(計1時間)に雨のあった事例 {len(w)}/{len(v)}件, 10 mm超 {(w > 10).sum()}件, 最大 {w.max():.1f} mm, 中央値 {np.median(w):.1f} mm')
     R = ev.groupby('s').rain.agg(['mean', 'sum', 'count']).reindex(SN)   # md 用(前後60分の降水あり)
 
     # --- 数値をテキストに書き出す(本文用) ---------------------------------------
@@ -145,5 +149,7 @@ for r, name in enumerate(['haneda', 'narita']):
 figA.suptitle(DEF_T, fontsize=10, y=0.995); figA.tight_layout(rect=[0, 0, 1, 0.97])
 figA.savefig(f'{FIG}/temp_change.png', dpi=90)
 figB.suptitle(DEF_R, fontsize=10, y=0.995); figB.tight_layout(rect=[0, 0, 1, 0.93])
-figB.savefig(f'{FIG}/rain.png', dpi=90)
+figB.savefig(f'{FIG}/rain_after1h.png', dpi=90)
+figC.suptitle(DEF_C, fontsize=10, y=0.995); figC.tight_layout(rect=[0, 0, 1, 0.93])
+figC.savefig(f'{FIG}/rain_pm30min.png', dpi=90)
 open(f'{O}/temp_rain.md', 'w').write('\n'.join(L)); print('\n'.join(L))
