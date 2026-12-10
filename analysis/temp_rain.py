@@ -84,7 +84,7 @@ for r, name in enumerate(['haneda', 'narita']):
             ax.text(xi, v, f'{v:.0f}%\n({n_})', ha='center', va='bottom', fontsize=7)
     ax.set_xticks(x); ax.set_xticklabels([f'{s}\n(n={T.loc[s].sum()})' for s in SN])
     ax.set_ylim(0, P.values.max() * 1.25); ax.set_ylabel('% of events in the season')
-    ax.legend(fontsize=8, loc='upper left')
+    ax.legend(fontsize=8, loc='upper right')    # 左上は MAM の棒のラベルと重なるので右上に置く
     ax.set_title(f'{name}: cooling / no change / warming by season', fontsize=11)
 
     # === 図B: 急変の前後の降水量 ==============================================
