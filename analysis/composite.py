@@ -91,7 +91,7 @@ for name in ['haneda', 'narita']:
     ev.to_csv(f'{O}/{name}_events_ext.csv', index=False)
 
     # グループ分けの定義(列名 → その列で分ける値)
-    groups = {'season': ['DJF', 'MAM', 'JJA', 'SON'], 'daynight': ['day', 'night'],
+    groups = {'season': ['MAM', 'JJA', 'SON', 'DJF'], 'daynight': ['day', 'night'],
               'dTsign': ['cooling', 'steady', 'warming']}
     top = ev.pair.value_counts().head(4).index.tolist()    # 風向遷移は件数の多い上位4種類だけ
     groups['pair'] = top

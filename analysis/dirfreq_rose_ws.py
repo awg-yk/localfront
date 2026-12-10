@@ -7,7 +7,7 @@
     各方位の値 = (その方位で風速が閾値以上の観測数) ÷ (その期間の全観測数) × 100 (%)
     ※分母は「強風の観測数」ではなく「その期間の全観測数」。
       つまり「全体のうち何%が、その方位の強風か」を表す(全方位の合計 = 強風の出現割合)。
-    行 = 風速条件(上段 5 m/s以上、下段 10 m/s以上)、列 = 全期間 / DJF / MAM / JJA / SON。
+    行 = 風速条件(上段 5 m/s以上、下段 10 m/s以上)、列 = 全期間 / MAM / JJA / SON / DJF。
     放射軸の最大値は、同じ行(同じ風速条件)の5枚で共通。
 出力: dirfreq_rose_ws_haneda.png, dirfreq_rose_ws_narita.png, dirfreq_rose_ws.md(数値)
 """
@@ -21,7 +21,7 @@ FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 
 LAB = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-SEAS4 = {'DJF': [12, 1, 2], 'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11]}
+SEAS4 = {'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11], 'DJF': [12, 1, 2]}   # 表示順は春夏秋冬
 th = np.deg2rad(np.arange(16) * 22.5)    # 各方位の棒を置く角度(rad)
 THR = [5, 10]                            # 風速の閾値(m/s)
 L = []                                   # md に書き出す数値

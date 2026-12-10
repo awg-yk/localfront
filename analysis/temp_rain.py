@@ -2,7 +2,7 @@
 
 使い方: python3 temp_rain.py <データフォルダ(out/data)> [<PNG出力先>]
 
-対象: 急変事例(*_events.csv)。急変の開始時刻の月で DJF / MAM / JJA / SON の4季節に分ける。
+対象: 急変事例(*_events.csv)。急変の開始時刻の月で MAM / JJA / SON / DJF の4季節に分ける。
 定義:
     気温変化 dtemp = 急変後30分の平均気温 - 急変前30分の平均気温(detect.py で計算済み)
     気温変化の階級: dtemp <= -1℃ を cooling、dtemp >= +1℃ を warming、その間を no change
@@ -33,7 +33,7 @@ O = sys.argv[1]
 FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 
-SEAS4 = {'DJF': [12, 1, 2], 'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11]}
+SEAS4 = {'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11], 'DJF': [12, 1, 2]}   # 表示順は春夏秋冬
 SN = list(SEAS4)
 ORDER = ['cooling', 'no change', 'warming']                  # 気温変化の階級
 COLR = {'cooling': '#3366aa', 'no change': '#999999', 'warming': '#cc3344'}

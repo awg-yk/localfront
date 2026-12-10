@@ -3,7 +3,7 @@
 使い方: python3 transition.py <データフォルダ(out/data)> [<PNG出力先>]
 
 対象: 急変事例(*_events.csv)。急変の開始時刻の月で、次の4季節に分ける。
-    DJF = 12・1・2月 / MAM = 3〜5月 / JJA = 6〜8月 / SON = 9〜11月(気象学の標準的な4区分)
+    MAM = 3〜5月 / JJA = 6〜8月 / SON = 9〜11月 / DJF = 12・1・2月(気象学の標準的な4区分)
 図の見方:
     縦軸 = 急変前の平均風向、横軸 = 急変後の平均風向(どちらも風が吹いてくる向き、16方位)。
     セルの数字と色 = その組み合わせの事例件数。
@@ -19,7 +19,7 @@ FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 
 LAB = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-SEAS4 = {'DJF': [12, 1, 2], 'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11]}
+SEAS4 = {'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11], 'DJF': [12, 1, 2]}   # 表示順は春夏秋冬
 K = 16                      # 方位の数
 STEP = 360 / K              # 1方位の幅(22.5°)
 

@@ -4,7 +4,7 @@
 
 対象: 急変事例ではなく、**全期間のすべての10分値**(静穏と欠測を除く)。
     各方位の値 = その方位の観測数 ÷ 風向が得られた観測の総数 × 100 (%)
-    列 = 全期間 / DJF / MAM / JJA / SON(観測時刻の月で分ける)。上段=羽田、下段=成田。
+    列 = 全期間 / MAM / JJA / SON / DJF(観測時刻の月で分ける)。上段=羽田、下段=成田。
     放射軸の最大値は、同じ地点の5枚で共通(羽田と成田では別)。
 出力: dirfreq_rose.png
 """
@@ -18,7 +18,7 @@ FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 
 LAB = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-SEAS4 = {'DJF': [12, 1, 2], 'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11]}
+SEAS4 = {'MAM': [3, 4, 5], 'JJA': [6, 7, 8], 'SON': [9, 10, 11], 'DJF': [12, 1, 2]}   # 表示順は春夏秋冬
 th = np.deg2rad(np.arange(16) * 22.5)    # 各方位の棒を置く角度(rad)
 
 fig, axs = plt.subplots(2, 5, figsize=(25, 10.5), subplot_kw=dict(projection='polar'))
