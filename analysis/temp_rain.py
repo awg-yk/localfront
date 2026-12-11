@@ -30,6 +30,8 @@ import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 O = sys.argv[1]
+SUF = os.environ.get('SUF', '')     # 例: SUF=_ws3 なら *_events_ws3.csv を読み、図・数値のファイル名にも付ける(風速条件3 m/s版)
+TAG = '   [after-wind >= 3 m/s]' if SUF == '_ws3' else ''
 FIG = sys.argv[2] if len(sys.argv) > 2 else os.path.join(O, '..', 'figures')
 os.makedirs(FIG, exist_ok=True)
 
@@ -50,7 +52,7 @@ figA, axA = plt.subplots(2, 2, figsize=(14, 9))
 figB, axB = plt.subplots(1, 2, figsize=(14, 5.5), sharey=True)
 L = []
 for r, name in enumerate(['haneda', 'narita']):
-    ev = pd.read_csv(f'{O}/{name}_events.csv', parse_dates=['t'])
+    ev = pd.read_csv(f'{O}/{name}_events{SUF}.csv', parse_dates=['t'])
     df = pd.read_pickle(f'{O}/{name}_clean.pkl')
 
     # --- 事例ごとの分類 --------------------------------------------------------
@@ -83,7 +85,7 @@ for r, name in enumerate(['haneda', 'narita']):
         for xi, v, n_ in zip(x + (k - 1) * bw, P[cname], T[cname]):
             ax.text(xi, v, f'{v:.0f}%\n({n_})', ha='center', va='bottom', fontsize=7)
     ax.set_xticks(x); ax.set_xticklabels([f'{s}\n(n={T.loc[s].sum()})' for s in SN])
-    ax.set_ylim(0, P.values.max() * 1.25); ax.set_ylabel('% of events in the season')
+    ax.set_ylim(0, P.values.max() * 1.45); ax.set_ylabel('% of events in the season')
     ax.legend(fontsize=8, loc='upper right')    # 左上は MAM の棒のラベルと重なるので右上に置く
     ax.set_title(f'{name}: cooling / no change / warming by season', fontsize=11)
 
@@ -151,8 +153,8 @@ for r, name in enumerate(['haneda', 'narita']):
               ev[ev.rain].dtemp.median(), ev[~ev.rain].dtemp.median(),
               P2.round(0).astype(int).to_string(), T2.to_string()), '']
 
-figA.suptitle(DEF_T, fontsize=10, y=0.995); figA.tight_layout(rect=[0, 0, 1, 0.97])
-figA.savefig(f'{FIG}/temp_change.png', dpi=90)
-figB.suptitle(DEF_R, fontsize=10, y=0.995); figB.tight_layout(rect=[0, 0, 1, 0.93])
-figB.savefig(f'{FIG}/rain.png', dpi=90)
-open(f'{O}/temp_rain.md', 'w').write('\n'.join(L)); print('\n'.join(L))
+figA.suptitle(DEF_T + TAG, fontsize=10, y=0.995); figA.tight_layout(rect=[0, 0, 1, 0.97])
+figA.savefig(f'{FIG}/temp_change{SUF}.png', dpi=90)
+figB.suptitle(DEF_R + TAG, fontsize=10, y=0.995); figB.tight_layout(rect=[0, 0, 1, 0.93])
+figB.savefig(f'{FIG}/rain{SUF}.png', dpi=90)
+open(f'{O}/temp_rain{SUF}.md', 'w').write('\n'.join(L)); print('\n'.join(L))

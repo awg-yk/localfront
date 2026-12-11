@@ -31,6 +31,7 @@
    羽田 893→2033件(2.3倍)、成田 271→898件(3.3倍)。年あたりの 成田/羽田 比は 5 m/s で0.42、3 m/s で0.61。
    増えた分(後風速3〜5 m/s)は、気温変化が小さく(cooling 羽田21%・成田29%、5 m/s版は40%・72%)、降水も少なく(12%・20%)、
    羽田では朝(9時)・冬(12月)に多い。成田は5 m/s版と同じ春・午後型。風速を下げると、気温低下を伴う急変の割合は薄まる。
+   3 m/s版の図: `temp_change_ws3.png`、`rain_ws3.png`、`transition_haneda_ws3.png`、`transition_narita_ws3.png`(数値は `out/data/temp_rain_ws3.md`)。
 2. ゆっくり風向が変わる場合に、いまの定義に当てはまるかの確認(前提条件)。→ 同スクリプト
    人工データ(6 m/s一定): 変化が10分以内なら90°でも拾う。拾えるのは、180°なら40分以内、135°なら30分以内、90°ちょうどなら10分以内に変わる場合まで。
    それより遅い変化は拾わない。実データでは、前後30分窓の急変とは別に、前1時間と後1時間(間は1時間)の平均風向が90°以上ずれる
@@ -73,6 +74,7 @@ python3 run_detect.py ../data ../out/data   # 読み込み+急変抽出(約10秒
 python3 frequency.py ../out/data            # 月別・時別頻度
 python3 transition.py ../out/data           # 風向遷移ヒートマップ(3季節)
 python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain.png)
+# 風速条件3 m/s版は、環境変数 SUF=_ws3 を付けて transition.py / temp_rain.py を実行(run_detect.py が *_events_ws3.csv も作る)。図名は *_ws3.png
 python3 ws3_slow.py ../out/data             # 風速3 m/sの事例数、ゆっくりした風向変化の確認(ws3_slow.md)
 python3 dirfreq_rose.py ../out/data         # 風向頻度の風配図(条件なし)
 python3 dirfreq_rose_ws.py ../out/data      # 強風(>=5, >=10 m/s)の風配図

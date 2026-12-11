@@ -20,6 +20,8 @@ for name, f in [('haneda', '羽田10分値.zip'), ('narita', '成田10分値.zip
     ev = detect(df)             # 急変の抽出(閾値は detect の既定値: 90°, 5 m/s, 30分)
     df.to_pickle(f'{O}/{name}_clean.pkl')
     ev.to_csv(f'{O}/{name}_events.csv', index=False)
+    ev3 = detect(df, min_ws=3.0)  # 風速条件を3 m/sにした版(先生との相談で追加)。図のスクリプトには環境変数 SUF=_ws3 で渡す
+    ev3.to_csv(f'{O}/{name}_events_ws3.csv', index=False)
     # 件数と、年あたりの件数を表示して確認する
     print(name, df.index.min(), df.index.max(), 'events', len(ev),
           'per year', round(len(ev) / ((df.index.max() - df.index.min()).days / 365.25), 1))
