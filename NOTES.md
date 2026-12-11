@@ -57,6 +57,7 @@
 | `frequency.png`(月別) | 急変事例 | 開始時刻の月で数える。月ごとの総件数 ÷ その月が観測された回数(≒年数)=件/月。棒の上は総件数 |
 | `frequency.png`(時別) | 急変事例 | 開始時刻の時(JST、10分間の終わりの時刻)で数える。総件数 ÷ 観測期間の年数=件/年。棒の上は総件数 |
 | `transition_*.png` | 急変事例 | 縦軸=急変前の平均風向、横軸=急変後の平均風向(16方位に丸める)。季節は開始時刻の月で DJF/MAM/JJA/SON。セル=件数 |
+| `direction_lines.png` | 急変事例(5 m/s版) | 1事例=1本の線。横軸=開始点からの時間(-30〜+30分、10分ごと7点)、縦軸=各時刻の風向 − 開始点(i)の風向(度、-180〜180に折り返し、正=時計回り)。羽田893本、成田271本 |
 | `temp_change.png` | 急変事例 | 気温変化=後30分平均−前30分平均。左=ヒストグラム(1℃刻み)、右=季節別の階級の割合。階級は −1℃以下=cooling、+1℃以上=warming、その間=no change |
 | `rain.png` | 急変事例 | ヒストグラム。横軸=急変の前30分+後30分の計1時間(i-3〜i+2)の降水量合計を、気象庁の1時間降水量の区切り((0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超。下限<値<=上限)に分けたもの、縦軸=その階級の事例数。雨なし(0 mm)の事例数はタイトルに書き、棒には描かない。後1時間だけの版は削除。時間ごとの頻度・降るときの量は `out/data/temp_rain.md` に数値のみ |
 
@@ -70,6 +71,7 @@ cd analysis
 python3 run_detect.py ../data ../out/data   # 読み込み+急変抽出(約10秒)
 python3 frequency.py ../out/data            # 月別・時別頻度
 python3 transition.py ../out/data           # 風向遷移ヒートマップ(3季節)
+python3 direction_lines.py ../out/data      # 急変前後±30分の風向変化(事例ごとの線)
 python3 temp_rain.py ../out/data            # 気温変化(temp_change.png)・降水(rain.png)
 # 風速条件3 m/s版は、環境変数 SUF=_ws3 を付けて transition.py / temp_rain.py を実行(run_detect.py が *_events_ws3.csv も作る)。図名は *_ws3.png
 python3 ws3_slow.py ../out/data             # 風速3 m/sの事例数、ゆっくりした風向変化の確認(ws3_slow.md)
