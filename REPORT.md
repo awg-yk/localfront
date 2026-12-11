@@ -46,7 +46,7 @@
 - 羽田:南→北(228件)と西→北(145件)が多い。急変後の風向は北〜北北西に集まる。冬は東〜南東から北〜北北西への急変も目立つ。
 - 成田:西→北(56件)と西→東(52件)が多い。急変後は北北東〜南東に偏る。
 - 急変前は、両地点とも南西〜西の風が多い。南西風への急変は少ない。
-- 参考として、急変とは無関係な全10分値の風向分布(`dirfreq_rose.png`、`dirfreq_rose_ws_*.png`)では、羽田は冬に北北西、夏に南〜南南西が卓越し、強風(10 m/s以上)では南南西が通年で最多だった。成田は冬に北西、夏に南東〜南南東が卓越する。急変後の風向は、各季節の卓越風向の影響を受けている可能性がある。
+- 参考として、急変とは無関係な全10分値の風向分布(風配図。PNGは削除済みで、`analysis/dirfreq_rose.py`・`dirfreq_rose_ws.py` で再生成できる)では、羽田は冬に北北西、夏に南〜南南西が卓越し、強風(10 m/s以上)では南南西が通年で最多だった。成田は冬に北西、夏に南東〜南南東が卓越する。急変後の風向は、各季節の卓越風向の影響を受けている可能性がある。
 
 ### 3.4 気温変化(`out/figures/temp_change.png`)
 | | cooling | no change | warming | 中央値 |
@@ -102,6 +102,6 @@
 - 地点を増やし、空間的な広がりを調べる。
 
 ## 付録
-- 図: `out/figures/`(`frequency.png`、`transition_haneda.png`、`transition_narita.png`、`temp_change.png`、`rain.png`、`dirfreq_rose.png`、`dirfreq_rose_ws_haneda.png`、`dirfreq_rose_ws_narita.png`)
+- 図: `out/figures/`(`frequency.png`、`transition_haneda.png`、`transition_narita.png`、`temp_change.png`、`rain.png`)
 - 数値: `out/data/`、事例一覧は `*_events.csv`
 - コードと実行方法: `analysis/`、`NOTES.md`

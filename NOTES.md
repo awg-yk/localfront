@@ -59,12 +59,9 @@
 | `transition_*.png` | 急変事例 | 縦軸=急変前の平均風向、横軸=急変後の平均風向(16方位に丸める)。季節は開始時刻の月で DJF/MAM/JJA/SON。セル=件数 |
 | `temp_change.png` | 急変事例 | 気温変化=後30分平均−前30分平均。左=ヒストグラム(1℃刻み)、右=季節別の階級の割合。階級は −1℃以下=cooling、+1℃以上=warming、その間=no change |
 | `rain.png` | 急変事例 | ヒストグラム。横軸=急変の前30分+後30分の計1時間(i-3〜i+2)の降水量合計を、気象庁の1時間降水量の区切り((0,1], (1,3], (3,10], (10,20], (20,30], (30,50], 50超。下限<値<=上限)に分けたもの、縦軸=その階級の事例数。雨なし(0 mm)の事例数はタイトルに書き、棒には描かない。後1時間だけの版は削除。時間ごとの頻度・降るときの量は `out/data/temp_rain.md` に数値のみ |
-| `dirfreq_rose.png` | **全10分値**(急変ではない) | 風向を16方位に丸めた頻度(%)。分母は静穏・欠測を除く観測数。観測の月で全期間と4季節に分ける |
-| `dirfreq_rose_ws_*.png` | **全10分値**(急変ではない) | 10分平均風速が5 m/s以上・10 m/s以上の観測だけを数える。分母は**その期間の全観測数**(強風に限らない)=「全体のうち何%がその方位の強風か」 |
 
 ## 出力
-- `out/figures/`: PNG のみ。`frequency.png`、`transition_haneda.png`、`transition_narita.png`、`temp_change.png`、`rain.png`、
-  `dirfreq_rose.png`、`dirfreq_rose_ws_haneda.png`、`dirfreq_rose_ws_narita.png`
+- `out/figures/`: PNG のみ。`frequency.png`、`transition_haneda.png`、`transition_narita.png`、`temp_change.png`、`rain.png`、3 m/s版(`*_ws3.png`)。風配図のPNGは削除(`dirfreq_rose.py`・`dirfreq_rose_ws.py` で再生成可、数値は `dirfreq_rose_ws.md`)
 - `out/data/`: CSV・Markdown・pkl(pklは git 管理外)。事例一覧 `*_events.csv`、数値の要約 `*.md`
 - コード: `analysis/`(`load.py` 読み込み、`detect.py` 抽出、`run_detect.py` 実行、他は図ごとのスクリプト。各ファイルに処理内容のコメントあり)
 
