@@ -1,4 +1,5 @@
 """候補事例について、1時間ごとの「前線の南北位置」を求め、前線が動いていた時間と停滞していた時間を数える(試作)。
+現在使っているのは track_edges(隣り合う2地点の組から位置を求める方式)。track_split(全地点を緯度で南北に分ける方式)は、領域の端に張り付くため使わない。
 
 考え方(ユーザーの見方に合わせた): 前線 = 「南側に暖気(南風)、北側に寒気(北風・静穏)」の境界。
   1. 各時刻、全地点を南北(緯度)に並べ、境界の緯度 phi を仮に置く。phi より南の地点が南風(Vs >= +1 m/s)、
@@ -18,10 +19,10 @@ import sys, glob
 import numpy as np, pandas as pd
 from kanto_front_hourly import load_stations
 
-P = dict(AGREE=0.65, MIN_SIDE=5, DT_EDGE=3.0, STAY_KMH=5.0, PAD_H=6)
+P = dict(AGREE=0.65, MIN_SIDE=5, DT_EDGE=3.0, EDGES_MIN=5, STAY_KMH=5.0, PAD_H=6)
 
 
-def track(A, S, t0, t1, p=P):
+def track_split(A, S, t0, t1, p=P):
     """t0..t1 の各時刻の前線位置(緯度)と存在判定を返す DataFrame(index=時刻)。"""
     names = [n for n in S if n in A]
     lat = pd.Series({n: S[n][0] for n in names})
@@ -52,6 +53,24 @@ def track(A, S, t0, t1, p=P):
     return pd.DataFrame(rows, columns=['t', 'phi', 'agree', 'dT', 'exists']).set_index('t')
 
 
+def track_edges(A, S, t0, t1, p=P, E_cache={}):
+    """隣り合う2地点の組(kanto_front_hourly.edges_by_hour の『辺』)から、前線の位置と存在を決める。
+    辺 = 南側が南風(Vs>=+1)・北側が北風寄り(Vs<=0)・南側が DT_EDGE ℃以上暖かい、距離35 km以内の組。
+    存在: 辺が EDGES_MIN 本以上ある時刻。 位置: その時刻の辺の中点の緯度の中央値。"""
+    import kanto_front_hourly as H
+    key = id(A)
+    if key not in E_cache:
+        q = dict(H.P); q['DT'] = p['DT_EDGE']
+        E, pairs = H.edges_by_hour(A, S, q)
+        mid = np.array([(S[i][0] + S[j][0]) / 2 for i, j in pairs])
+        E_cache[key] = (E, mid)
+    E, mid = E_cache[key]
+    sub = E.loc[t0:t1]
+    n = sub.sum(axis=1)
+    phi = pd.Series([np.median(mid[row]) if row.any() else np.nan for row in sub.values], index=sub.index)
+    return pd.DataFrame({'phi': phi, 'agree': n, 'dT': np.nan, 'exists': n >= p['EDGES_MIN']})
+
+
 def summarize(tr, p=P):
     """存在時間・移動時間・停滞時間(時間)と、位置変化から速度を返す。"""
     phi = tr.phi.where(tr.exists)
@@ -72,7 +91,7 @@ if __name__ == '__main__':
     rows = []; keep = []
     for r in evs.itertuples():
         t0 = r.t_start - pd.Timedelta(hours=P['PAD_H']); t1 = r.t_end + pd.Timedelta(hours=P['PAD_H'])
-        tr = track(A, S, t0, t1); s, sp = summarize(tr)
+        tr = track_edges(A, S, t0, t1); s, sp = summarize(tr)
         rows.append(dict(event=f'{r.t_start:%Y-%m-%d %H}', kind=r.kind, passage_h=int((r.t_end - r.t_start).total_seconds() / 3600) + 1, **s))
         keep.append((r, tr, sp))
     R = pd.DataFrame(rows)
@@ -85,11 +104,11 @@ if __name__ == '__main__':
     for ax, (r, tr, sp) in zip(axs.ravel(), keep):
         ax.axis('on')
         ph = tr.phi.where(tr.exists)
-        ax.plot(tr.index, tr.phi, color='lightgray', lw=1)
+        ax.plot(tr.index, tr.phi, color='lightgray', lw=1)      # 辺が1本以上ある時刻の位置(灰)
         ax.plot(tr.index, ph, color='tab:red', lw=2)
         ax.axvspan(r.t_start, r.t_end, color='tab:blue', alpha=0.12)
         ax.set_title(f'{r.t_start:%Y-%m-%d %H}h ({"warm" if r.kind=="warm" else "cold"}, {r.n_stn} stn)', fontsize=9)
         ax.set_ylim(34.9, 37.2); ax.tick_params(labelsize=7)
         ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter('%d/%H')); ax.set_ylabel('front latitude (N)', fontsize=7)
-    fig.suptitle('Hourly front latitude (red = front exists, gray = best split but not a front; blue band = passage period)', fontsize=10)
+    fig.suptitle('Hourly front latitude from neighbouring-station pairs (red = >=5 pairs, gray = 1-4 pairs; blue band = passage period)', fontsize=10)
     fig.tight_layout(); fig.savefig(f'{F}/front_track.png', dpi=90)
