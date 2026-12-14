@@ -3,7 +3,8 @@
 【条件】(Vs = 南風成分 = -風速×cos(風向)。南風が正、北風が負、静穏は0)
  ① 地点ごとの通過(各地点・各時刻 t で、1時間値の前後を比べる)
       暖気側: 風が 北風・静穏(Vs <= 0) から 南風(Vs >= +1 m/s) に変わり、かつ気温が +2 ℃ 以上 余分に上がる
-      寒気側: 風が 南風(Vs >= +1 m/s) から 北風・静穏(Vs <= 0) に変わり、かつ気温が -2 ℃ 以下 余分に下がる
+      寒気側: 風が 南風(Vs >= +1 m/s) から 北風・静穏(Vs <= 0) に変わり、かつ気温が -3 ℃ 以下 余分に下がる
+              (寒気側だけ3 ℃: 午後〜夕方は日変化の降温が大きくばらつき、-2 ℃ では夕方の降温を拾うため。3〜5 ℃ で結果は同じ)
       比べる時刻は t-2(2時間前)と t+1(1時間後)。気温の変化は T(t+1)-T(t-2)。
       「余分に」とは、次の2つを引いた値のこと:
         (a) 同じ月・同じ時刻の平年的な3時間変化(日の出後の昇温などの日変化。全年の中央値)
@@ -27,7 +28,7 @@ import sys, math
 import numpy as np, pandas as pd
 from kanto_front_hourly import load_stations
 
-P = dict(VS_A=1.0, DTA=2.0, LINK_KM=80.0, LINK_H=2.0, MIN_STN=8, G_MIN=7.0, SPATIAL=1)
+P = dict(VS_A=1.0, DTA=2.0, LINK_KM=80.0, LINK_H=2.0, MIN_STN=8, G_MIN=7.0, VS_B=0.0, DTA_COLD=3.0, SPATIAL=1)
 
 
 def station_passages(A, S, lo=None, hi=None, p=P):
@@ -47,8 +48,8 @@ def station_passages(A, S, lo=None, hi=None, p=P):
         dTa = dTa.sub(dTa.median(axis=1), axis=0)
     Vb = Vs.shift(2); Va = Vs.shift(-1)
     rows = []
-    for kind, cond in (('warm', (Vb <= 0) & (Va >= p['VS_A']) & (dTa >= p['DTA'])),
-                       ('cold', (Vb >= p['VS_A']) & (Va <= 0) & (dTa <= -p['DTA']))):
+    for kind, cond in (('warm', (Vb <= -p['VS_B']) & (Va >= p['VS_A']) & (dTa >= p['DTA'])),
+                       ('cold', (Vb >= p['VS_A']) & (Va <= -p['VS_B']) & (dTa <= -(p['DTA_COLD'] or p['DTA'])))):
         if lo is not None:
             cond = cond.loc[lo:hi]
         for n in names:
