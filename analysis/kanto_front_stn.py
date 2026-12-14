@@ -1,21 +1,25 @@
-"""時別値(関東の地点)から、地点ごとの「前線の通過」を検出し、近くの地点で時間順に並ぶかを確かめて事例にする(試作2)。
+"""時別値(関東の地点)から局地前線の候補事例を、次の4つの簡単な条件で抽出する(試作2)。
 
-kanto_front_hourly.py(隣り合う2地点の差を数える方式)との違い: 前線が「動いて地点を通過する」ことを使う。
+【条件】(Vs = 南風成分 = -風速×cos(風向)。南風が正、北風が負、静穏は0)
+ ① 地点ごとの通過(各地点・各時刻 t で、1時間値の前後を比べる)
+      暖気側: 風が 北風・静穏(Vs <= 0) から 南風(Vs >= +1 m/s) に変わり、かつ気温が +2 ℃ 以上 余分に上がる
+      寒気側: 風が 南風(Vs >= +1 m/s) から 北風・静穏(Vs <= 0) に変わり、かつ気温が -2 ℃ 以下 余分に下がる
+      比べる時刻は t-2(2時間前)と t+1(1時間後)。気温の変化は T(t+1)-T(t-2)。
+      「余分に」とは、次の2つを引いた値のこと:
+        (a) 同じ月・同じ時刻の平年的な3時間変化(日の出後の昇温などの日変化。全年の中央値)
+        (b) その時刻の全地点の中央値(領域全体が一様に暖まる・冷える変化。前線は一部の地点にしか効かない)
+ ② 事例へのまとめ: 同じ向き(暖気側どうし・寒気側どうし)の通過を、80 km以内・2時間以内でつなぎ、
+      つながった集まりを1事例にする。
+ ③ 地点数: 1事例に 8 地点以上の通過があること。
+ ④ 気温勾配: 事例の地点付近で、隣り合う地点(8〜35 km)の気温差が、20 kmあたり 7 ℃ 以上になる時刻があること。
+ すべて満たした事例を cand=True(局地前線の候補)とする。
 
-手順
- 1. 地点ごとの通過の検出(各地点・各時刻 t について)
-      風    : Vs = -風速*cos(風向)(南風が正)。静穏(風速0)は Vs=0。風向が欠測で風速が0より大きいときは判定しない。
-      気温変化: dT = T(t+1) - T(t-2)(3時間の変化)から、「同じ月・同じ時刻の平年的な3時間変化(全年の中央値)」を引いた値 dTa。
-               → 日の出後の昇温・夕方の降温を前線と間違えないため。
-      暖気側の通過 'warm': Vs(t-2) <= 0 かつ Vs(t+1) >= VS_A かつ dTa >= DTA
-      寒気側の通過 'cold': Vs(t-2) >= 0 かつ Vs(t+1) <= -VS_A かつ dTa <= -DTA
-      SPATIAL=1 のときは、さらに「その時刻の全地点の dTa の中央値」を引く(領域全体が一様に暖まる・冷える変化を除く。前線は一部の地点だけに効く)。
-      同じ地点で通過が連続するときは、|dTa| が最大の時刻を通過時刻とする(3時間以内の重複を除く)。
- 2. 事例への束ね: 同じ種類の通過を、距離 LINK_KM 以内・時刻差 LINK_H 時間以内でつなぎ、つながった地点の集まりを1事例にする。
-      異なる地点が MIN_STN 以上あることを求める。
- 3. 平面波の当てはめ: 事例の通過時刻 t_k を、地点の位置(北東方向の km: x, y)で t = t0 + a*x + b*y に最小二乗で当てはめる。
-      速度 v = 1/sqrt(a^2+b^2) [km/h]、動く向き = (a, b) の向き(北=0°、時計回り)。残差(時間)のRMSも出す。
-      事例の地点が一直線に並ぶ場合など、当てはめが不安定なものは速度を出さない。
+【事例の速度・向き】事例の通過時刻を、位置の平面(t = t0 + a*x + b*y)に最小二乗で当てはめて、
+  速度(km/h)と、前線が動く向き(北=0°、時計回り)を出す。rms_h は当てはめの残差(時間)。
+  総観規模の前線(寒冷前線など)はこの条件では区別できない。
+
+【しきい値の由来】±1 m/s、±2 ℃ は時別値の測定のばらつきより大きい値として置いた。80 km・2時間は、地点間隔約20 kmで
+  前線が時速約14 kmで動くとき数地点にわたる範囲。8地点・7 ℃/20 km は2023年12月の目視判断に合わせた暫定値(要検証)。
 
 使い方: python3 kanto_front_stn.py <hourly.pkl> <stations.csv> <出力フォルダ> [開始日 終了日]
 """
@@ -23,7 +27,7 @@ import sys, math
 import numpy as np, pandas as pd
 from kanto_front_hourly import load_stations
 
-P = dict(VS_A=1.0, DTA=2.0, LINK_KM=80.0, LINK_H=2.0, MIN_STN=4, SPATIAL=1)
+P = dict(VS_A=1.0, DTA=2.0, LINK_KM=80.0, LINK_H=2.0, MIN_STN=8, G_MIN=7.0, SPATIAL=1)
 
 
 def station_passages(A, S, lo=None, hi=None, p=P):
@@ -44,7 +48,7 @@ def station_passages(A, S, lo=None, hi=None, p=P):
     Vb = Vs.shift(2); Va = Vs.shift(-1)
     rows = []
     for kind, cond in (('warm', (Vb <= 0) & (Va >= p['VS_A']) & (dTa >= p['DTA'])),
-                       ('cold', (Vb >= 0) & (Va <= -p['VS_A']) & (dTa <= -p['DTA']))):
+                       ('cold', (Vb >= p['VS_A']) & (Va <= 0) & (dTa <= -p['DTA']))):
         if lo is not None:
             cond = cond.loc[lo:hi]
         for n in names:
@@ -109,7 +113,7 @@ def build_events(pas, S, p=P):
     return pd.DataFrame(out).sort_values('t_start').reset_index(drop=True) if out else pd.DataFrame()
 
 
-def add_gradient(ev, A, S, g_min=7.0, n_min=8):
+def add_gradient(ev, A, S, g_min=None, n_min=None):
     """事例ごとに、事例の地点付近の「隣接地点間の気温勾配(℃/20 km)」の期間内最大値 grad_max を付ける。
     隣接 = 距離 8〜35 km の2地点で、少なくとも一方が事例の地点。期間は事例の開始1時間前〜終了1時間後。
     目視で「温度勾配がはっきりした」事例を分けるための指標(気温の値そのものの空間差を見る)。
@@ -124,6 +128,8 @@ def add_gradient(ev, A, S, g_min=7.0, n_min=8):
         st = set(r.stations.split()); t0 = r.t_start - pd.Timedelta('1h'); t1 = r.t_end + pd.Timedelta('1h')
         g = [((T.loc[t0:t1, a] - T.loc[t0:t1, b]).abs() / dd * 20).max() for a, b, dd in pairs if a in st or b in st]
         gm.append(float(np.nanmax(g)) if g else np.nan)
+    g_min = P['G_MIN'] if g_min is None else g_min
+    n_min = P['MIN_STN'] if n_min is None else n_min
     ev = ev.copy(); ev['grad_max'] = gm
     ev['cand'] = (ev.n_stn >= n_min) & (ev.grad_max >= g_min)
     return ev
