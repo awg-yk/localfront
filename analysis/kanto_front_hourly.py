@@ -9,6 +9,8 @@
        - i が j より南: lat_i < lat_j(前線は東西に伸びて南北に動く、という前提)
   3. 辺の数が EDGES_MIN 以上の時刻を「前線あり」とする。前線あり時刻が連続する(欠けは GAP 時間まで可)区間を
      1つの事例にし、継続が MIN_HOURS 時間以上のものを残す(先行研究の「5時間以上、1時間の途切れは可」に対応)。
+  3b. 暖気の進入の条件(SH_MIN > 0 のとき): その時刻の SH_HOURS 時間前に Vs <= 0(北風・静穏)だった地点のうち、
+     今 Vs >= VS_S(南風)になった地点が SH_MIN 地点以上あること。寒気が強まっただけで、南風側が動いていない場合を除く。
   4. 総観規模の前線(寒冷前線など)は、このルールでは区別していない(今後の課題)。
 注意: 風向が欠測(静穏)の地点は Vs が計算できないので、辺に使わない。
 
@@ -17,7 +19,7 @@
 import sys, csv, math
 import numpy as np, pandas as pd
 
-P = dict(DIST_KM=35.0, VS_S=1.0, VS_N=0.0, DT=2.0, EDGES_MIN=3, GAP=1, MIN_HOURS=3)
+P = dict(DIST_KM=35.0, VS_S=1.0, VS_N=0.0, DT=2.0, EDGES_MIN=3, GAP=1, MIN_HOURS=3, SH_HOURS=3, SH_MIN=0)
 
 
 def load_stations(path):
@@ -50,9 +52,23 @@ def edges_by_hour(A, S, p=P):
     return pd.DataFrame(E, index=idx, columns=[f'{i}|{j}' for i, j in pairs]), pairs
 
 
-def events(n_edges, p=P):
-    """辺の本数から事例(開始, 終了, 継続時間, 最大辺数)を作る。"""
-    on = (n_edges >= p['EDGES_MIN']).values
+def shift_count(A, S, p=P):
+    """各時刻で、SH_HOURS 時間前の Vs が 0 以下(北風・静穏)で、今は Vs >= VS_S(南風)になった地点の数。"""
+    names = [n for n in S if n in A]
+    idx = A[names[0]].index
+    ws = pd.DataFrame({n: A[n].ws for n in names}).reindex(idx)
+    wd = pd.DataFrame({n: A[n].wd for n in names}).reindex(idx)
+    Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0     # 静穏は0とみなす(前の時刻の判定用)
+    prev = Vs.shift(p['SH_HOURS'])
+    return ((prev <= 0) & (Vs >= p['VS_S'])).sum(axis=1)
+
+
+def events(n_edges, p=P, shift=None):
+    """辺の本数(と、あれば南風への変化地点数)から事例(開始, 終了, 継続時間, 最大辺数)を作る。"""
+    ok = (n_edges >= p['EDGES_MIN'])
+    if shift is not None and p['SH_MIN'] > 0:
+        ok &= (shift >= p['SH_MIN'])
+    on = ok.values
     t = n_edges.index; out = []; i = 0; N = len(on)
     while i < N:
         if not on[i]: i += 1; continue
