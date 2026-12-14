@@ -54,9 +54,9 @@ def track_split(A, S, t0, t1, p=P):
 
 
 def track_edges(A, S, t0, t1, p=P, E_cache={}):
-    """隣り合う2地点の組(kanto_front_hourly.edges_by_hour の『辺』)から、前線の位置と存在を決める。
-    辺 = 南側が南風(Vs>=+1)・北側が北風寄り(Vs<=0)・南側が DT_EDGE ℃以上暖かい、距離35 km以内の組。
-    存在: 辺が EDGES_MIN 本以上ある時刻。 位置: その時刻の辺の中点の緯度の中央値。"""
+    """隣り合う2地点の組(kanto_front_hourly.edges_by_hour の『前線ペア』)から、前線の位置と存在を決める。
+    前線ペア = 南側が南風(Vs>=+1)・北側が北風寄り(Vs<=0)・南側が DT_EDGE ℃以上暖かい、距離35 km以内の組。
+    存在: 前線ペアが EDGES_MIN 組以上ある時刻。 位置: その時刻の前線ペアの中点の緯度の中央値。"""
     import kanto_front_hourly as H
     key = id(A)
     if key not in E_cache:
@@ -104,7 +104,7 @@ if __name__ == '__main__':
     for ax, (r, tr, sp) in zip(axs.ravel(), keep):
         ax.axis('on')
         ph = tr.phi.where(tr.exists)
-        ax.plot(tr.index, tr.phi, color='lightgray', lw=1)      # 辺が1本以上ある時刻の位置(灰)
+        ax.plot(tr.index, tr.phi, color='lightgray', lw=1)      # 前線ペアが1組以上ある時刻の位置(灰)
         ax.plot(tr.index, ph, color='tab:red', lw=2)
         ax.axvspan(r.t_start, r.t_end, color='tab:blue', alpha=0.12)
         ax.set_title(f'{r.t_start:%Y-%m-%d %H}h ({"warm" if r.kind=="warm" else "cold"}, {r.n_stn} stn)', fontsize=9)
