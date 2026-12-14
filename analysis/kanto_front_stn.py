@@ -109,13 +109,33 @@ def build_events(pas, S, p=P):
     return pd.DataFrame(out).sort_values('t_start').reset_index(drop=True) if out else pd.DataFrame()
 
 
+def add_gradient(ev, A, S, g_min=7.0, n_min=8):
+    """事例ごとに、事例の地点付近の「隣接地点間の気温勾配(℃/20 km)」の期間内最大値 grad_max を付ける。
+    隣接 = 距離 8〜35 km の2地点で、少なくとも一方が事例の地点。期間は事例の開始1時間前〜終了1時間後。
+    目視で「温度勾配がはっきりした」事例を分けるための指標(気温の値そのものの空間差を見る)。
+    cand = (地点数 >= n_min) かつ (grad_max >= g_min)。しきい値は2023年12月の目視判断に合わせた暫定値(要検証)。"""
+    names = [n for n in S if n in A]
+    T = pd.DataFrame({n: A[n].temp for n in names})
+    def d(a, b):
+        return math.hypot((S[a][1] - S[b][1]) * 111.2 * math.cos(math.radians(36)), (S[a][0] - S[b][0]) * 111.2)
+    pairs = [(a, b, d(a, b)) for i, a in enumerate(names) for b in names[i + 1:] if 8 <= d(a, b) <= 35]
+    gm = []
+    for r in ev.itertuples():
+        st = set(r.stations.split()); t0 = r.t_start - pd.Timedelta('1h'); t1 = r.t_end + pd.Timedelta('1h')
+        g = [((T.loc[t0:t1, a] - T.loc[t0:t1, b]).abs() / dd * 20).max() for a, b, dd in pairs if a in st or b in st]
+        gm.append(float(np.nanmax(g)) if g else np.nan)
+    ev = ev.copy(); ev['grad_max'] = gm
+    ev['cand'] = (ev.n_stn >= n_min) & (ev.grad_max >= g_min)
+    return ev
+
+
 if __name__ == '__main__':
     import pickle
     A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); O = sys.argv[3]
     lo, hi = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else ('2023-12-01', '2023-12-31 23:00')
     pas = station_passages(A, S, lo, hi)
-    ev = build_events(pas, S)
+    ev = add_gradient(build_events(pas, S), A, S)
     pd.options.display.width = 250; pd.options.display.max_colwidth = 80
     print('地点の通過', len(pas), '事例', len(ev), P)
-    print(ev.assign(t_start=ev.t_start.dt.strftime('%m/%d %H'), t_end=ev.t_end.dt.strftime('%m/%d %H')).round(1).to_string())
+    print(ev.drop(columns='stations').assign(t_start=ev.t_start.dt.strftime('%m/%d %H'), t_end=ev.t_end.dt.strftime('%m/%d %H')).round(1).to_string())
     ev.to_csv(f'{O}/front_stn_events_{lo[:7]}.csv', index=False)
