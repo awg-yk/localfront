@@ -1,0 +1,89 @@
+"""関東平野の地点データ(時別値)を格子に補間し、温度傾度と熱的前線パラメータ(TFP)で前線を客観的に検出する。
+
+【格子】経度139.0〜141.0°、緯度34.9〜37.2°、0.05°間隔(約4.5 km × 5.6 km)。
+  補間: 59地点(標高200 m以下)の値を、薄板スプライン(scipy RBFInterpolator, thin_plate_spline)で補間する。
+        SMOOTH で観測のばらつきをならす。観測点の凸包の外と、最寄りの観測点から NEAR_KM より遠い格子は使わない(NaN)。
+【温度傾度】G = |∇T| [℃/100 km]
+【熱的前線パラメータ】TFP = -∇|∇T| · (∇T/|∇T|)   (Renard and Clarke 1965)
+  TFP = 0 の線は、温度傾度が横方向に最も強まる位置(前線帯の暖気側の縁)を表す。
+【前線のライン】TFP = 0 の線のうち、G >= G_THR の部分が L_MIN km 以上連続しているもの。
+【風のシアー】ラインの各点から、温度傾度の向き(暖気側)と逆向き(寒気側)に SHEAR_KM 離れた点で南風成分 Vs を求め、
+  Δv = Vs(暖気側) - Vs(寒気側) を出す(正なら、暖気側が南風寄り・寒気側が北風寄り)。
+G_THR は、冬(12〜2月)の全時刻・全格子の G の分布の上位から決める(目視には合わせない)。
+"""
+import math
+import numpy as np, pandas as pd
+from scipy.interpolate import RBFInterpolator, RegularGridInterpolator
+from scipy.spatial import Delaunay, cKDTree
+
+LON = np.round(np.arange(139.0, 141.0001, 0.05), 3)
+LAT = np.round(np.arange(34.9, 37.2001, 0.05), 3)
+KX = 111.2 * math.cos(math.radians(36)); KY = 111.2
+DX = 0.05 * KX; DY = 0.05 * KY
+SMOOTH = 2.0; NEAR_KM = 30.0
+GX, GY = np.meshgrid((LON - 140) * KX, (LAT - 36) * KY)      # 格子の位置 [km]
+
+
+def station_xy(S, names):
+    return np.array([[(S[n][1] - 140) * KX, (S[n][0] - 36) * KY] for n in names])
+
+
+def make_mask(xy):
+    """凸包の内側かつ最寄り地点から NEAR_KM 以内の格子 = True。"""
+    pts = np.c_[GX.ravel(), GY.ravel()]
+    inside = Delaunay(xy).find_simplex(pts) >= 0
+    d, _ = cKDTree(xy).query(pts)
+    return (inside & (d <= NEAR_KM)).reshape(GX.shape)
+
+
+def interp(xy, val, mask, smooth=SMOOTH):
+    ok = np.isfinite(val)
+    out = np.full(GX.shape, np.nan)
+    if ok.sum() < 20:
+        return out
+    f = RBFInterpolator(xy[ok], val[ok], kernel='thin_plate_spline', smoothing=smooth)
+    out[mask] = f(np.c_[GX[mask], GY[mask]])
+    return out
+
+
+def gradients(T):
+    """G [℃/100 km]、TFP、∇T の単位ベクトル(暖気側を向く)を返す。"""
+    dTdy, dTdx = np.gradient(T, DY, DX)
+    G = np.hypot(dTdx, dTdy)
+    nx = dTdx / np.where(G > 0, G, np.nan); ny = dTdy / np.where(G > 0, G, np.nan)
+    dGdy, dGdx = np.gradient(G, DY, DX)
+    TFP = -(dGdx * nx + dGdy * ny)
+    return G * 100, TFP, nx, ny
+
+
+def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min):
+    """TFP=0 の線のうち G>=g_thr が l_min km 以上続く部分(ライン)のリストを返す。"""
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    if np.isnan(TFP).all():
+        return []
+    fig = plt.figure(); ax = fig.add_subplot(111)
+    cs = ax.contour(GX, GY, np.where(np.isfinite(TFP), TFP, np.nan), levels=[0.0])
+    segs = cs.allsegs[0]; plt.close(fig)
+    gi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(G, nan=-1), bounds_error=False, fill_value=-1)
+    vi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(Vs, nan=np.nan), bounds_error=False, fill_value=np.nan)
+    nxi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(nx), bounds_error=False, fill_value=0)
+    nyi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(ny), bounds_error=False, fill_value=0)
+    runs = []
+    for v in segs:
+        v = np.asarray(v)
+        if len(v) < 2: continue
+        g = gi(v[:, ::-1]); on = g >= g_thr
+        i = 0
+        while i < len(v):
+            if not on[i]: i += 1; continue
+            j = i
+            while j + 1 < len(v) and on[j + 1]: j += 1
+            p = v[i:j + 1]
+            L = float(np.sum(np.hypot(*np.diff(p, axis=0).T))) if len(p) > 1 else 0.0
+            if L >= l_min:
+                n = np.c_[nxi(p[:, ::-1]), nyi(p[:, ::-1])]
+                w = vi((p + 15 * n)[:, ::-1]); c = vi((p - 15 * n)[:, ::-1])
+                runs.append(dict(len_km=L, G_mean=float(np.mean(g[i:j + 1])), dv=float(np.nanmean(w - c)),
+                                 lat=float(np.mean(p[:, 1]) / KY + 36), lon=float(np.mean(p[:, 0]) / KX + 140), xy=p))
+            i = j + 1
+    return sorted(runs, key=lambda r: -r['len_km'])
