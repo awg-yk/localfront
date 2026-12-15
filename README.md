@@ -18,6 +18,7 @@
 4. 前線ラインの検出と事例化(傾度上位5%以上・50 km以上・風の差2 m/s以上・3時間以上): `kanto_grid_detect.py`、16冬分は `kanto_grid_run_all.py`
 5. 統計: `kanto_grid_stats.py`、セルごとの通過回数(0.05°): `kanto_grid_cells_count.py` → `kanto_grid_cells_count_plot.py`(地理院タイルに重ねる)
 - 共通の関数: `kanto_common.py`(地点リストの読み込み)
+- しきい値の根拠の図: `kanto_grid_thresholds.py` → `kanto_grid_thresholds_plot.py`(figures/thr_*.png)
 - 検証: 目視のラベル `data/front_event_labels.csv`(条件の調整には使わない)、格子の細かさの確認 `grid_res_test.py`
 - 説明図: `explain_gradient_simple.py`
 - 10分値(気象台等)の読み込み: `kanto_load.py`、`kanto_stations.py`(速度を細かく見るときに使う予定)
