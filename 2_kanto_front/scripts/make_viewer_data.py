@@ -5,6 +5,8 @@
   - 59地点の気温・風向・風速
   - 前線ライン: 温度傾度が上位3%(24.6 ℃/100 km)以上で 20 km 以上続く線。
     事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
+  - 同じ線(TFP=0)のうち、温度傾度が上位10%(17.5 ℃/100 km)以上の部分(weak)。上位3%の線が途中で弱まって切れているところが
+    つながって見えるよう、ビューアで細い灰色の線として下に描く(検出の条件には使わない)
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
   - 藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(kanto_fujibe.py の fujibe_passages.csv)。その時刻に通過した地点と、気温が上がったか下がったか
   - ウィンドプロファイラ(熊谷・水戸・勝浦)の高さ別の風(約300〜2900 m、291 m ごと)。正時までの20分間(3回)の平均で、
@@ -50,21 +52,23 @@ def frame(t):
         ok = int(r['len_km'] >= 50 and r['dv'] >= 2)
         lines.append(dict(ok=ok, len=round(r['len_km']), dv=round(r['dv'], 1), G=round(r['G_mean']),
                           p=[[round(a, 3), round(b, 3)] for a, b in zip(lon[::2], lat[::2])] + [[round(lon[-1], 3), round(lat[-1], 3)]]))
+    weak = [[[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
+            for p in (r['xy'] for r in K.front_runs(G, TFP, nx, ny, V, THRW, 20))]
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]
-    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines)
+    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak)
 
 
-def init(a, b, c):
-    global A, names, xy, mask, THR
+def init(a, b, c, w):
+    global A, names, xy, mask, THR, THRW
     A = pickle.load(open(a, 'rb')); S = load_stations(b); names = [n for n in S if n in A]
-    xy = K.station_xy(S, names); mask = K.make_mask(xy); THR = c
+    xy = K.station_xy(S, names); mask = K.make_mask(xy); THR = c; THRW = w
 
 
 if __name__ == '__main__':
     PK, SC, D, O, CACHE = sys.argv[1:6]; os.makedirs(O, exist_ok=True)
-    THR0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][2])
-    init(PK, SC, THR0)
+    THR0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][2]); THRW0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][0])
+    init(PK, SC, THR0, THRW0)
     S = load_stations(SC)
     # 背景の地図
     x0, y1 = tile_xy(LON0, LAT0); x1, y0 = tile_xy(LON1, LAT1); tx0, tx1, ty0, ty1 = int(x0), int(x1), int(y0), int(y1)
@@ -73,7 +77,7 @@ if __name__ == '__main__':
         for ty in range(ty0, ty1 + 1): img.paste(get_tile(Z, tx, ty, CACHE), ((tx - tx0) * 256, (ty - ty0) * 256))
     img.save(f'{O}/map.jpg', quality=85, optimize=True)
     gy, gx = np.where(mask)
-    meta = dict(zoom=Z, tx0=tx0, ty0=ty0, w=img.width, h=img.height, thr=round(THR0, 1),
+    meta = dict(zoom=Z, tx0=tx0, ty0=ty0, w=img.width, h=img.height, thr=round(THR0, 1), thrw=round(THRW0, 1),
                 lon=K.LON.tolist(), lat=K.LAT.tolist(), cells=[[int(i), int(j)] for i, j in zip(gy, gx)],
                 st=[dict(n=n, lon=S[n][1], lat=S[n][0]) for n in names])
     # 事例
@@ -92,7 +96,7 @@ if __name__ == '__main__':
     meta['events'] = events
     json.dump(meta, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     allh = sorted({t for _, hrs, _ in jobs for t in hrs})
-    with Pool(4, initializer=init, initargs=(PK, SC, THR0)) as pool:
+    with Pool(4, initializer=init, initargs=(PK, SC, THR0, THRW0)) as pool:
         fr = dict(zip(allh, pool.map(frame, allh, chunksize=8)))
     WP = load_wp(D, allh)
     FP = pd.read_csv(f'{D}/fujibe_passages.csv', parse_dates=['t']) if os.path.exists(f'{D}/fujibe_passages.csv') else None
