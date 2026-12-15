@@ -325,4 +325,4 @@ matplotlib は pip で導入が必要だった。
 - 図: `out/figures/grid01_winter.png`(冬の事例数と時間数)、`grid01_months.png`(12か月)、`grid01_winter_time.png`(冬の時間帯別)。数値: `out/data/grid_cell01.npz`。
 - 冬(12・1・2月)の事例は183(暦年2010〜2025で数えたため、冬年2009/10〜2024/25の180と少し違う)。セル最大は124事例(東京湾北岸〜千葉県北西部)、時間数の最大は507時間。
 - 直線はほぼ消えた。東京湾北岸〜千葉県北西部の集中域、千葉県を南北に通る帯、茨城県沿岸の帯は0.1°でも残る(セルの区切りによる見かけではない)。
-- 2026-12: 地図は0.1°セル(`grid01_*.png`)に統一。0.05°セルの図(grid_cell_counts.png、grid_cell_counts_gsi.png、grid_cell_by_month.png、grid_cell_by_time.png、grid_cell_all_months.png)は削除した。0.05°の数値(`out/data/grid_cell_*.npz/csv`)とスクリプトは、再現用に残している。上の節の0.05°の図への言及は、削除前の記録。
+- 2026-12: 地図は0.1°セル(`grid01_*.png`)に統一。0.05°セルの図(grid_cell_counts.png、grid_cell_counts_gsi.png、grid_cell_by_month.png、grid_cell_by_time.png、grid_cell_all_months.png)は削除した。0.05°の数値データ(grid_cell_counts.csv/.npz、grid_cell_split.npz、grid_cell_allmonths.npz)と、それ専用の作図・集計スクリプトも削除した。月別の棒グラフ(`grid_front_monthly_bar.png`)は `kanto_grid_cells01_plot.py` で `grid_cell01.npz` から作る。`kanto_grid_cells.py`・`kanto_grid_cells_split.py`・`kanto_grid_cells_gsi.py` は0.1°の計算・作図が関数を使うので残す。上の節の0.05°の図への言及は、削除前の記録。

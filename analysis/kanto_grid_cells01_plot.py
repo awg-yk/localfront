@@ -56,3 +56,12 @@ grid([ev[m].sum(0) for m in range(12)], [f'{MN[m]} (n={n[m].sum()})' for m in ra
      'Front-passage events per cell by month (event start), 2010-2025, winter criteria applied to all months.', 'events per cell (16 years)', (17, 19))
 grid([ev[WIN, b].sum(0) for b in range(4)], [f'{h} JST (n={n[WIN, b].sum()})' for b, h in enumerate(['00-05', '06-11', '12-17', '18-23'])], 1, 4,
      'grid01_winter_time.png', 'Front-passage events per cell by time of day (event start), Dec-Feb 2010-2025.', 'events per cell (16 winters)', (21, 7))
+
+# 月別の事例数(時間帯で色分け)の棒グラフ。事例数はセルの大きさに関係しない。
+cols = ['#3b4cc0', '#f2a33a', '#e0453a', '#5a2d82']; labs = ['00-05', '06-11', '12-17', '18-23']
+fig, ax = plt.subplots(figsize=(9, 4.5)); b = np.zeros(12)
+for i in range(4):
+    ax.bar(range(12), n[:, i] / 16, bottom=b, color=cols[i], label=f'{labs[i]} JST'); b += n[:, i] / 16
+ax.set_xticks(range(12)); ax.set_xticklabels(MN); ax.set_ylabel('events per year'); ax.legend(title='event start', fontsize=8)
+ax.set_title('Grid-detected fronts per month (2010-2025, winter criteria)', fontsize=11)
+fig.tight_layout(); fig.savefig(f'{O}/grid_front_monthly_bar.png', dpi=90)
