@@ -5,6 +5,8 @@
   - 59地点の気温・風向・風速
   - 前線ライン: 温度傾度が上位3%(24.6 ℃/100 km)以上で 20 km 以上続く線。
     事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
+  - 前線ラインを海岸から海岸まで延ばした線(iso): 条件を満たす前線ラインの上の平均気温を求め、その気温の等温線のうち、
+    前線ラインに沿うもの(ラインの点の半分以上が等温線から10 km以内)を、補間した範囲の端(ほぼ海岸)まで描く
   - 同じ線(TFP=0)のうち、温度傾度が上位10%(17.5 ℃/100 km)以上の部分(weak)。上位3%の線が途中で弱まって切れているところが
     つながって見えるよう、ビューアで細い灰色の線として下に描く(検出の条件には使わない)
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
@@ -54,9 +56,29 @@ def frame(t):
                           p=[[round(a, 3), round(b, 3)] for a, b in zip(lon[::2], lat[::2])] + [[round(lon[-1], 3), round(lat[-1], 3)]]))
     weak = [[[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
             for p in (r['xy'] for r in K.front_runs(G, TFP, nx, ny, V, THRW, 20))]
+    iso = []
+    if any(l['ok'] for l in lines):
+        import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+        from scipy.interpolate import RegularGridInterpolator
+        from scipy.spatial import cKDTree
+        TI = RegularGridInterpolator((K.GY[:, 0], K.GX[0]), F, bounds_error=False, fill_value=np.nan)
+        for r in K.front_runs(G, TFP, nx, ny, V, THR, 50):
+            if r['dv'] < 2: continue
+            p = r['xy']; tf = float(np.nanmean(TI(p[:, ::-1])))
+            if not np.isfinite(tf): continue
+            fig = plt.figure(); cs = fig.add_subplot(111).contour(K.GX, K.GY, F, levels=[tf]); segs = cs.allsegs[0]; plt.close(fig)
+            best = None
+            for sgm in segs:
+                if len(sgm) < 3: continue
+                d, _ = cKDTree(sgm).query(p); fr_ = (d <= 10).mean()
+                if fr_ >= .5 and (best is None or fr_ > best[0]): best = (fr_, sgm)
+            if best is not None:
+                q_ = best[1]
+                iso.append([[round(a, 3), round(b, 3)] for a, b in zip(q_[::2, 0] / K.KX + 140, q_[::2, 1] / K.KY + 36)]
+                           + [[round(q_[-1, 0] / K.KX + 140, 3), round(q_[-1, 1] / K.KY + 36, 3)]])
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]
-    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak)
+    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak, iso=iso)
 
 
 def init(a, b, c, w):
