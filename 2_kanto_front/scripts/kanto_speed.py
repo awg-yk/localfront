@@ -3,7 +3,11 @@
 
 【事例】 kanto_nm_run.py の候補ラインから、上位3%(24.6 ℃/100 km)・長さ50 km以上・風の差2 m/s以上のラインがある時刻が
         6時間以上続く区間(1時間の途切れは可)。16冬(2009/10〜2024/25)の11〜3月。
-【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ラインを2 kmおきの点にする。
+【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ライン(黒線)を、kanto_extend.py の方法で延ばした線
+        (黒線の気温の等温線を、温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、データのある範囲の端までたどった線)を
+        前線の位置とし、2 kmおきの点にする(黒線だけより長く、しきい値の前後での伸び縮みに左右されにくい)。
+        延ばした線が見つからない黒線は、黒線のまま使う。
+        前線の両側の気温差・南風成分・温度傾度は、これまでどおり黒線の上で測る(前線の最もはっきりした部分の性質)。
 【速度】 隣り合う2時刻の前線ラインで、後の時刻の各点から前の時刻のラインの最も近い点を探し(40 km以内)、
         その点での「冷たい側へ向かう向き」の成分を、その1時間の移動距離とする(前線に直角な速度)。
         正 = 前線が冷たい側へ進んだ(暖かい空気が押し込んだ)、負 = 暖かい側へ戻った(冷たい空気が押し出した)。
@@ -30,6 +34,7 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 import kanto_grid as K
 from kanto_grid_cells import event_spans
 from kanto_common import load_stations
+from kanto_extend import extend
 
 K_THR, L_MIN, DV_MIN, DUR = 2, 50, 2, 6
 DMAX, NMIN, STEP = 40.0, 10, 2.0
@@ -50,12 +55,17 @@ def hour_state(t):
     ax = (K.GY[:, 0], K.GX[0])
     I = {k: RegularGridInterpolator(ax, np.nan_to_num(a, nan=np.nan), bounds_error=False, fill_value=np.nan)
          for k, a in (('nx', nx), ('ny', ny), ('T', F), ('V', V))}
-    P = np.concatenate([resample(r['xy']) for r in runs])
+    Pc = np.concatenate([resample(r['xy']) for r in runs])                     # 黒線(性質を測る)
+    nc = np.c_[I['nx'](Pc[:, ::-1]), I['ny'](Pc[:, ::-1])]
+    w, c = Pc + 15 * nc, Pc - 15 * nc
+    ext = []
+    for r in runs:
+        q = extend(F, G, r); ext.append(q if q is not None and len(q) >= 2 else r['xy'])
+    P = np.concatenate([resample(q) for q in ext])                              # 延ばした線(位置と速度)
     n = np.c_[I['nx'](P[:, ::-1]), I['ny'](P[:, ::-1])]
-    w, c = P + 15 * n, P - 15 * n
-    L = np.array([r['len_km'] for r in runs]); la = np.array([r['lat'] for r in runs])
+    L = np.array([np.sum(np.hypot(*np.diff(q, axis=0).T)) for q in ext]); la = np.array([q[:, 1].mean() / K.KY + 36 for q in ext])
     return dict(P=P, n=n, dT=np.nanmean(I['T'](w[:, ::-1]) - I['T'](c[:, ::-1])), Vw=np.nanmean(I['V'](w[:, ::-1])),
-                Vc=np.nanmean(I['V'](c[:, ::-1])), lat=np.average(la, weights=L), len=L.sum(), G=np.average([r['G_mean'] for r in runs], weights=L))
+                Vc=np.nanmean(I['V'](c[:, ::-1])), lat=np.average(la, weights=L), len=L.sum(), len_core=float(sum(r['len_km'] for r in runs)), G=np.average([r['G_mean'] for r in runs], weights=L))
 
 
 def step_speed(a, b):
@@ -118,7 +128,7 @@ if __name__ == '__main__':
             H.append(dict(event=e, t=t1, speed=v, n_match=nm, ns_speed=ns))
         for t in hrs:
             s = st[t]
-            if s: H.append(dict(event=e, t=t, lat=s['lat'], dT=s['dT'], Vw=s['Vw'], Vc=s['Vc'], G=s['G'], len=s['len'],
+            if s: H.append(dict(event=e, t=t, lat=s['lat'], dT=s['dT'], Vw=s['Vw'], Vc=s['Vc'], G=s['G'], len=s['len'], len_core=s['len_core'],
                                  Voshima=Vosh.get(t, np.nan), v_katsuura=katsuura_v(t), depth_kumagaya=kumagaya_depth(t), state=True))
         print(f'{e + 1}/{len(spans)}', flush=True)
     Hd = pd.DataFrame(H)
