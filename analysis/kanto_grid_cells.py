@@ -28,6 +28,21 @@ def cells_of(xy):
     return set(zip(iy[ok], ix[ok]))
 
 
+def event_spans(front, min_h=3, gap=1):
+    """前線あり(True)の時刻が連続(gap 時間までの途切れは可)し、min_h 時間以上続く区間 (開始, 終了) のリスト。
+    kanto_grid_detect.events と同じ規則(強さの計算を除く)。"""
+    on = front.values; t = front.index; out = []; i = 0
+    while i < len(on):
+        if not on[i]: i += 1; continue
+        last = i; j = i + 1
+        while j < len(on) and j <= last + gap + 1:
+            if on[j]: last = j
+            j += 1
+        if last - i + 1 >= min_h: out.append((t[i], t[last]))
+        i = last + 1
+    return out
+
+
 def one_winter(y):
     names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
     lo, hi = f'{y}-12-01 01:00', f'{y+1}-03-01 00:00'
@@ -45,11 +60,11 @@ def one_winter(y):
             for r in runs: c |= cells_of(r['xy'])
             per_hour[t] = c
             for (i, j) in c: hours[i, j] += 1
-    Hf = pd.DataFrame({'front': pd.Series(flag)}); Ev = D.events(Hf)
+    Ev = event_spans(pd.Series(flag))
     ev_cnt = np.zeros((NY, NX), int)
-    for e in Ev.itertuples():
+    for (e_start, e_end) in Ev:
         c = set()
-        for t in pd.date_range(e.start, e.end, freq='h'):
+        for t in pd.date_range(e_start, e_end, freq='h'):
             c |= per_hour.get(t, set())
         for (i, j) in c: ev_cnt[i, j] += 1
     return y, hours, ev_cnt, len(Ev)
