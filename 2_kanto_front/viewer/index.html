@@ -57,7 +57,9 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div></div>
 <section id="profsec" style="margin-top:16px">
-<h2>上空の風(ウィンドプロファイラ)。横軸が時刻、縦軸が高さ。色が南北の風(赤 = 南風、青 = 北風)、矢印が風の向き</h2>
+<h2>上空の風(ウィンドプロファイラ。風だけを測る装置で、気温はない)。横軸が時刻、縦軸が高さ。矢印が風の向き</h2>
+<div style="max-width:360px"><div style="height:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgb(49,104,189),#fff,rgb(215,48,39))"></div>
+<div class="ticks"><span>北風 10 m/s</span><span>色 = 南北の風の強さ</span><span>南風 10 m/s</span></div></div>
 <div id="profs"></div>
 <p class="note" id="profnote"></p>
 </section>
