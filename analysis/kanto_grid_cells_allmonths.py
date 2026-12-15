@@ -42,7 +42,10 @@ def one_year(y):
 
 if __name__ == '__main__':
     A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); O = sys.argv[3]
-    with Pool(4) as p: res = p.map(one_year, range(2010, 2026))
+    res = []
+    with Pool(4) as p:
+        for r in p.imap_unordered(one_year, range(2010, 2026)):
+            res.append(r); print(f'完了 {len(res)}/16 年', flush=True)
     hm, em, nm, nmb, hmh = [sum(r[k] for r in res) for k in range(5)]
     np.savez(f'{O}/grid_cell_allmonths.npz', hours_m=hm, ev_m=em, n_ev_m=nm, n_ev_mb=nmb, hours_mh=hmh, lat=K.LAT, lon=K.LON)
     print('月別の事例数(1〜12月)', nm); print('月×時間帯(0-5,6-11,12-17,18-23時)の事例数'); print(nmb)
