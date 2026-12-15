@@ -1,0 +1,103 @@
+"""地上の格子法の前線(しきい値27通り)と、ウィンドプロファイラの前線の縦の構造(windprofiler_criterion.py で固定した判定)を照らし合わせる。
+対象: 上空の風が全期間そろう 2020/21〜2024/25 の5冬(12〜2月)。
+
+地上の前線: thresholds_raw.npz の候補ライン(時刻、温度傾度のしきい値、長さ、風の差)から、条件ごとに
+  「前線のある時刻」を決め、3時間以上続く区間(1時間の途切れは可)を事例とする(kanto_grid_detect と同じ規則)。
+指標(判定できる時刻だけで数える)
+  - 時刻: 地上の事例の時間のうち、上空で前線の構造がある割合(一致率)と、冬の全時間での割合(ふだんの割合)。比 = 一致率 / ふだんの割合
+  - 事例: 地上の事例のうち、上空で前線の構造が1時間以上見えた割合(判定できる時間がない事例は除く)
+  - 上空の事例: 上空で前線の構造が3時間以上続いた区間(1時間の途切れは可)のうち、地上の事例と重なる割合
+  - 上空の部分だけの照合(一番独立な照合): 地上の風の並び(勝浦が南風 Vs>=+1、熊谷か水戸が北風 Vs<=-1)がそろった時刻に限り、
+    判定Aの上空の部分(勝浦の下層が南風、北風の地点の上空1500 m以下に南風)が成り立つ割合を、地上の事例の時間とそれ以外の時間で比べる。
+    地上の風の並びは両方に共通なので、差は上空の風(地上の検出に使っていない観測)だけから生じる。
+使い方: python3 windprofiler_compare.py <data フォルダ> <figures フォルダ>
+"""
+import sys, itertools
+import numpy as np, pandas as pd
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+from kanto_grid_cells import event_spans
+
+D, F = sys.argv[1], sys.argv[2]
+LO, HI = pd.Timestamp('2020-12-01 01:00'), pd.Timestamp('2025-03-01 00:00')
+idx = pd.date_range(LO, HI, freq='h'); idx = idx[idx.month.isin([12, 1, 2]) | ((idx.month == 3) & (idx.day == 1) & (idx.hour == 0))]
+
+R = np.load(f'{D}/thresholds_raw.npz')['runs']
+runs = pd.DataFrame(R, columns=['t', 'thr', 'len', 'G', 'dv']); runs['t'] = pd.to_datetime(runs.t.astype('int64'))
+runs = runs[(runs.t >= LO) & (runs.t <= HI)]
+P = pd.read_csv(f'{D}/wp_front_structure_hourly.csv', parse_dates=['time'], index_col='time').reindex(idx)
+
+THR = {18.3: '10%', 22.6: '5%', 25.6: '3%'}; LS = (30, 50, 80); DVS = (1, 2, 3)
+
+
+def spans_mask(spans):
+    m = pd.Series(False, index=idx)
+    for a, b in spans: m[a:b] = True
+    return m
+
+
+def compare(pf):
+    pfv = P[pf]; ok = pfv.notna(); base = pfv[ok].mean()
+    pspans = event_spans((pfv == 1).fillna(False), 3, 1)
+    out = []
+    for thr, L, dv in itertools.product(THR, LS, DVS):
+        r = runs[(runs.thr == thr) & (runs.len >= L) & (runs.dv >= dv)]
+        front = pd.Series(idx.isin(r.t.unique()), index=idx)
+        spans = event_spans(front, 3, 1); m = spans_mask(spans)
+        hit = pfv[m & ok].mean()
+        ev = [pfv[a:b] for a, b in spans]; ev = [e for e in ev if e.notna().any()]
+        ev_hit = np.mean([(e == 1).any() for e in ev]) if ev else np.nan
+        p_hit = np.mean([m[a:b].any() for a, b in pspans]) if pspans else np.nan
+        out.append(dict(pct=THR[thr], L=L, dv=dv, events=len(spans), ev_judged=len(ev), hours=int(m.sum()),
+                        hour_agree=hit * 100, base=base * 100, ratio=hit / base, event_agree=ev_hit * 100,
+                        wp_events=len(pspans), wp_events_found=p_hit * 100))
+    return pd.DataFrame(out)
+
+
+L_ = ['# 地上の格子法とウィンドプロファイラの照合(2020/21〜2024/25、12〜2月)', '',
+      '上空の判定条件は windprofiler_criterion.py(照合の前に固定)。既定の地上の条件は 上位5%・50 km・2 m/s。', '']
+res = {}
+for pf, name in (('PF', '判定A(地上の風を一番下の段に入れる)'), ('PFb', '判定B(上空の風だけ)')):
+    T = compare(pf); res[pf] = T
+    T.round(2).to_csv(f'{D}/wp_compare_{pf}.csv', index=False)
+    L_ += [f'## {name}', '', T.round(1).to_string(index=False), '']
+geo = (P.katsuura_Vs_sfc >= 1) & ((P.kumagaya_Vs_sfc <= -1) | (P.mito_Vs_sfc <= -1))
+okg = P.PF.notna() & geo
+rows = []
+for thr, L, dv in itertools.product(THR, LS, DVS):
+    r = runs[(runs.thr == thr) & (runs.len >= L) & (runs.dv >= dv)]
+    m = spans_mask(event_spans(pd.Series(idx.isin(r.t.unique()), index=idx), 3, 1))
+    a = P.PF[okg & m]; b = P.PF[okg & ~m]
+    rows.append(dict(pct=THR[thr], L=L, dv=dv, event_hours_geo=len(a), aloft_in_events=a.mean() * 100,
+                     other_hours_geo=len(b), aloft_in_others=b.mean() * 100, geo_share_of_event_hours=geo[m].mean() * 100))
+G_ = pd.DataFrame(rows); G_.round(1).to_csv(f'{D}/wp_compare_aloft_given_surface.csv', index=False)
+L_ += ['## 上空の部分だけの照合(地上の風の並びがそろった時刻に限る)', '',
+       f'地上の風の並びがそろった時刻 {int(geo.sum())}、うち判定できる {int(okg.sum())}。', '', G_.round(1).to_string(index=False), '']
+open(f'{D}/wp_compare.md', 'w').write('\n'.join(L_)); print('\n'.join(L_))
+
+# 図: 横軸 = 地上の事例のうち上空でも構造が見えた割合、縦軸 = 上空の事例のうち地上で検出された割合
+fig, axs = plt.subplots(1, 3, figsize=(19, 5.5))
+mk = {30: 'o', 50: 's', 80: '^'}; col = {'10%': '#d95f02', '5%': '#1b9e77', '3%': '#7570b3'}
+for ax, (pf, ttl) in zip(axs[:2], (('PF', 'A: surface wind + profiler'), ('PFb', 'B: profiler only'))):
+    T = res[pf]
+    for _, r in T.iterrows():
+        s = 30 + 40 * (r.dv - 1)
+        ax.scatter(r.event_agree, r.wp_events_found, marker=mk[r.L], s=s, color=col[r.pct], alpha=.8,
+                   edgecolor='k' if (r.pct == '5%' and r.L == 50 and r.dv == 2) else 'none', linewidth=2)
+    ax.set_xlabel('surface events with profiler front structure (%)')
+    ax.set_ylabel('profiler episodes (>=3 h) overlapped by surface events (%)')
+    ax.set_title(f'{ttl}   (base rate of structure {T.base.iloc[0]:.1f}% of hours)', fontsize=10); ax.grid(alpha=.3)
+    ax.set_xlim(0, 100); ax.set_ylim(0, 100)
+h = [plt.Line2D([], [], color=c, marker='o', ls='', label=f'|grad T| top {p}') for p, c in col.items()]
+h += [plt.Line2D([], [], color='gray', marker=m, ls='', label=f'length >= {l} km') for l, m in mk.items()]
+h += [plt.Line2D([], [], color='gray', marker='o', ls='', ms=4 + 3 * (d - 1), label=f'wind diff >= {d} m/s') for d in DVS]
+h += [plt.Line2D([], [], color='w', marker='o', mec='k', mew=2, ls='', label='current (5%, 50 km, 2 m/s)')]
+axs[1].legend(handles=h, fontsize=8, loc='upper right')
+ax = axs[2]
+for _, r in G_.iterrows():
+    ax.scatter(r.aloft_in_others, r.aloft_in_events, marker=mk[r.L], s=30 + 40 * (r.dv - 1), color=col[r.pct], alpha=.8,
+               edgecolor='k' if (r.pct == '5%' and r.L == 50 and r.dv == 2) else 'none', linewidth=2)
+ax.plot([0, 100], [0, 100], 'k--', lw=.8); ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.grid(alpha=.3)
+ax.set_xlabel('other hours (%)'); ax.set_ylabel('surface event hours (%)')
+ax.set_title('Aloft part only, hours with Katsuura S wind and Kumagaya/Mito N wind at surface', fontsize=9)
+fig.suptitle('Surface grid-method fronts vs. wind-profiler front structure, Dec-Feb 2020/21-2024/25', fontsize=11)
+fig.tight_layout(); fig.savefig(f'{F}/wp_compare.png', dpi=90)
