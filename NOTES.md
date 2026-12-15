@@ -330,3 +330,4 @@ matplotlib は pip で導入が必要だった。
 ### 温度傾度の説明図(2026-12、`analysis/explain_gradient.py`)
 - `out/figures/explain_gradient.png`: 2023-12-15 21時の例。左=観測点・補間した気温場・前線ライン・1セルの差分(緑)・風の差を測る2点(紫、±15 km)。右上=東経140.0°の南北断面(観測点と補間線)、右下=温度傾度G(しきい値22.6 ℃/100 km)。
 - 断面では、気温が35.6〜35.9°Nの約30 kmで約10 ℃下がり、Gは最大約50 ℃/100 kmに達する(しきい値の2倍以上)。
+- 簡易版の説明図: `out/figures/explain_gradient_simple.png`(`analysis/explain_gradient_simple.py`)。東経140.0°沿いの南北の気温を1本の線で描き、「20 kmで何℃変わるか」を前線の所(7.8 ℃)とふだんの所(0.5 ℃)で比べる。しきい値は20 kmで4.5 ℃。
