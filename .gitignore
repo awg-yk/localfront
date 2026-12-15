@@ -1,2 +1,4 @@
 **/*.pkl
 __pycache__/
+2_kanto_front/viewer/*.json
+2_kanto_front/viewer/map.jpg

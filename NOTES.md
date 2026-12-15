@@ -460,3 +460,10 @@ matplotlib は pip で導入が必要だった。
   → 前夜の強い冷え込みと弱い南風で停滞(Yoshikado 1998 の条件(1)(3)と合う)。移動する前線は両側とも風が強い(総観場の風が強い)。
 - 限界: 観測点の間隔(約20 km)と補間のならしで、位置がとびとびになり、速度は小さめに出ている可能性。10分値で確かめる予定。
   日照時間・気圧がないため、条件(2)(4)は扱えない。ウィンドプロファイラは2020年以降の事例だけ。
+
+### 事例ビューア(2026-12-15)
+- 明瞭な前線129事例を、事例の3時間前〜3時間後まで1時間ごとに再生する地図ビューア。Claude のアーティファクトとして公開(所有者だけが見られる状態):
+  https://claude.ai/artifact/GWrRhS93oyYvMtPQeQrreL
+- 表示: 補間した気温(格子法と同じ)、59地点の風の矢印と気温、前線ライン(実線 = 上位3%・50 km以上・風の差2 m/s以上、点線 = 上位3%以上で20 km以上だが条件を満たさない線)、その時刻の速度、事例の分類。
+- ページ: `2_kanto_front/viewer/index.html`。データは `2_kanto_front/scripts/make_viewer_data.py` で作る(約30秒、出力の JSON と map.jpg は .gitignore):
+  `python3 -W ignore make_viewer_data.py <hourly.pkl> ../data/kanto_amedas_stations_alt200.csv ../data ../viewer <地理院タイルのキャッシュ>`
