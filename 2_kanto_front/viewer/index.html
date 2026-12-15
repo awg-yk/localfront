@@ -97,13 +97,13 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-t"> 地点の気温の数字</label>
-<label><input type="checkbox" id="c-d" checked> 条件を満たさない線(点線)</label>
-<label><input type="checkbox" id="c-k" checked> 同じ線の弱まった部分(灰色)</label>
+<label><input type="checkbox" id="c-d"> 条件を満たさない線(点線)</label>
+<label><input type="checkbox" id="c-k"> 黒線の続き(弱まった部分、灰色)</label>
 <label><input type="checkbox" id="c-p" checked> 藤部 (1992) の条件で通過と判定した地点</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
 <div class="key"><i class="d"></i>温度傾度は上位3%以上だが、長さか風の差が足りない線</div>
-<div class="key"><i style="border-top:2px solid #6b6f76"></i>同じ線のうち、温度傾度が上位10%以上の部分。黒線や点線が途中で切れているところが、弱まりながら続いているかが分かる(検出には使わない)</div>
+<div class="key"><i style="border-top:2px solid #6b6f76"></i>黒線の続きで、温度傾度が上位10%以上の部分。黒線が途中で切れているところが、弱まりながら続いているかが分かる(検出には使わない)</div>
 <div class="key"><svg width="34" height="16" aria-hidden="true"><path d="M9 2 L16 14 L2 14Z" fill="#d7301f"/><path d="M25 14 L32 2 L18 2Z" fill="#2166ac"/></svg>藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(赤 = 気温が上がる、青 = 下がる。目視の確認はしていない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル(淡色地図)</a>。気温・風: 気象庁アメダス時別値。</p>
@@ -166,7 +166,12 @@ function draw() {
     cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
   }
   // 同じ線の、温度傾度が上位10%以上の部分(弱まって切れたところをつなぐ)
+  // 黒線(条件を満たす線)を含む灰色の線だけを描く(黒線とつながらない灰色の線は描かない)
+  const okL = f.lines.filter(l => l.ok), KX = 111.2 * Math.cos(36 * Math.PI / 180), KY = 111.2;
+  const touches = W_ => okL.some(l => [l.p[0], l.p[l.p.length - 1]].some(([a, b]) =>
+    W_.some(([c, e]) => Math.hypot((a - c) * KX, (b - e) * KY) < 4)));
   if ($('c-k').checked && f.weak) for (const W_ of f.weak) {
+    if (!touches(W_)) continue;
     cx.beginPath();
     W_.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
     cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 4.5 * d; cx.stroke();
