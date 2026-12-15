@@ -1,4 +1,4 @@
-# 作業記録
+# 風向急変の統計解析(羽田・成田)作業メモ
 
 > **2026-12 フォルダを整理した。** これより下の記録に出てくる場所は、整理前のもの。対応は次のとおり(詳しくは `README.md`)。
 > - `analysis/*.py` → 羽田・成田は `1_haneda_narita/scripts/`、格子法は `2_kanto_front/scripts/`、採用しなかった方法は `archive/scripts/`
