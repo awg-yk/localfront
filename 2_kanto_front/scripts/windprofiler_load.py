@@ -10,7 +10,9 @@
 """
 import sys, zipfile
 import pandas as pd
+import logging
 from pybufrkit.decoder import Decoder
+logging.disable(logging.WARNING)   # 「Cannot find sub-centre 0」の警告(局地表を使わない旨)を電文ごとに出さない
 
 STATIONS = {47626: 'kumagaya', 47629: 'mito', 47674: 'katsuura'}
 MAX_HEIGHT = 5000
