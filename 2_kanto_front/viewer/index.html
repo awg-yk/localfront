@@ -88,6 +88,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dt>事例の期間</dt><dd id="o-in">—</dd>
 <dt>前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
+<dt>藤部の条件の通過</dt><dd id="o-p">—</dd>
 <dt>事例の分類</dt><dd id="o-c">—</dd>
 </dl>
 </section>
@@ -97,9 +98,11 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-t"> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-d" checked> 条件を満たさない線(点線)</label>
+<label><input type="checkbox" id="c-p" checked> 藤部 (1992) の条件で通過と判定した地点</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
 <div class="key"><i class="d"></i>温度傾度は上位3%以上だが、長さか風の差が足りない線</div>
+<div class="key"><svg width="34" height="16" aria-hidden="true"><path d="M9 2 L16 14 L2 14Z" fill="#d7301f"/><path d="M25 14 L32 2 L18 2Z" fill="#2166ac"/></svg>藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(赤 = 気温が上がる、青 = 下がる。目視の確認はしていない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル(淡色地図)</a>。気温・風: 気象庁アメダス時別値。</p>
 </section>
@@ -195,6 +198,14 @@ function draw() {
       const s_ = (T / 10).toFixed(1); cx.strokeText(s_, x + 4 * d, y - 4 * d); cx.fillStyle = '#111'; cx.fillText(s_, x + 4 * d, y - 4 * d);
     }
   });
+  // 藤部 (1992) の条件 (a)〜(g) を満たした通過
+  if ($('c-p').checked && f.fp) for (const [k, sg] of f.fp) {
+    const s = M.st[k], [x, y] = P(s.lon, s.lat), r = 9 * d;
+    cx.beginPath();
+    if (sg > 0) { cx.moveTo(x, y - r); cx.lineTo(x + r * .9, y + r * .6); cx.lineTo(x - r * .9, y + r * .6); }
+    else { cx.moveTo(x, y + r); cx.lineTo(x + r * .9, y - r * .6); cx.lineTo(x - r * .9, y - r * .6); }
+    cx.closePath(); cx.fillStyle = sg > 0 ? '#d7301f' : '#2166ac'; cx.strokeStyle = '#fff'; cx.lineWidth = 2 * d; cx.stroke(); cx.fill();
+  }
   // ウィンドプロファイラの地点
   if (cur.prof) for (const jp of Object.keys(cur.prof)) {
     const s = M.st[cur.prof[jp].k], [x, y] = P(s.lon, s.lat);
@@ -214,6 +225,7 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
+  $('o-p').textContent = f.fp ? `上昇 ${f.fp.filter(x => x[1] > 0).length} 地点、下降 ${f.fp.filter(x => x[1] < 0).length} 地点` : '—';
   $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}`;
   $('sl').value = fi;
 }
@@ -344,7 +356,7 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-w', 'c-t', 'c-d'].forEach(id => $(id).addEventListener('change', draw));
+['c-f', 'c-w', 'c-t', 'c-d', 'c-p'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }

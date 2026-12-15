@@ -6,6 +6,7 @@
   - 前線ライン: 温度傾度が上位3%(24.6 ℃/100 km)以上で 20 km 以上続く線。
     事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
+  - 藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(kanto_fujibe.py の fujibe_passages.csv)。その時刻に通過した地点と、気温が上がったか下がったか
   - ウィンドプロファイラ(熊谷・水戸・勝浦)の高さ別の風(約300〜2900 m、291 m ごと)。正時までの20分間(3回)の平均で、
     品質の記号が 128 の値だけ。変換済みの年(data/windprofiler/wp_*.csv.gz)の事例だけ入る。地上の風は同じ地点のアメダス。
 を、事例ごとの JSON(ev_<No>.json)にする。背景の地図(地理院タイル 淡色地図、ズーム10)をつないだ map.jpg と、
@@ -94,12 +95,16 @@ if __name__ == '__main__':
     with Pool(4, initializer=init, initargs=(PK, SC, THR0)) as pool:
         fr = dict(zip(allh, pool.map(frame, allh, chunksize=8)))
     WP = load_wp(D, allh)
+    FP = pd.read_csv(f'{D}/fujibe_passages.csv', parse_dates=['t']) if os.path.exists(f'{D}/fujibe_passages.csv') else None
     idx = {n: i for i, n in enumerate(meta['st'] and [x['n'] for x in meta['st']])}
     nwp = 0
     for e, hrs, v3 in jobs:
         frames = []
         for t in hrs:
-            f = dict(fr[t]); f['in'] = int(SP.start[e] <= t <= SP.end[e]); f['v'] = v3.get(f['t']); frames.append(f)
+            f = dict(fr[t]); f['in'] = int(SP.start[e] <= t <= SP.end[e]); f['v'] = v3.get(f['t'])
+            if FP is not None:
+                x = FP[FP.t == t]; f['fp'] = [[idx[n], int(sg)] for n, sg in zip(x.station, x.sign) if n in idx]
+            frames.append(f)
         prof = None
         if WP is not None:
             prof = {}
