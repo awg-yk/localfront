@@ -4,7 +4,7 @@
 import sys, pickle
 import pandas as pd
 import kanto_grid_detect as D
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); O = sys.argv[3]
 Hs = []; Es = []

@@ -8,7 +8,7 @@ import sys, numpy as np
 from PIL import Image
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 import kanto_grid_cells_gsi as G
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 d = np.load(sys.argv[1]); S = load_stations(sys.argv[2]); O = sys.argv[3]; cache = sys.argv[4]
 x0, y1 = G.tile_xy(G.LON0, G.LAT0); x1, y0 = G.tile_xy(G.LON1, G.LAT1)

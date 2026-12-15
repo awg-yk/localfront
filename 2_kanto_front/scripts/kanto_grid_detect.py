@@ -12,7 +12,7 @@ G_THR は冬の G の分布の上位から(既定: 上位5% = 22.6 ℃/100 km、
 import sys, pickle
 import numpy as np, pandas as pd
 import kanto_grid as K
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 G_THR = 22.6; L_MIN = 50.0; DV_MIN = 2.0
 

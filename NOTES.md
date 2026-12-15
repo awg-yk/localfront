@@ -1,4 +1,11 @@
-# 風向急変の統計解析(羽田・成田)作業メモ
+# 作業記録
+
+> **2026-12 フォルダを整理した。** これより下の記録に出てくる場所は、整理前のもの。対応は次のとおり(詳しくは `README.md`)。
+> - `analysis/*.py` → 羽田・成田は `1_haneda_narita/scripts/`、格子法は `2_kanto_front/scripts/`、採用しなかった方法は `archive/scripts/`
+> - `out/data/*` → 同じく各フォルダの `data/`、`out/figures/*` → 各フォルダの `figures/`
+> - `REPORT.md` → `1_haneda_narita/REPORT.md`
+> - 格子法が使う `load_stations` は `kanto_front_hourly.py`(archive)から `2_kanto_front/scripts/kanto_common.py` に移した
+
 
 ## 目的
 空港の10分値を使い、風向急変を客観的に抽出し、統計的な特徴を調べる(まず羽田・成田の2地点)。

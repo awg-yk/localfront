@@ -11,7 +11,7 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 import kanto_grid as K, kanto_grid_detect as D
 from kanto_grid_cells import cells_of, event_spans, NY, NX
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 MON = [12, 1, 2]; BANDS = [(0, 5), (6, 11), (12, 17), (18, 23)]
 band_of = lambda h: [i for i, (a, b) in enumerate(BANDS) if a <= h <= b][0]

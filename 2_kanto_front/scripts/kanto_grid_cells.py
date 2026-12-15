@@ -12,7 +12,7 @@ import sys, pickle
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 import kanto_grid as K, kanto_grid_detect as D
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 NY, NX = len(K.LAT), len(K.LON)
 

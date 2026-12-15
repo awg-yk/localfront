@@ -6,7 +6,7 @@
 import sys, pickle, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 import kanto_grid as K, kanto_grid_detect as D
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2])
 names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)

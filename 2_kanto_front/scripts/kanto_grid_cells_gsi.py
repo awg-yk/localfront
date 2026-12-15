@@ -9,7 +9,7 @@ import sys, os, math, io, urllib.request
 import numpy as np
 from PIL import Image
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 Z = 10
 LON0, LON1, LAT0, LAT1 = 139.0, 141.0, 34.9, 37.2

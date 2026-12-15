@@ -17,7 +17,7 @@ from multiprocessing import Pool
 import kanto_grid as K, kanto_grid_detect as D
 from kanto_grid_cells import event_spans
 from kanto_grid_cells_split import band_of
-from kanto_front_hourly import load_stations
+from kanto_common import load_stations
 
 STEP = 0.05; CLON = K.LON; CLAT = K.LAT; LON0, LAT0 = CLON[0], CLAT[0]; NX, NY = len(CLON), len(CLAT)
 
