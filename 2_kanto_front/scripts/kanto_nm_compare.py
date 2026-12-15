@@ -7,7 +7,8 @@
 比べる量
   - 1冬あたりの事例数、月別(11〜3月)の割合、開始時刻(4時間帯)の割合、継続時間の分布(Fujibe 1992 表1と同じ区切り)
   - 前線ラインの平均緯度が北緯35.8°より南にある時間の割合(Fujibe 1992 が平野の南北の区切りに使った緯度)
-  - 事例ごとに前線ラインが達した最も北の緯度(中央値、90%値)
+  - 事例ごとの最も北の位置: 1時間ごとに前線ラインの平均緯度(長さで重み付け)を求め、事例の中での最大値をとる(中央値、90%値)。
+    ラインの1点の最北にすると、平野の北端や茨城沿岸の別のラインに引っ張られ、どの条件でも格子の北端(36.7°)になるため
   - 事例数の地図: 既定の条件(上位5%・50 km・2 m/s・3時間)の地図との相関、最多のセルの位置、最多の半分以上のセルの範囲の重なり(Jaccard)
 使い方: python3 kanto_nm_compare.py <data> <figures> <タイルのキャッシュ> <stations.csv>
 """
@@ -43,7 +44,8 @@ def combo(k, L, dv, dur):
         ev[c] += 1
         sub = runs.loc[sel]
         south = np.average(sub.lat < 35.8, weights=sub.len) if len(sub) else np.nan
-        evs.append(dict(start=a, end=b, dur=int((b - a) / pd.Timedelta('1h')) + 1, north=CELL_LAT[c].max() if len(c) else np.nan,
+        north = sub.assign(w=sub.lat * sub.len).groupby('t')[['w', 'len']].sum().pipe(lambda x: (x.w / x.len).max()) if len(sub) else np.nan
+        evs.append(dict(start=a, end=b, dur=int((b - a) / pd.Timedelta('1h')) + 1, north=north,
                         south_share=south, month=a.month, band=a.hour // 6))
     E = pd.DataFrame(evs)
     return E, ev.reshape(NY, NX)
@@ -86,7 +88,7 @@ L_ = ['# 11〜3月の格子法: しきい値54通りの比較(2009/10〜2024/25 
       f'温度傾度のしきい値(11〜3月の上位10・5・3%): {THRS[0]}・{THRS[1]}・{THRS[2]} ℃/100 km。既定 = 上位5%・50 km・2 m/s・3時間。', '',
       '| 量 | 既定 | 54通りの範囲 | 継続3時間の27通り | 継続6時間の27通り |', '|---|---|---|---|---|']
 for c, lab in [('events_per_winter', '1冬あたりの事例数'), ('corr_with_base', '地図の相関(既定と)'), ('top_jaccard', '最多の半分以上の範囲の重なり'),
-               ('south_of_35_8', '35.8°Nより南の時間(%)'), ('north_median', '最も北の緯度(中央値)'), ('north_p90', '最も北の緯度(90%値)'),
+               ('south_of_35_8', '35.8°Nより南の時間(%)'), ('north_median', '最も北の平均位置(中央値、°N)'), ('north_p90', '最も北の平均位置(90%値、°N)'),
                ('Nov', '11月(%)'), ('Dec', '12月(%)'), ('Jan', '1月(%)'), ('Feb', '2月(%)'), ('Mar', '3月(%)'),
                ('00-05', '開始0〜5時(%)'), ('06-11', '開始6〜11時(%)'), ('12-17', '開始12〜17時(%)'), ('18-23', '開始18〜23時(%)')]:
     t3, t6 = T[T.dur == 3], T[T.dur == 6]
@@ -170,7 +172,7 @@ ax.set_xlabel('events per winter'); ax.set_ylabel('front hours south of 35.8N (%
 ax = axs[1, 2]
 for d, c in zip(DURS, ('#1b9e77', '#d95f02')):
     sub = T[T.dur == d]; ax.errorbar(sub.events_per_winter, sub.north_median, yerr=[sub.north_median * 0, sub.north_p90 - sub.north_median], fmt='o', c=c, alpha=.7)
-ax.axhline(35.8, color='k', ls=':'); ax.set_xlabel('events per winter'); ax.set_ylabel('northernmost latitude reached (median, bar to 90%)')
+ax.axhline(35.8, color='k', ls=':'); ax.set_xlabel('events per winter'); ax.set_ylabel('northernmost hourly mean front latitude (median, bar to 90%)')
 ax.set_title('Inland reach per event'); ax.grid(alpha=.3)
 fig.suptitle('54 threshold combinations (|grad T| top 10/5/3%, length 30/50/80 km, wind diff 1/2/3 m/s, duration 3/6 h), Nov-Mar 2009/10-2024/25', fontsize=11)
 fig.tight_layout(); fig.savefig(f'{F}/nm_robustness.png', dpi=85); plt.close(fig)
