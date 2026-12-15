@@ -6,11 +6,13 @@
   - 前線ライン: 温度傾度が上位3%(24.6 ℃/100 km)以上で 20 km 以上続く線。
     事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
+  - ウィンドプロファイラ(熊谷・水戸・勝浦)の高さ別の風(約300〜2900 m、291 m ごと)。正時までの20分間(3回)の平均で、
+    品質の記号が 128 の値だけ。変換済みの年(data/windprofiler/wp_*.csv.gz)の事例だけ入る。地上の風は同じ地点のアメダス。
 を、事例ごとの JSON(ev_<No>.json)にする。背景の地図(地理院タイル 淡色地図、ズーム10)をつないだ map.jpg と、
 事例の一覧 events.json も書く。
 使い方: python3 make_viewer_data.py <hourly.pkl> <stations.csv> <data> <出力フォルダ> <地理院タイルのキャッシュ>
 """
-import sys, os, json, pickle
+import sys, os, json, pickle, glob
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 from PIL import Image
@@ -19,6 +21,22 @@ from kanto_common import load_stations
 from kanto_grid_cells_gsi import tile_xy, get_tile, Z, LON0, LON1, LAT0, LAT1
 
 PAD = 3
+WPST = [('kumagaya', '熊谷'), ('mito', '水戸'), ('katsuura', '勝浦')]
+WPH = [291 * k for k in range(1, 11)]
+
+
+def load_wp(D, hours):
+    """必要な時刻だけ、地点×高さ×時刻の u, v(m/s)を読む。"""
+    hs = pd.DatetimeIndex(sorted(hours)); out = []
+    for f in sorted(glob.glob(f'{D}/windprofiler/wp_*.csv.gz')):
+        y = int(f[-11:-7])
+        if not ((hs.year == y) | (hs.year == y + 1)).any(): continue
+        w = pd.read_csv(f, parse_dates=['time'], usecols=['time', 'station', 'height_m', 'u', 'v', 'qc'])
+        w = w[(w.qc == 128) & w.u.notna() & w.v.notna() & w.height_m.isin(WPH)]
+        w['hour'] = w.time.dt.ceil('h'); w = w[((w.hour - w.time) <= pd.Timedelta('20min')) & w.hour.isin(hs)]
+        out.append(w.groupby(['station', 'height_m', 'hour'])[['u', 'v']].mean())
+    if not out: return None
+    s = pd.concat(out); return s[~s.index.duplicated()]
 
 
 def frame(t):
@@ -75,9 +93,29 @@ if __name__ == '__main__':
     allh = sorted({t for _, hrs, _ in jobs for t in hrs})
     with Pool(4, initializer=init, initargs=(PK, SC, THR0)) as pool:
         fr = dict(zip(allh, pool.map(frame, allh, chunksize=8)))
+    WP = load_wp(D, allh)
+    idx = {n: i for i, n in enumerate(meta['st'] and [x['n'] for x in meta['st']])}
+    nwp = 0
     for e, hrs, v3 in jobs:
         frames = []
         for t in hrs:
             f = dict(fr[t]); f['in'] = int(SP.start[e] <= t <= SP.end[e]); f['v'] = v3.get(f['t']); frames.append(f)
-        json.dump(dict(id=int(e), frames=frames), open(f'{O}/ev_{e}.json', 'w'), separators=(',', ':'))
+        prof = None
+        if WP is not None:
+            prof = {}
+            for code, jp in WPST:
+                U, V = [], []
+                for t in hrs:
+                    u_, v_ = [], []
+                    for h in WPH:
+                        try: r = WP.loc[(code, h, t)]; u_.append(int(round(r.u * 10))); v_.append(int(round(r.v * 10)))
+                        except KeyError: u_.append(None); v_.append(None)
+                    U.append(u_); V.append(v_)
+                if any(x is not None for row in U for x in row): prof[jp] = dict(k=idx[jp], u=U, v=V)
+            prof = prof or None
+            nwp += prof is not None
+        json.dump(dict(id=int(e), frames=frames, prof=prof, ph=WPH), open(f'{O}/ev_{e}.json', 'w'), separators=(',', ':'))
+        meta['events'][[x['id'] for x in meta['events']].index(int(e))]['wp'] = int(prof is not None)
+    print('ウィンドプロファイラのある事例', nwp)
+    json.dump(meta, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print('事例', len(jobs), '時刻', len(allh), '地図', img.size)

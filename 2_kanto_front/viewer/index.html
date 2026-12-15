@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>関東の局地前線 事例ビューア</title>
-<meta name="claude:search" content="関東平野の局地前線の事例を1時間ごとに再生する地図ビューア。事例を選ぶと、補間した気温の分布、アメダス地点の風の矢印と気温、検出した前線ラインが地図の上にアニメーションで表示される。再生・コマ送り・事例の切り替えができる、気象の天気図アニメーションのような道具。">
+<meta name="claude:search" content="関東平野の局地前線の事例を1時間ごとに再生する地図ビューア。事例を選ぶと、補間した気温の分布、アメダス地点の風の矢印と気温、検出した前線ラインが地図の上にアニメーションで表示され、ウィンドプロファイラの上空の風が時間高度断面で並ぶ。再生・コマ送り・事例の切り替えができる、気象の天気図アニメーションのような道具。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +21,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:8px
 canvas{display:block;width:100%;height:auto}
 #stamp{position:absolute;left:10px;top:10px;background:rgba(17,18,20,.82);color:#fff;padding:6px 10px;font:500 15px/1.3 "Geist",sans-serif}
 #stamp b{color:var(--acc);font-weight:600}
+.pc{display:block;width:100%;height:auto;margin-top:8px;cursor:pointer}
+.pl{font-size:13px;font-weight:600;margin:10px 0 0}
 aside{display:flex;flex-direction:column;gap:14px}
 section{background:var(--panel);border:1px solid var(--line);padding:12px}
 h2{font-size:13px;margin:0 0 8px;color:var(--mute);font-weight:500}
@@ -49,17 +51,22 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>明瞭な前線129事例(11〜3月、2009/10〜2024/25)を、事例の3時間前から3時間後まで1時間ごとに再生します。色が気温、矢印が地点の風、黒線が検出した前線ラインです。</p>
+<p>明瞭な前線129事例(11〜3月、2009/10〜2024/25)を、事例の3時間前から3時間後まで1時間ごとに再生します。色が気温、矢印が地点の風、黒線が検出した前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
 </header>
 <main>
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div></div>
+<section id="profsec" style="margin-top:16px">
+<h2>上空の風(ウィンドプロファイラ)。横軸が時刻、縦軸が高さ。色が南北の風(赤 = 南風、青 = 北風)、矢印が風の向き</h2>
+<div id="profs"></div>
+<p class="note" id="profnote"></p>
+</section>
 </div>
 <aside>
 <section>
 <h2>事例</h2>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></select>
+<select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -186,6 +193,15 @@ function draw() {
       const s_ = (T / 10).toFixed(1); cx.strokeText(s_, x + 4 * d, y - 4 * d); cx.fillStyle = '#111'; cx.fillText(s_, x + 4 * d, y - 4 * d);
     }
   });
+  // ウィンドプロファイラの地点
+  if (cur.prof) for (const jp of Object.keys(cur.prof)) {
+    const s = M.st[cur.prof[jp].k], [x, y] = P(s.lon, s.lat);
+    cx.fillStyle = '#ff4f00'; cx.strokeStyle = '#fff'; cx.lineWidth = 2 * d;
+    cx.strokeRect(x - 6 * d, y - 6 * d, 12 * d, 12 * d); cx.fillRect(x - 5 * d, y - 5 * d, 10 * d, 10 * d);
+    cx.font = `600 ${13 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.95)';
+    cx.strokeText(jp, x + 9 * d, y + 14 * d); cx.fillStyle = '#111'; cx.fillText(jp, x + 9 * d, y + 14 * d);
+  }
+  drawProf();
   // readouts
   const e = M.events.find(x => x.id === cur.id);
   $('stamp').innerHTML = '';
@@ -200,14 +216,84 @@ function draw() {
   $('sl').value = fi;
 }
 
+// 南北の風の色(-10〜+10 m/s、青〜白〜赤)
+function vcol(v) {
+  const u = Math.max(-1, Math.min(1, v / 10));
+  const a = [255, 255, 255], b = u > 0 ? [215, 48, 39] : [49, 104, 189], t = Math.abs(u);
+  return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * t))})`;
+}
+function drawProf() {
+  const box = $('profs');
+  if (!cur || !cur.prof) {
+    box.innerHTML = ''; $('profnote').textContent = 'この事例には、ウィンドプロファイラのデータがまだありません(今あるのは2019/20冬の1〜2月以降の事例)。';
+    return;
+  }
+  $('profnote').textContent = '一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
+  const keys = Object.keys(cur.prof);
+  if (box.dataset.ev !== String(cur.id)) {
+    box.innerHTML = '';
+    for (const jp of keys) {
+      const p = document.createElement('p'); p.className = 'pl'; p.textContent = jp;
+      const c = document.createElement('canvas'); c.className = 'pc'; c.dataset.st = jp;
+      c.addEventListener('click', ev => {
+        const r = c.getBoundingClientRect(), L = 44, W = r.width - L - 8, n = cur.frames.length;
+        const k = Math.floor((ev.clientX - r.left - L) / W * n);
+        if (k >= 0 && k < n) { stop(); fi = k; draw(); }
+      });
+      box.append(p, c);
+    }
+    box.dataset.ev = cur.id;
+  }
+  const n = cur.frames.length, H = cur.ph, rows = H.length + 1;
+  for (const c of box.querySelectorAll('canvas')) {
+    const pr = cur.prof[c.dataset.st], dpr = window.devicePixelRatio || 1;
+    const Wc = box.clientWidth || 600, rh = 18, top = 10, L = 44, bottom = 22, Hc = top + rows * rh + bottom;
+    c.width = Wc * dpr; c.height = Hc * dpr; c.style.height = Hc + 'px';
+    const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, Wc, Hc);
+    const W = Wc - L - 8, cw = W / n;
+    const css = getComputedStyle(document.body).color;
+    // 事例の期間
+    cur.frames.forEach((f, i) => { if (f.in) { g.fillStyle = '#ff4f00'; g.fillRect(L + i * cw, 2, cw + .5, 5); } });
+    for (let i = 0; i < n; i++) {
+      const f = cur.frames[i];
+      for (let r = 0; r < rows; r++) {
+        let u = null, v = null;
+        if (r === 0) {
+          const ws = f.ws[pr.k], wd = f.wd[pr.k];
+          if (ws != null && wd != null) { const a = wd * Math.PI / 180; u = -ws / 10 * Math.sin(a); v = -ws / 10 * Math.cos(a); }
+          else if (ws === 0) { u = 0; v = 0; }
+        } else if (pr.u[i][r - 1] != null) { u = pr.u[i][r - 1] / 10; v = pr.v[i][r - 1] / 10; }
+        const x = L + i * cw, y = top + (rows - 1 - r) * rh;
+        if (v == null) continue;
+        g.fillStyle = vcol(v); g.fillRect(x, y, cw + .5, rh + .5);
+        const sp = Math.hypot(u, v); if (sp < .3) continue;
+        const len = Math.min(cw, rh) * .45 * Math.min(1, .4 + sp / 15), cx_ = x + cw / 2, cy_ = y + rh / 2;
+        const ex = cx_ + u / sp * len, ey = cy_ - v / sp * len, sx = cx_ - u / sp * len, sy = cy_ + v / sp * len;
+        g.strokeStyle = '#111'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+        const a = Math.atan2(ey - sy, ex - sx), h = 4;
+        g.fillStyle = '#111'; g.beginPath(); g.moveTo(ex, ey);
+        g.lineTo(ex - h * Math.cos(a - .5), ey - h * Math.sin(a - .5)); g.lineTo(ex - h * Math.cos(a + .5), ey - h * Math.sin(a + .5)); g.fill();
+      }
+    }
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.strokeRect(L, top, W, rows * rh);
+    g.beginPath(); g.moveTo(L, top + (rows - 1) * rh); g.lineTo(L + W, top + (rows - 1) * rh); g.stroke();
+    g.fillStyle = css; g.font = '11px Geist, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText('地上', L - 4, top + (rows - .5) * rh);
+    [1, 3, 5, 7, 9].forEach(k => g.fillText((H[k] / 1000).toFixed(1) + ' km', L - 4, top + (rows - k - 1.5) * rh));
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    cur.frames.forEach((f, i) => { const hh = +f.t.slice(11, 13); if (hh % 3 === 0) g.fillText(hh + '時', L + (i + .5) * cw, top + rows * rh + 4); });
+    g.strokeStyle = '#ff4f00'; g.lineWidth = 2.5; g.strokeRect(L + fi * cw, top - 1, cw, rows * rh + 2);
+  }
+}
+
 function fill() {
   const c = $('cls').value, sel = $('ev'), keep = sel.value;
   sel.innerHTML = '';
   for (const e of M.events) {
-    if (c !== 'all' && e.cls !== c) continue;
+    if (c === 'wp' ? !e.wp : (c !== 'all' && e.cls !== c)) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13).replace(' ', ' ')}時〜 ${e.dur}h ${CLS[e.cls]}`;
+    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.wp ? ' ・上空の風あり' : ''}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -263,7 +349,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { stop(); step(-1); e.preventDefault(); }
 });
 window.addEventListener('hashchange', () => { const m = location.hash.match(/^#ev-(\d+)$/); if (m && (!cur || cur.id !== +m[1])) load(+m[1]); });
-const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wrap'));
+const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wrap')); ro.observe($('profs'));
 
 (async () => {
   try {
