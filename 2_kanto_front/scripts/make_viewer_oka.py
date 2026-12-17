@@ -1,4 +1,4 @@
-"""事例ビューアに「岡(2026)の方法の事例」(kanto_oka_method.py の oka_events.csv、173事例)を入れるためのデータを作る。
+"""事例ビューアに「岡(2026)の方法の事例」(kanto_oka_method.py の oka_events.csv、16冬・11〜3月の419事例。okp = 岡と同じ期間・月)を入れるためのデータを作る。
 
 事例の3時間前から3時間後までの1時間ごとに、格子法の事例と同じ中身(make_viewer_data.frame: 格子の気温、59地点の気温・風、
 格子法の前線ライン、海岸まで延ばした線)に加えて、次を入れる。
@@ -11,7 +11,7 @@
   - gr:   格子法の前線ライン(ビューアの黒線: 上位3%・50 km以上・風の差2 m/s以上)があるか。事例の一覧の grid は、事例の期間のうち gr がある時刻の割合(%)
   - ov:   岡の方法の速さ(平均緯度の1時間の変化、北向きが正、km/h)。oka_speed.csv の値(⑥を満たす時刻だけ)
   - ウィンドプロファイラ(熊谷・水戸・勝浦)の高さ別の風(make_viewer_data と同じ)
-出力: <viewer>/oka/events.json と ev_<番号>.json。背景の地図は viewer の map.jpg / map_relief.jpg をそのまま使う。
+出力: <viewer>/oka/events.json と b_<番号÷10>.json(10事例ずつ)。背景の地図は viewer の map.jpg / map_relief.jpg をそのまま使う。
 使い方: python3 make_viewer_oka.py <hourly.pkl> <stations.csv> <data> <viewer>
 """
 import sys, os, json
@@ -24,6 +24,14 @@ import kanto_oka_method as KO
 from kanto_extend import _contour
 
 PAD = 3
+
+
+def clean(x):
+    """JSON に NaN を書かない(ブラウザが読めない)。NaN は null にする。"""
+    if isinstance(x, float) and not np.isfinite(x): return None
+    if isinstance(x, dict): return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, list): return [clean(v) for v in x]
+    return x
 ll = lambda s: [[round(x / K.KX + 140, 3), round(y / K.KY + 36, 3)] for x, y in s[::2]] + [[round(s[-1, 0] / K.KX + 140, 3), round(s[-1, 1] / K.KY + 36, 3)]]
 
 
@@ -75,14 +83,14 @@ if __name__ == '__main__':
         sp = SPD[SPD.event == r.event]
         events.append(dict(id=int(r.event), start=r.start.strftime('%Y-%m-%d %H:%M'), end=r.end.strftime('%Y-%m-%d %H:%M'), dur=int(r.dur),
                            dT=round(float(x.dT.mean()), 1), lat=round(float(x.lat.mean()), 2),
-                           net=round(float(sp.v.sum()), 1) if len(sp) else None))
+                           net=round(float(sp.v.sum()), 1) if len(sp) else None, okp=int(r.oka_period)))
         jobs.append((int(r.event), hrs, r.start, r.end, {t: float(v) for t, v in zip(sp.t, sp.v)}))
     allh = sorted({t for j in jobs for t in j[1]})
     print('事例', len(jobs), '時刻', len(allh), flush=True)
     with Pool(4, initializer=init, initargs=(PK, SC, THR0, THRW0)) as pool:
         fr = dict(zip(allh, pool.map(frame, allh, chunksize=8)))
     WP = MV.load_wp(D, allh); idx = {n: i for i, n in enumerate(x['n'] for x in meta['st'])}
-    nwp = 0
+    nwp = 0; BUN = {}
     for (e, hrs, a, b, ov), ev in zip(jobs, events):
         frames = []
         for t in hrs:
@@ -110,7 +118,9 @@ if __name__ == '__main__':
             prof = prof or None
         nwp += prof is not None; ev['wp'] = int(prof is not None)
         ins_ = [f for f in frames if f['in']]; ev['grid'] = round(sum(f['gr'] for f in ins_) / len(ins_) * 100)
-        json.dump(dict(id=e, frames=frames, prof=prof, ph=MV.WPH), open(f'{O}/ev_{e}.json', 'w'), separators=(',', ':'))
+        BUN.setdefault(e // 10, {})[str(e)] = dict(id=e, frames=frames, prof=prof, ph=MV.WPH)
+    # アーティファクトのファイル数の上限(512)があるので、10事例ずつ1つのファイル b_<番号÷10>.json にまとめる
+    for b, d in BUN.items(): json.dump(clean(d), open(f'{O}/b_{b}.json', 'w'), separators=(',', ':'), allow_nan=False)
     meta['events'] = events
     json.dump(meta, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print('ウィンドプロファイラのある事例', nwp)

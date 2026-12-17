@@ -11,6 +11,9 @@
   移動速度 = 前線全体(1本の線)の平均緯度の1時間の変化(南北の速さ、北向きが正)。
   対象期間: 2013年12月〜2023年2月の冬(12〜2月)。総観規模の前線が関東を通った事例は、天気図を目視で見て除く。
 
+この再現の期間: 格子法の事例と同じ 2009/10〜2024/25 の16冬、11〜3月(2009-11-01〜2025-03-31)。
+  岡と同じ期間・月(2013/14〜2022/23 の12〜2月)の事例には oka_events.csv の oka_period = 1 を付ける。
+
 この再現での置きかえ(目視の部分を、決まったルールにした):
   - 補間: 格子法と同じ(59地点、0.05°格子、薄板スプライン、観測点の範囲の外は使わない = ほぼ陸地の上)。
   - ΔT = 館山 − 熊谷(どちらも6.5 ℃/km で海面の高さに直す)。館山の方が暖かいときに正。
@@ -64,7 +67,7 @@ def one(t):
 if __name__ == '__main__':
     hp, sp, D, Fg = sys.argv[1:5]
     init(hp, sp)
-    hrs = pd.date_range('2013-12-01 01:00', '2023-03-01 00:00', freq='h'); hrs = hrs[hrs.month.isin([12, 1, 2])]
+    hrs = pd.date_range('2009-11-01 01:00', '2025-04-01 00:00', freq='h'); hrs = hrs[hrs.month.isin([11, 12, 1, 2, 3])]
     corr = lambda n: A[n].temp.reindex(hrs) + LAPSE * S[n][2] / 1000
     dT = corr('館山') - corr('熊谷')
     tw = A['館山'].reindex(hrs); ok4 = (tw.ws >= WS_MIN) & tw.wd.between(90, 270)
@@ -76,7 +79,8 @@ if __name__ == '__main__':
     H['V_tateyama'] = (-tw.ws * np.cos(np.radians(tw.wd))).reindex(H.t).values
     H.to_csv(f'{D}/oka_hourly.csv', index=False)
     on = pd.Series(False, index=hrs); on[H.t[H.line]] = True
-    spans = event_spans(on, DUR, 1)
+    win = on.index.year + (on.index.month >= 11)   # 冬の番号(11〜3月で1つ)
+    spans = [sp_ for w in sorted(set(win)) for sp_ in event_spans(on[win == w], DUR, 1)]   # 冬をまたいでつながらないように
     Hl = H[H.line].set_index('t')
     rows = []
     for e, (a, b) in enumerate(spans):
@@ -86,6 +90,7 @@ if __name__ == '__main__':
             v = (x.lat[t1] - x.lat[t0]) * K.KY
             if abs(v) <= VMAX: rows.append(dict(event=e, t=t1, v=v, dT=x.dT[t1], V_tateyama=x.V_tateyama[t1]))
     Vt = pd.DataFrame(rows)
-    pd.DataFrame([dict(event=e, start=a, end=b, dur=int((b - a) / pd.Timedelta('1h')) + 1) for e, (a, b) in enumerate(spans)]).to_csv(f'{D}/oka_events.csv', index=False)
+    okp = lambda a: int(a.month in (12, 1, 2) and pd.Timestamp('2013-12-01') <= a < pd.Timestamp('2023-03-01 01:00'))
+    pd.DataFrame([dict(event=e, start=a, end=b, dur=int((b - a) / pd.Timedelta('1h')) + 1, oka_period=okp(a)) for e, (a, b) in enumerate(spans)]).to_csv(f'{D}/oka_events.csv', index=False)
     Vt.to_csv(f'{D}/oka_speed.csv', index=False)
     print('事例', len(spans), ' 速さの時間', len(Vt))

@@ -27,6 +27,14 @@ from kanto_common import load_stations
 from kanto_grid_cells_gsi import tile_xy, get_tile, Z, LON0, LON1, LAT0, LAT1
 
 PAD = 3
+
+
+def clean(x):
+    """JSON に NaN を書かない(ブラウザが読めない)。NaN は null にする。"""
+    if isinstance(x, float) and not np.isfinite(x): return None
+    if isinstance(x, dict): return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, list): return [clean(v) for v in x]
+    return x
 WPST = [('kumagaya', '熊谷'), ('mito', '水戸'), ('katsuura', '勝浦')]
 WPH = [291 * k for k in range(1, 11)]
 
@@ -133,7 +141,7 @@ if __name__ == '__main__':
                 if any(x is not None for row in U for x in row): prof[jp] = dict(k=idx[jp], u=U, v=V)
             prof = prof or None
             nwp += prof is not None
-        json.dump(dict(id=int(e), frames=frames, prof=prof, ph=WPH), open(f'{O}/ev_{e}.json', 'w'), separators=(',', ':'))
+        json.dump(clean(dict(id=int(e), frames=frames, prof=prof, ph=WPH)), open(f'{O}/ev_{e}.json', 'w'), separators=(',', ':'), allow_nan=False)
         meta['events'][[x['id'] for x in meta['events']].index(int(e))]['wp'] = int(prof is not None)
     print('ウィンドプロファイラのある事例', nwp)
     json.dump(meta, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':'))
