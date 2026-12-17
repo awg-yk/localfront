@@ -98,6 +98,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
+<label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
@@ -235,6 +236,11 @@ function draw() {
     if ($('c-t').checked && T != null) {
       cx.font = `600 ${11 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.9)';
       const s_ = (T / 10).toFixed(1); cx.strokeText(s_, x + 4 * d, y - 4 * d); cx.fillStyle = '#111'; cx.fillText(s_, x + 4 * d, y - 4 * d);
+    }
+    // 地点名は点の右下(気温の数字は右上)。ウィンドプロファイラの3地点は下で名前を描くので除く
+    if ($('c-n').checked && !(cur.prof && Object.values(cur.prof).some(p => p.k === k))) {
+      cx.font = `500 ${10.5 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.9)';
+      cx.strokeText(s.n, x + 4 * d, y + 11 * d); cx.fillStyle = '#333'; cx.fillText(s.n, x + 4 * d, y + 11 * d);
     }
   });
   // ウィンドプロファイラの地点
@@ -386,7 +392,7 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-w', 'c-t', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
+['c-f', 'c-w', 'c-t', 'c-n', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
