@@ -88,7 +88,6 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dt>事例の期間</dt><dd id="o-in">—</dd>
 <dt>前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
-<dt>藤部の条件の通過</dt><dd id="o-p">—</dd>
 <dt>事例の分類</dt><dd id="o-c">—</dd>
 </dl>
 </section>
@@ -97,16 +96,10 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-t"> 地点の気温の数字</label>
-<label><input type="checkbox" id="c-i" checked> 黒線を海岸まで延ばした線</label>
-<label><input type="checkbox" id="c-d"> 条件を満たさない線(点線)</label>
-<label><input type="checkbox" id="c-k"> 黒線の続き(弱まった部分、灰色)</label>
-<label><input type="checkbox" id="c-p" checked> 藤部 (1992) の条件で通過と判定した地点</label>
+<label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
-<div class="key"><i style="border-top:2.5px solid #3a3d42"></i>黒線を海岸まで延ばした線: 黒線の上の平均気温と同じ気温の等温線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
-<div class="key"><i class="d"></i>温度傾度は上位3%以上だが、長さか風の差が足りない線</div>
-<div class="key"><i style="border-top:2px solid #6b6f76"></i>黒線の続きで、温度傾度が上位10%以上の部分。黒線が途中で切れているところが、弱まりながら続いているかが分かる(検出には使わない)</div>
-<div class="key"><svg width="34" height="16" aria-hidden="true"><path d="M9 2 L16 14 L2 14Z" fill="#d7301f"/><path d="M25 14 L32 2 L18 2Z" fill="#2166ac"/></svg>藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(赤 = 気温が上がる、青 = 下がる。目視の確認はしていない)</div>
+<div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、前線ラインの上の平均気温と同じ気温の等温線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル(淡色地図)</a>。気温・風: 気象庁アメダス時別値。</p>
 </section>
@@ -167,36 +160,32 @@ function draw() {
     });
     cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
   }
-  // 同じ線の、温度傾度が上位10%以上の部分(弱まって切れたところをつなぐ)
-  // 海岸から海岸まで延ばした線(前線ラインの気温の等温線)
-  if ($('c-i').checked && f.iso) for (const W_ of f.iso) {
+  // 前線ラインの両端から、海岸の方向へ延ばした部分(前線ラインの気温の等温線)
+  const okL = f.lines.filter(l => l.ok), KX = 111.2 * Math.cos(36 * Math.PI / 180), KY = 111.2;
+  const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
+  const near = (W_, q) => W_.reduce((m, w, i) => (dist(w, q) < m[0] ? [dist(w, q), i] : m), [Infinity, -1]);
+  const stroke = pts => {
+    if (pts.length < 2) return;
     cx.beginPath();
-    W_.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+    pts.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
     cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 5 * d; cx.stroke();
     cx.strokeStyle = '#3a3d42'; cx.lineWidth = 2.5 * d; cx.stroke();
+  };
+  if ($('c-i').checked && f.iso && okL.length) for (const W_ of f.iso) {
+    // この等温線に沿う前線ライン(点の近さの平均が最小のもの)を選び、その両端より外側だけを描く
+    const L = okL.reduce((m, l) => { const s_ = l.p.reduce((t, q) => t + near(W_, q)[0], 0) / l.p.length; return s_ < m[0] ? [s_, l] : m; }, [Infinity, null])[1];
+    let A = L.p[0], B = L.p[L.p.length - 1], [da, ia] = near(W_, A), [db, ib] = near(W_, B);
+    if (ia > ib) { [A, B] = [B, A]; [da, db] = [db, da]; [ia, ib] = [ib, ia]; }
+    if (da < 20 && ia > 0) stroke([A, ...W_.slice(0, ia).reverse()]);
+    if (db < 20 && ib < W_.length - 1) stroke([B, ...W_.slice(ib + 1)]);
   }
-  // 黒線(条件を満たす線)を含む灰色の線だけを描く(黒線とつながらない灰色の線は描かない)
-  const okL = f.lines.filter(l => l.ok), KX = 111.2 * Math.cos(36 * Math.PI / 180), KY = 111.2;
-  const touches = W_ => okL.some(l => [l.p[0], l.p[l.p.length - 1]].some(([a, b]) =>
-    W_.some(([c, e]) => Math.hypot((a - c) * KX, (b - e) * KY) < 4)));
-  if ($('c-k').checked && f.weak) for (const W_ of f.weak) {
-    if (!touches(W_)) continue;
-    cx.beginPath();
-    W_.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
-    cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 4.5 * d; cx.stroke();
-    cx.strokeStyle = '#6b6f76'; cx.lineWidth = 2 * d; cx.stroke();
-  }
-  // lines
+  // 前線ライン(条件を満たす線だけ)
   for (const L of f.lines) {
-    if (!L.ok && !$('c-d').checked) continue;
+    if (!L.ok) continue;
     cx.beginPath();
     L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
-    if (L.ok) {
-      cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 7 * d; cx.stroke();
-      cx.strokeStyle = '#111'; cx.lineWidth = 4 * d; cx.stroke();
-    } else {
-      cx.setLineDash([6 * d, 5 * d]); cx.strokeStyle = '#111'; cx.lineWidth = 2 * d; cx.stroke(); cx.setLineDash([]);
-    }
+    cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 7 * d; cx.stroke();
+    cx.strokeStyle = '#111'; cx.lineWidth = 4 * d; cx.stroke();
   }
   // stations
   M.st.forEach((s, k) => {
@@ -221,14 +210,6 @@ function draw() {
       const s_ = (T / 10).toFixed(1); cx.strokeText(s_, x + 4 * d, y - 4 * d); cx.fillStyle = '#111'; cx.fillText(s_, x + 4 * d, y - 4 * d);
     }
   });
-  // 藤部 (1992) の条件 (a)〜(g) を満たした通過
-  if ($('c-p').checked && f.fp) for (const [k, sg] of f.fp) {
-    const s = M.st[k], [x, y] = P(s.lon, s.lat), r = 9 * d;
-    cx.beginPath();
-    if (sg > 0) { cx.moveTo(x, y - r); cx.lineTo(x + r * .9, y + r * .6); cx.lineTo(x - r * .9, y + r * .6); }
-    else { cx.moveTo(x, y + r); cx.lineTo(x + r * .9, y - r * .6); cx.lineTo(x - r * .9, y - r * .6); }
-    cx.closePath(); cx.fillStyle = sg > 0 ? '#d7301f' : '#2166ac'; cx.strokeStyle = '#fff'; cx.lineWidth = 2 * d; cx.stroke(); cx.fill();
-  }
   // ウィンドプロファイラの地点
   if (cur.prof) for (const jp of Object.keys(cur.prof)) {
     const s = M.st[cur.prof[jp].k], [x, y] = P(s.lon, s.lat);
@@ -248,7 +229,6 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-p').textContent = f.fp ? `上昇 ${f.fp.filter(x => x[1] > 0).length} 地点、下降 ${f.fp.filter(x => x[1] < 0).length} 地点` : '—';
   $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}`;
   $('sl').value = fi;
 }
@@ -379,7 +359,7 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-w', 'c-t', 'c-i', 'c-d', 'c-k', 'c-p'].forEach(id => $(id).addEventListener('change', draw));
+['c-f', 'c-w', 'c-t', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
