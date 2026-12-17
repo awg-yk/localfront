@@ -95,7 +95,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>表示</h2>
 <label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
-<label><input type="checkbox" id="c-t"> 地点の気温の数字</label>
+<label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
@@ -171,13 +171,38 @@ function draw() {
     cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 5 * d; cx.stroke();
     cx.strokeStyle = '#3a3d42'; cx.lineWidth = 2.5 * d; cx.stroke();
   };
-  if ($('c-i').checked && f.iso && okL.length) for (const W_ of f.iso) {
-    // この等温線に沿う前線ライン(点の近さの平均が最小のもの)を選び、その両端より外側だけを描く
-    const L = okL.reduce((m, l) => { const s_ = l.p.reduce((t, q) => t + near(W_, q)[0], 0) / l.p.length; return s_ < m[0] ? [s_, l] : m; }, [Infinity, null])[1];
-    let A = L.p[0], B = L.p[L.p.length - 1], [da, ia] = near(W_, A), [db, ib] = near(W_, B);
-    if (ia > ib) { [A, B] = [B, A]; [da, db] = [db, da]; [ia, ib] = [ib, ia]; }
-    if (da < 20 && ia > 0) stroke([A, ...W_.slice(0, ia).reverse()]);
-    if (db < 20 && ib < W_.length - 1) stroke([B, ...W_.slice(ib + 1)]);
+  // 前線ラインが2本以上あると、それぞれの等温線が重なって二重に見える。そこで、
+  // 等温線1本ごとに「沿っている前線ライン」(点の近さの平均が10 km未満)を数え、多くの前線ラインに沿う等温線から順に1本だけ使う。
+  // 使う等温線では、前線ラインのない部分(両端より外側と、前線ラインどうしの間)だけを描く。前線ラインどうしの間は、等温線でつなぐ。
+  const meanD = (W_, l) => l.p.reduce((t, q) => t + near(W_, q)[0], 0) / l.p.length;
+  if ($('c-i').checked && f.iso && okL.length) {
+    let rest = okL.slice(), isos = f.iso.slice();
+    while (rest.length && isos.length) {
+      let pick = null;
+      for (const W_ of isos) {
+        const S = rest.map(l => [meanD(W_, l), l]).filter(x => x[0] < 10);
+        if (!S.length) continue;
+        const sc = [S.length, -S.reduce((t, x) => t + x[0], 0) / S.length];
+        if (!pick || sc[0] > pick.sc[0] || (sc[0] === pick.sc[0] && sc[1] > pick.sc[1])) pick = { W_, S: S.map(x => x[1]), sc };
+      }
+      if (!pick) break;
+      const W_ = pick.W_;
+      // 各前線ラインの両端を等温線の上の位置(番号)に置きかえ、等温線に沿った順に並べる
+      const segs = pick.S.map(l => {
+        let A = l.p[0], B = l.p[l.p.length - 1], [da, ia] = near(W_, A), [db, ib] = near(W_, B);
+        if (ia > ib) { [A, B] = [B, A]; [da, db] = [db, da]; [ia, ib] = [ib, ia]; }
+        return { A, B, da, db, ia, ib };
+      }).sort((x, y) => x.ia - y.ia);
+      const s0 = segs[0];
+      if (s0.da < 20 && s0.ia > 0) stroke([s0.A, ...W_.slice(0, s0.ia).reverse()]);
+      let end = s0;                                   // ここまでに前線ラインが覆っている一番先の端
+      for (const g of segs.slice(1)) {
+        if (g.ia > end.ib && end.db < 20 && g.da < 20) stroke([end.B, ...W_.slice(end.ib + 1, g.ia), g.A]);
+        if (g.ib > end.ib) end = g;
+      }
+      if (end.db < 20 && end.ib < W_.length - 1) stroke([end.B, ...W_.slice(end.ib + 1)]);
+      rest = rest.filter(l => !pick.S.includes(l)); isos = isos.filter(w => w !== W_);
+    }
   }
   // 前線ライン(条件を満たす線だけ)
   for (const L of f.lines) {
