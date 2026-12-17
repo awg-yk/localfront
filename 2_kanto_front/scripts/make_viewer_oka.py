@@ -24,6 +24,8 @@ import kanto_oka_method as KO
 from kanto_extend import _contour
 
 PAD = 3
+import os as _os
+RULE = _os.environ.get("OKA_RULE", "lenG")   # 線の選び方: G = 平均の温度傾度が最大、lenG = 温度傾度を線に沿って足した値(長さ×平均)が最大
 
 
 def clean(x):
@@ -55,7 +57,7 @@ def oka_lines(t):
         g = float(np.nanmean(GI(s[:, ::-1])))
         if np.isfinite(g): L.append((g, s))
     if not L: return [], None
-    gs = [g if np.isfinite(g) else -1 for g, _ in L]; b = int(np.argmax(gs)); return L, b
+    gs = [g * np.hypot(*np.diff(s, axis=0).T).sum() if RULE == "lenG" else g for g, s in L]; b = int(np.argmax(gs)); return L, b
 
 
 def frame(t):

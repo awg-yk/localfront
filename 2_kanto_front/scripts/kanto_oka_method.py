@@ -17,8 +17,10 @@
 この再現での置きかえ(目視の部分を、決まったルールにした):
   - 補間: 格子法と同じ(59地点、0.05°格子、薄板スプライン、観測点の範囲の外は使わない = ほぼ陸地の上)。
   - ΔT = 館山 − 熊谷(どちらも6.5 ℃/km で海面の高さに直す)。館山の方が暖かいときに正。
-  - 線の選び方: +1 m/s の等値線のうち長さ20 km(観測点の間隔くらい)以上のものの中から、線の上の平均の温度傾度
-    (補正した気温から計算)が最も大きい1本を選ぶ(「はっきりした気温勾配を伴う線」の代わり)。
+  - 線の選び方: +1 m/s の等値線のうち長さ20 km(観測点の間隔くらい)以上のものの中から、
+    「線の長さ × 線の上の平均の温度傾度」(補正した気温から計算。線に沿って温度傾度を足した値)が最も大きい1本を選ぶ
+    (「はっきりした気温勾配を伴う線」の代わり)。平均の温度傾度だけで選ぶと、短い閉じた線や鹿島灘沿いの南北の線が
+    選ばれて岡の図12・18・26と合わなかったため、長さも考えるようにした。
   - 平均緯度は、線の長さで重みを付けた平均。
   - 総観規模の前線の除外(目視)は行っていない。
 出力: <data>/oka_hourly.csv(③④を満たす時刻の線)、oka_events.csv、oka_summary.md、<figures>/oka_method.png
@@ -56,7 +58,7 @@ def one(t):
         if L < LMIN: continue
         g = np.nanmean(GI(s[:, ::-1]))
         if not np.isfinite(g): continue          # 温度傾度を計算できる格子を通らない線は使わない
-        if best is None or g > best[0]: best = (g, L, s)
+        if best is None or g * L > best[0] * best[1]: best = (g, L, s)   # 長さ×平均の温度傾度(= 線に沿った温度傾度の合計)が最大の線
     if best is None: return dict(t=t, line=False)
     g, L, s = best; seg = np.hypot(*np.diff(s, axis=0).T); mid = (s[1:, 1] + s[:-1, 1]) / 2
     return dict(t=t, line=True, len_km=L, G=g, lat=float(np.average(mid, weights=seg)) / K.KY + 36,
