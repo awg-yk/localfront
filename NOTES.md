@@ -647,3 +647,8 @@ matplotlib は pip で導入が必要だった。
 - 格子法の説明図(`scripts/explain_grid_method.py` → `figures/explain_grid_method.png`、2023-12-15 21時): 観測点 → 0.05°格子に補間 → 温度傾度 G としきい値(上位3% = 24.6) → 拡大図で格子点と前線ライン → 南北断面。前線ラインは TFP = 0(G の極大)の位置で、隣り合う格子点の TFP の値の比で直線補間した所に引かれる(例: 35.70°N と 35.75°N の間の 35.744°N)。kanto_grid.py の説明文「前線帯の暖気側の縁」は誤りだったので「G が最大の所 = 前線帯の中心」に直した。
 - リポジトリの整理(2026-12-17): `2_kanto_front/figures` を内容ごとのフォルダ(1_method、2_frequency、3_speed、4_compare、5_windprofiler)に分けた。各スクリプトの図の出力先も、そのフォルダに直した。古い説明図(explain_gradient、explain_gradient_simple)と1冬だけのテストの図(grid_front_events_2023-24)は archive へ。README を今の方法(16冬・11〜3月・上位3%・6時間)に合わせて書き直した。
 - 使っていないスクリプト6本とデータ13ファイルを archive へ(2026-12-17): grid_res_test(格子の細かさのテスト)、kanto_fujibe_plus(藤部+α)、kanto_station_front(地点の観測値だけの検出)、kanto_load・kanto_stations(古い10分値の読み込み。archive のスクリプトだけが使う)、kanto_grid_map(1時刻の地図)と、その結果。2023/24冬だけのテストの結果(grid_front_*_G22.6_L50)、古い wp_compare_PF*.csv も。
+
+### 説明用スライドのデータ・手法の部分(2026-12-17)
+- 説明スライドで、データと手法の部分を6枚にした: データ / 全体の流れ / 手順1 補間 / 手順2 温度傾度 / 手順3 線を引く位置 / 手順4 条件で選ぶ。
+- 図は `scripts/explain_grid_panels.py` で作る(`figures/1_method/panels/` の p1〜p5、2023-12-15 21時JST、しきい値 21.7 ℃/100 km = 上位5%)。
+- 確認: 350事例 = 上位5%(21.7)・3時間以上(多い場所・月・時刻)。129事例 = 上位3%(24.6)・6時間以上(速度・停滞、ビューアの黒線)。長さ50 km以上と風の差2 m/s以上はどちらも同じ。
