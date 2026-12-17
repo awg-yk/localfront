@@ -9,12 +9,13 @@ kanto_speed_map.py の点ごとの移動(speed_points_w3.csv.gz)を使う。
   前進・後退: そのセルを通った点の速さ(|速度|)を、事例ごとに中央値 → 事例の中央値。5事例以上のセルだけ描く。
   停滞: 停滞した区切りの前線の線がそのセルを通った事例の数(1事例で何時間通っても1回)。
 出力: <data>/speed_map_bytype.csv、<figures>/speed_map_bytype.png
-使い方: python3 kanto_speed_map_bytype.py <data> <figures> <viewer>
+使い方: python3 kanto_speed_map_bytype.py <data> <figures> <viewer> [<標高タイルのフォルダ>]
+  標高タイルのフォルダを渡すと、背景を標高にした図(<figures>/speed_map_bytype_relief.png)も作る。
 """
 import sys, json, math
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-D, Fg, VW = sys.argv[1:4]
+D, Fg, VW = sys.argv[1:4]; DEM = sys.argv[4] if len(sys.argv) > 4 else None
 P = pd.read_csv(f'{D}/speed_points_w3.csv.gz', parse_dates=['t'])
 step = P.groupby(['event', 't']).v.median().rename('vs')
 P = P.join(step, on=['event', 't'])
@@ -74,3 +75,21 @@ for ax, (ty, ttl, cm, lo, hi) in zip(axs, spec):
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
 fig.suptitle('Local front behavior by type, 129 clear events (hourly AMeDAS, 3-h steps; speed maps: cells with >= 5 events)', fontsize=13)
 fig.tight_layout(); fig.savefig(f'{Fg}/speed_map_bytype.png', dpi=110)
+
+if DEM:   # 背景を標高にした同じ3枚
+    from kanto_dem import load_dem, draw_relief
+    E_, sea_, px, py = load_dem(VW, DEM)
+    fig, axs = plt.subplots(1, 3, figsize=(18, 7.6))
+    for ax, (ty, ttl, cm, lo, hi) in zip(axs, spec):
+        c = C[C.type == ty]; hi = hi or float(c.value.max())
+        draw_relief(ax, E_, sea_)
+        cmap = plt.get_cmap(cm); norm = plt.Normalize(lo, hi)
+        for r in c.itertuples():
+            if ty == 'stall' and r.value < 10: continue          # 停滞は10事例以上のセルだけ(地形が見えるように)
+            xa, xb = px(r.clon - 0.025), px(r.clon + 0.025); ya, yb = py(r.clat + 0.025), py(r.clat - 0.025)
+            ax.add_patch(plt.Rectangle((xa, ya), xb - xa, yb - ya, color=cmap(norm(r.value)), alpha=0.7, lw=0))
+        ax.set_xlim(x0, x1); ax.set_ylim(y1, y0); ax.set_xticks([]); ax.set_yticks([])
+        ax.set_title(ttl + ('  (cells >= 10 events)' if ty == 'stall' else ''), fontsize=11)
+        fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
+    fig.suptitle('Front behavior by type over elevation (gray shading; contours 50 / 100 / 200 m), 129 clear events, 3-h steps', fontsize=13)
+    fig.tight_layout(); fig.savefig(f'{Fg}/speed_map_bytype_relief.png', dpi=110)
