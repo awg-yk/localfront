@@ -41,17 +41,18 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 #cbar{height:12px;border:1px solid var(--line)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .key{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px}
-.key i{display:inline-block;width:34px;height:0;border-top:4px solid #111}
+.key i{display:inline-block;flex:none;width:34px;height:0;border-top:4px solid #111}
 .key i.d{border-top:2px dashed #111}
 .note{font-size:12px;color:var(--mute);margin:0}
 .note a{color:inherit}
+body:not(.oka) .ok-only{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>明瞭な前線129事例(11〜3月、2009/10〜2024/25)を、事例の3時間前から3時間後まで1時間ごとに再生します。色が気温、矢印が地点の風、黒線が検出した前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
+<p>格子法の明瞭な前線129事例(11〜3月、2009/10〜2024/25)と、岡(2026)の方法①〜⑥で検出した172事例(12〜2月、2013/14〜2022/23)を、事例の3時間前から3時間後まで1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ライン、ピンクの線が岡の方法の線です。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
 </header>
 <main>
 <div>
@@ -67,6 +68,8 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <aside>
 <section>
 <h2>事例</h2>
+<select id="set" aria-label="事例の集まり" style="margin-bottom:8px"><option value="grid">格子法の事例(129)</option><option value="oka">岡(2026)の方法の事例(172)</option></select>
+<p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
 <select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option></select>
 </div>
@@ -86,9 +89,12 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dl>
 <dt>時刻(日本時)</dt><dd id="o-t">—</dd>
 <dt>事例の期間</dt><dd id="o-in">—</dd>
-<dt>前線の速度</dt><dd id="o-v">—</dd>
+<dt id="d-v">前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
-<dt>事例の分類</dt><dd id="o-c">—</dd>
+<dt id="d-c">事例の分類</dt><dd id="o-c">—</dd>
+<dt class="ok-only">岡の線</dt><dd class="ok-only" id="o-o">—</dd>
+<dt class="ok-only">条件③</dt><dd class="ok-only" id="o-3">—</dd>
+<dt class="ok-only">条件④</dt><dd class="ok-only" id="o-4">—</dd>
 </dl>
 </section>
 <section>
@@ -99,9 +105,14 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
+<label><input type="checkbox" id="c-g" checked> 格子法の前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
+<label class="ok-only"><input type="checkbox" id="c-o" checked> 岡の方法の線(ピンク)</label>
+<label class="ok-only"><input type="checkbox" id="c-oo"> 選ばれなかった +1 m/s の等値線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
+<div class="key ok-only"><i style="border-top-color:#d6247f"></i>岡の方法の線: 南風成分 +1 m/s の等値線(20 km以上)のうち、線の上の平均の温度傾度(気温は6.5 ℃/km で海面の高さに直す)が最大の1本。岡は目で選んでいたところを、この決まりに置きかえた</div>
+<div class="key ok-only"><i class="d" style="border-top-color:#d6247f"></i>選ばれなかった +1 m/s の等値線(20 km以上)</div>
 <div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、前線ラインの上の平均気温と同じ気温の等温線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイルと淡色地図)。気温・風: 気象庁アメダス時別値。</p>
@@ -114,7 +125,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
 const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外'};
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
-let M, img, cur = null, fi = 0, timer = null, range = [0, 10], view = null;
+let SET = 'grid', MS = {}, M, img, cur = null, fi = 0, timer = null, range = [0, 10], view = null;
 const cache = new Map();
 
 const tile = (lon, lat) => {
@@ -148,7 +159,7 @@ function draw() {
   const W = cv.width, H = cv.height;
   cx.clearRect(0, 0, W, H);
   cx.drawImage(img, view.x0, view.y0, W / view.s, H / view.s, 0, 0, W, H);
-  if (!cur) return;
+  if (!cur || cur.set !== SET) return;
   const f = cur.frames[fi], d = view.dpr;
   if ($('c-f').checked) {
     // 格子を別のキャンバスに不透明で塗り、まとめて半透明で重ねる(セルの境目に筋が出ないように)
@@ -178,7 +189,7 @@ function draw() {
   // 等温線1本ごとに「沿っている前線ライン」(点の近さの平均が10 km未満)を数え、多くの前線ラインに沿う等温線から順に1本だけ使う。
   // 使う等温線では、前線ラインのない部分(両端より外側と、前線ラインどうしの間)だけを描く。前線ラインどうしの間は、等温線でつなぐ。
   const meanD = (W_, l) => l.p.reduce((t, q) => t + near(W_, q)[0], 0) / l.p.length;
-  if ($('c-i').checked && f.iso && okL.length) {
+  if ($('c-g').checked && $('c-i').checked && f.iso && okL.length) {
     let rest = okL.slice(), isos = f.iso.slice();
     while (rest.length && isos.length) {
       let pick = null;
@@ -207,9 +218,19 @@ function draw() {
       rest = rest.filter(l => !pick.S.includes(l)); isos = isos.filter(w => w !== W_);
     }
   }
+  // 岡の方法の線(選ばれなかった +1 m/s の等値線は細い点線)
+  const poly = pts => { cx.beginPath(); pts.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); };
+  if (SET === 'oka' && $('c-oo').checked) for (const p of f.oko || []) {
+    poly(p); cx.setLineDash([6 * d, 4 * d]); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 4 * d; cx.stroke();
+    cx.strokeStyle = '#d6247f'; cx.lineWidth = 2 * d; cx.stroke(); cx.setLineDash([]);
+  }
+  if (SET === 'oka' && $('c-o').checked && f.oka) {
+    poly(f.oka.p); cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 7 * d; cx.stroke();
+    cx.strokeStyle = '#d6247f'; cx.lineWidth = 4 * d; cx.stroke();
+  }
   // 前線ライン(条件を満たす線だけ)
   for (const L of f.lines) {
-    if (!L.ok) continue;
+    if (!L.ok || !$('c-g').checked) continue;
     cx.beginPath();
     L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
     cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 7 * d; cx.stroke();
@@ -259,10 +280,18 @@ function draw() {
   $('stamp').append(b, document.createTextNode(f.t + ' JST'));
   $('o-t').textContent = f.t;
   $('o-in').textContent = f.in ? '期間中' : '期間外(前後3時間)';
-  $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
+  if (SET === 'oka') {
+    $('o-v').textContent = f.ov == null ? '—' : `${f.ov > 0 ? '+' : ''}${f.ov.toFixed(1)} km/h(${f.ov > 0 ? '北向き' : '南向き'})`;
+  } else $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}`;
+  if (SET === 'oka') {
+    $('o-c').textContent = `${f.gr ? 'あり' : 'なし'}(事例の期間の ${e.grid}% で格子法の前線あり)`;
+    $('o-o').textContent = f.oka ? `長さ ${f.oka.len} km、温度傾度 ${f.oka.G ?? '—'} ℃/100 km${f.oko && f.oko.length ? `(ほかに ${f.oko.length} 本)` : ''}` : 'なし';
+    const DIR = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'];
+    $('o-3').textContent = f.dT == null ? '—' : `${f.c3 ? '○' : '×'} 館山 − 熊谷 = ${f.dT > 0 ? '+' : ''}${f.dT.toFixed(1)} ℃(3 ℃以上)`;
+    $('o-4').textContent = f.tw == null ? '—' : `${f.c4 ? '○' : '×'} 館山 ${f.tw[0] == null ? '静穏' : DIR[Math.round(f.tw[0] / 22.5) % 16] + 'の風'} ${f.tw[1].toFixed(1)} m/s(東〜南〜西で5 m/s以上)`;
+  } else $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}`;
   $('sl').value = fi;
 }
 
@@ -280,7 +309,7 @@ function drawProf() {
   }
   $('profnote').textContent = '一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
   const keys = Object.keys(cur.prof);
-  if (box.dataset.ev !== String(cur.id)) {
+  if (box.dataset.ev !== `${cur.set}-${cur.id}`) {
     box.innerHTML = '';
     for (const jp of keys) {
       const p = document.createElement('p'); p.className = 'pl'; p.textContent = jp;
@@ -292,7 +321,7 @@ function drawProf() {
       });
       box.append(p, c);
     }
-    box.dataset.ev = cur.id;
+    box.dataset.ev = `${cur.set}-${cur.id}`;
   }
   const n = cur.frames.length, H = cur.ph, rows = H.length + 1;
   for (const c of box.querySelectorAll('canvas')) {
@@ -343,7 +372,8 @@ function fill() {
     if (c === 'wp' ? !e.wp : (c !== 'all' && e.cls !== c)) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.wp ? ' ・上空の風あり' : ''}`;
+    o.textContent = SET === 'oka' ? `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ΔT ${e.dT}℃ 格子法と重なり${e.grid}%${e.wp ? ' ・上空の風あり' : ''}`
+      : `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.wp ? ' ・上空の風あり' : ''}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -352,12 +382,13 @@ function fill() {
 async function load(id) {
   stop();
   $('stamp').textContent = '読み込み中…';
-  let d = cache.get(id);
+  const key = `${SET}-${id}`;
+  let d = cache.get(key);
   if (!d) {
-    try { const r = await fetch(`ev_${id}.json`); d = await r.json(); cache.set(id, d); }
+    try { const r = await fetch(`${SET === 'oka' ? 'oka/' : ''}ev_${id}.json`); d = await r.json(); cache.set(key, d); }
     catch (err) { $('stamp').textContent = '事例のデータを読み込めませんでした'; return; }
   }
-  cur = d; fi = 0;
+  cur = d; cur.set = SET; fi = 0;
   const vals = d.frames.flatMap(f => f.g.filter(v => v != null)).sort((a, b) => a - b);
   const q = p => vals[Math.floor(p * (vals.length - 1))] / 10;
   range = [Math.floor(q(.02)), Math.ceil(q(.98))]; if (range[1] - range[0] < 4) range[1] = range[0] + 4;
@@ -366,7 +397,8 @@ async function load(id) {
   const ins = d.frames.map((f, i) => f.in ? i : -1).filter(i => i >= 0), n = d.frames.length - 1;
   $('band').style.left = `${ins[0] / n * 100}%`; $('band').style.width = `${(ins[ins.length - 1] - ins[0]) / n * 100}%`;
   if (String($('ev').value) !== String(id)) { $('cls').value = 'all'; fill(); $('ev').value = id; }
-  if (location.hash !== `#ev-${id}`) history.replaceState(null, '', `#ev-${id}`);
+  const h = `#${SET === 'oka' ? 'oka' : 'ev'}-${id}`;
+  if (location.hash !== h) history.replaceState(null, '', h);
   draw();
 }
 
@@ -392,20 +424,44 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-w', 'c-t', 'c-n', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
+['c-f', 'c-w', 'c-t', 'c-n', 'c-g', 'c-i', 'c-o', 'c-oo'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { stop(); step(-1); e.preventDefault(); }
 });
-window.addEventListener('hashchange', () => { const m = location.hash.match(/^#ev-(\d+)$/); if (m && (!cur || cur.id !== +m[1])) load(+m[1]); });
+window.addEventListener('hashchange', async () => {
+  const m = location.hash.match(/^#(ev|oka)-(\d+)$/); if (!m) return;
+  const s_ = m[1] === 'oka' ? 'oka' : 'grid';
+  if (s_ !== SET) { if (!(await useSet(s_))) return; }
+  if (!cur || cur.id !== +m[2] || cur.set !== SET) load(+m[2]);
+});
+// 事例の集まり(格子法 / 岡の方法)を切り替える。一覧は初めて使うときに読む
+const CLSOPT = {grid: $('cls').innerHTML, oka: '<option value="all">すべての事例</option><option value="wp">上空の風がある事例</option>'};
+const NOTE = {grid: '格子法: 温度傾度の上位3%以上の線が50 km以上続き、両側の風の差が2 m/s以上で、6時間以上続く事例。',
+  oka: '岡(2026)の①〜⑥: +1 m/s の等値線、館山 − 熊谷 ≥ 3 ℃、館山が東〜南〜西の風で5 m/s以上、5時間以上。総観規模の前線は除いていない。'};
+async function useSet(s_) {
+  if (!MS[s_]) {
+    try { MS[s_] = await (await fetch(s_ === 'oka' ? 'oka/events.json' : 'events.json')).json(); }
+    catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }
+  }
+  SET = s_; M = MS[s_]; $('set').value = s_; document.body.classList.toggle('oka', s_ === 'oka');
+  $('cls').innerHTML = CLSOPT[s_]; $('cls').value = 'all'; $('setnote').textContent = NOTE[s_];
+  $('d-v').textContent = s_ === 'oka' ? '岡の速さ' : '前線の速度';
+  $('d-c').textContent = s_ === 'oka' ? '格子法の前線' : '事例の分類';
+  fill(); return true;
+}
+$('set').addEventListener('change', async () => {
+  const s_ = $('set').value; if (!(await useSet(s_))) return;
+  load((M.events.find(e => e.start.startsWith(SET === 'oka' ? '2022-12-13' : '2023-12-15')) || M.events[0]).id);
+});
 const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wrap')); ro.observe($('profs'));
 
 (async () => {
   try {
-    M = await (await fetch('events.json')).json();
+    const m0 = location.hash.match(/^#(ev|oka)-(\d+)$/);
+    if (!(await useSet(m0 && m0[1] === 'oka' ? 'oka' : 'grid'))) return;
   } catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return; }
-  fill();
   // 背景は2枚(同じ範囲・同じ画素数)。最初は標高、選ぶと淡色地図に切り替える
   const BG = { relief: 'map_relief.jpg', std: 'map.jpg' }, imgs = {};
   $('bg').addEventListener('change', () => {
@@ -416,8 +472,8 @@ const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wra
   img = new Image(); imgs.relief = img;
   img.onload = () => {
     setupView();
-    const m = location.hash.match(/^#ev-(\d+)$/);
-    const start = m && M.events.some(e => e.id === +m[1]) ? +m[1] : (M.events.find(e => e.start.startsWith('2023-12-15')) || M.events[0]).id;
+    const m = location.hash.match(/^#(?:ev|oka)-(\d+)$/);
+    const start = m && M.events.some(e => e.id === +m[1]) ? +m[1] : (M.events.find(e => e.start.startsWith(SET === 'oka' ? '2022-12-13' : '2023-12-15')) || M.events[0]).id;
     load(start);
   };
   img.src = BG.relief;

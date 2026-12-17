@@ -52,6 +52,7 @@ def one(t):
         L = np.hypot(*np.diff(s, axis=0).T).sum()
         if L < LMIN: continue
         g = np.nanmean(GI(s[:, ::-1]))
+        if not np.isfinite(g): continue          # 温度傾度を計算できる格子を通らない線は使わない
         if best is None or g > best[0]: best = (g, L, s)
     if best is None: return dict(t=t, line=False)
     g, L, s = best; seg = np.hypot(*np.diff(s, axis=0).T); mid = (s[1:, 1] + s[:-1, 1]) / 2
