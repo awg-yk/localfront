@@ -51,7 +51,7 @@ ax[1].set_xlabel('front speed (km/h)'); ax[1].set_ylabel('passages')
 ax[1].set_title(f'(b) Method 2: from 10-min passage times at nearby stations, 2023/24 (n={len(w)})\n'
                 f'median {np.median(w):.1f} km/h, over 60 km/h put in last bar', fontsize=10)
 for a_ in ax: a_.spines[['top', 'right']].set_visible(False)
-fig.tight_layout(); fig.savefig(f'{Fg}/speed_hist.png', dpi=110)
+fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_hist.png', dpi=110)
 print(len(v), np.median(np.abs(v)), st, (v > 0).mean(), len(w), np.median(w))
 print('peak bins a:', sorted(zip(ca, ea[:-1]))[-5:])
 print('a |v|>=10 share', (np.abs(v) >= 10).mean(), ' b <5', (w < 5).mean(), '5-20', ((w>=5)&(w<20)).mean(), '>=30', (w>=30).mean())

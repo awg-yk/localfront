@@ -62,7 +62,7 @@ ax.text(O.speed.median() + .4, ax.get_ylim()[1] * .95, f'median {O.speed.median(
 ax.set_xlim(0, 40); ax.set_xticks(np.arange(0, 41, 5)); ax.set_xlabel('front speed when passing a station (km/h)   (last bar: 40 km/h or more)')
 ax.set_ylabel('passages'); ax.legend(frameon=False, fontsize=9)
 ax.set_title(f'Front speed from hourly passage times at nearby stations, 129 clear events, 16 winters (n={len(O)})', fontsize=10)
-ax.spines[['top', 'right']].set_visible(False); fig.tight_layout(); fig.savefig(f'{Fg}/passage_speed_hist.png', dpi=110)
+ax.spines[['top', 'right']].set_visible(False); fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/passage_speed_hist.png', dpi=110)
 s = O.speed
 print(len(P), len(O), 'median', round(s.median(), 1), 'warm', round(s[O.warm].median(), 1), 'cold', round(s[~O.warm].median(), 1))
 for a, b in [(0, 5), (5, 10), (10, 15), (15, 20), (20, 30), (30, 40), (40, 999)]:

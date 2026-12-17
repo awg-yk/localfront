@@ -100,4 +100,4 @@ ax.plot([0, 100], [0, 100], 'k--', lw=.8); ax.set_xlim(0, 100); ax.set_ylim(0, 1
 ax.set_xlabel('other hours (%)'); ax.set_ylabel('surface event hours (%)')
 ax.set_title('Aloft part only, hours with Katsuura S wind and Kumagaya/Mito N wind at surface', fontsize=9)
 fig.suptitle('Surface grid-method fronts vs. wind-profiler front structure, Dec-Feb 2020/21-2024/25', fontsize=11)
-fig.tight_layout(); fig.savefig(f'{F}/wp_compare.png', dpi=90)
+fig.tight_layout(); fig.savefig(f'{F}/5_windprofiler/wp_compare.png', dpi=90)

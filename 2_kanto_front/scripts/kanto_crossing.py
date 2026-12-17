@@ -163,4 +163,4 @@ if __name__ == '__main__':
     axs[1].set_xticks(xs, [l for _, l in cls]); axs[1].set_ylim(0, 100); axs[1].set_ylabel('% within ±1 h')
     axs[1].set_title('Agreement by event class', fontsize=10); axs[1].legend(fontsize=8, frameon=False, loc='upper left')
     for a in axs: a.spines[['top', 'right']].set_visible(False)
-    fig.tight_layout(); fig.savefig(f'{FG}/crossing_vs_fujibe.png', dpi=110)
+    fig.tight_layout(); fig.savefig(f'{FG}/4_compare/crossing_vs_fujibe.png', dpi=110)

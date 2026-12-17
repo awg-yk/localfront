@@ -91,5 +91,5 @@ if __name__ == '__main__':
         ax.set_xlim(x0, x1); ax.set_ylim(y1, y0); ax.set_xticks([]); ax.set_yticks([]); ax.set_title(ttl, fontsize=11)
         fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
     fig.suptitle(f'Local front speed, 129 clear events (hourly AMeDAS, 3-h displacement), cells with >= {NMIN_EV} events', fontsize=13)
-    fig.tight_layout(); fig.savefig(f'{Fg}/speed_map.png', dpi=110)
+    fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_map.png', dpi=110)
     print('saved')

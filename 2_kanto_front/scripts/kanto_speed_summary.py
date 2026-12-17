@@ -87,4 +87,4 @@ for ax, c in zip(list(axs[0, 3:]) + list(axs[1]), TT):
     ax.boxplot(data, tick_labels=[f'stationary\n(n={len(data[0])})', f'middle\n(n={len(data[1])})', f'moving\n(n={len(data[2])})'])
     ax.set_title(TT[c], fontsize=10); ax.grid(alpha=.3)
 fig.suptitle(f'Speed of distinct fronts (top 3% gradient, >=50 km, wind diff >=2 m/s, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
-fig.tight_layout(); fig.savefig(f'{Fg}/speed_conditions.png', dpi=80); plt.close(fig)
+fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_conditions.png', dpi=80); plt.close(fig)

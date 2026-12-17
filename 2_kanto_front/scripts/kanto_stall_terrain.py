@@ -97,4 +97,4 @@ for k, (col, labs, xl) in enumerate((('距離', lab_d, 'distance from the sea (k
     a.set_xticks(xs); a.set_xticklabels(labs[:len(g)]); a.set_xlabel(xl); a.set_ylim(0, g.s.max() * 1.35)
     a.set_ylabel('stalled events per cell (median)' if k == 0 else '')
     a.set_title('Stalled events per cell\nlabel: share of passing events that stalled', fontsize=10)
-fig.savefig(f'{Fg}/stall_terrain.png', dpi=100)
+fig.savefig(f'{Fg}/3_speed/stall_terrain.png', dpi=100)

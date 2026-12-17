@@ -138,7 +138,7 @@ for ax, dur in zip(axs, DURS):
     plt.colorbar(mm, ax=ax, shrink=0.7, label='events per cell (16 winters)')
 fig.suptitle(f'Fronts per 0.05-deg cell, Nov-Mar 2009/10-2024/25 (|grad T| top 5% = {THRS[1]}, length >= 50 km, wind diff >= 2 m/s). '
              'Dotted: 35.8N. Base map: GSI Tiles', fontsize=9)
-fig.tight_layout(); fig.savefig(f'{F}/nm_maps_base.png', dpi=85); plt.close(fig)
+fig.tight_layout(); fig.savefig(f'{F}/2_frequency/nm_maps_base.png', dpi=85); plt.close(fig)
 
 # ---- 図2: 27通り(継続3時間)の地図。最大値で割ってそろえる
 for dur in DURS:
@@ -148,7 +148,7 @@ for dur in DURS:
         draw(ax, m / max(m.max(), 1), 1, f'{PCT[k]} {L}km {dv}m/s: {len(res[(k, L, dv, dur)])} ev, r={r.corr_with_base:.2f}', small=True)
     fig.suptitle(f'Events per cell divided by the maximum, 27 threshold combinations, duration >= {dur} h, Nov-Mar 2009/10-2024/25. '
                  'r = correlation with the default map (5%, 50 km, 2 m/s, 3 h)', fontsize=12)
-    fig.tight_layout(); fig.savefig(f'{F}/nm_maps_27_dur{dur}.png', dpi=60); plt.close(fig)
+    fig.tight_layout(); fig.savefig(f'{F}/2_frequency/nm_maps_27_dur{dur}.png', dpi=60); plt.close(fig)
 
 # ---- 図3: 量の比較(54通り)
 fig, axs = plt.subplots(2, 3, figsize=(18, 9.5))
@@ -175,5 +175,5 @@ for d, c in zip(DURS, ('#1b9e77', '#d95f02')):
 ax.axhline(35.8, color='k', ls=':'); ax.set_xlabel('events per winter'); ax.set_ylabel('northernmost hourly mean front latitude (median, bar to 90%)')
 ax.set_title('Inland reach per event'); ax.grid(alpha=.3)
 fig.suptitle('54 threshold combinations (|grad T| top 10/5/3%, length 30/50/80 km, wind diff 1/2/3 m/s, duration 3/6 h), Nov-Mar 2009/10-2024/25', fontsize=11)
-fig.tight_layout(); fig.savefig(f'{F}/nm_robustness.png', dpi=85); plt.close(fig)
+fig.tight_layout(); fig.savefig(f'{F}/2_frequency/nm_robustness.png', dpi=85); plt.close(fig)
 print('図を保存')

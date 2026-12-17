@@ -80,4 +80,4 @@ for a, t in zip(axs, ('NW-N wind (downslope from Yamizo): stalled minus usual (p
     a.axvspan(-0.5, 3.5, color='0.92', zorder=0); a.text(1.5, a.get_ylim()[1] * 0.92, 'foothills', ha='center', fontsize=9)
     a.text(4.5, a.get_ylim()[1] * 0.92, 'plain', ha='center', fontsize=9); a.text(6.5, a.get_ylim()[1] * 0.92, 'coast', ha='center', fontsize=9)
 fig.suptitle('Yamizo foothills to Kashima-nada coast, during stalled fronts (hourly AMeDAS, hour-of-day matched reference)', fontsize=11)
-fig.tight_layout(); fig.savefig(f'{Fg}/yamizo_drainage.png', dpi=100)
+fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/yamizo_drainage.png', dpi=100)

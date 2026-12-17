@@ -74,7 +74,7 @@ for ax, (ty, ttl, cm, lo, hi) in zip(axs, spec):
     ax.set_xlim(x0, x1); ax.set_ylim(y1, y0); ax.set_xticks([]); ax.set_yticks([]); ax.set_title(ttl, fontsize=11)
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
 fig.suptitle('Local front behavior by type, 129 clear events (hourly AMeDAS, 3-h steps; speed maps: cells with >= 5 events)', fontsize=13)
-fig.tight_layout(); fig.savefig(f'{Fg}/speed_map_bytype.png', dpi=110)
+fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_map_bytype.png', dpi=110)
 
 if DEM:   # 背景を標高にした同じ3枚
     from kanto_dem import load_dem, draw_relief
@@ -92,4 +92,4 @@ if DEM:   # 背景を標高にした同じ3枚
         ax.set_title(ttl + ('  (cells >= 10 events)' if ty == 'stall' else ''), fontsize=11)
         fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
     fig.suptitle('Front behavior by type over elevation (gray shading; contours 50 / 100 / 200 m), 129 clear events, 3-h steps', fontsize=13)
-    fig.tight_layout(); fig.savefig(f'{Fg}/speed_map_bytype_relief.png', dpi=110)
+    fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_map_bytype_relief.png', dpi=110)

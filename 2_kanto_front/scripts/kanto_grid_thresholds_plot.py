@@ -40,7 +40,7 @@ ax[1].text(v5 + 1, 30, f'threshold {v5:.1f} C/100 km\n(= top 5% of all hours)', 
 ax[1].set_yscale('log'); ax[1].set_xlim(0, 60); ax[1].set_ylim(0.05, 100); ax[1].legend(fontsize=9)
 ax[1].set_xlabel('temperature gradient G (C/100 km)'); ax[1].set_ylabel('% of grid points with G at or above this value')
 ax[1].set_title('Exceedance: at night G is larger, so the single threshold favours night', fontsize=10)
-fig.tight_layout(); fig.savefig(f'{FIG}/thr_gradient.png', dpi=90); plt.close(fig)
+fig.tight_layout(); fig.savefig(f'{FIG}/1_method/thr_gradient.png', dpi=90); plt.close(fig)
 
 # ---- 図2 長さと風の差 ----
 tt = pd.to_datetime(runs[:, 0].astype('int64')); R = pd.DataFrame(dict(t=tt, thr=runs[:, 1], L=runs[:, 2], G=runs[:, 3], dv=runs[:, 4]))
@@ -62,7 +62,7 @@ for lab, sub, c in (('night', r50[r50.night], 'C0'), ('day', r50[~r50.night], 'C
     th = np.arange(-2, 6.01, 0.25); ax[2].plot(th, [(sub.dv >= v).mean() * 100 for v in th], color=c, label=lab)
 ax[2].axvline(2, color='k', ls='--'); ax[2].set_xlabel('dv threshold (m/s)'); ax[2].set_ylabel('% of lines kept'); ax[2].legend(fontsize=9)
 ax[2].set_title('Lines kept as the dv threshold rises', fontsize=10)
-fig.tight_layout(); fig.savefig(f'{FIG}/thr_length_wind.png', dpi=90); plt.close(fig)
+fig.tight_layout(); fig.savefig(f'{FIG}/1_method/thr_length_wind.png', dpi=90); plt.close(fig)
 
 # ---- 図3 感度 ----
 idx = pd.DatetimeIndex([t for y in range(2009, 2025) for t in pd.date_range(f'{y}-12-01 01:00', f'{y+1}-03-01 00:00', freq='h') if t.month in (12, 1, 2)])
@@ -89,6 +89,6 @@ for ax, dvm in zip(axs, (1.0, 2.0, 3.0)):
     ax.set_xticks(range(3)); ax.set_xticklabels(['30 km', '50 km', '80 km']); ax.set_yticks(range(3)); ax.set_yticklabels([f'top {t}%\n({v:.1f})' for t, v in zip((10, 5, 3), thrs)])
     ax.set_xlabel('minimum line length'); ax.set_title(f'wind difference >= {dvm:g} m/s', fontsize=10)
 fig.suptitle('Sensitivity: events per winter (16 winters) and agreement with visual labels of winter 2023/24 (labels were NOT used to choose).  Red box = chosen', fontsize=10)
-fig.tight_layout(); fig.savefig(f'{FIG}/thr_sensitivity.png', dpi=90); plt.close(fig)
+fig.tight_layout(); fig.savefig(f'{FIG}/1_method/thr_sensitivity.png', dpi=90); plt.close(fig)
 pd.DataFrame([dict(top=k[0], L_min=k[1], dv_min=k[2], events_per_winter=round(v[0], 2), front_hit=v[1], not_front_hit=v[2]) for k, v in res.items()]).to_csv(f'{O}/thr_sensitivity.csv', index=False)
 print('ok')

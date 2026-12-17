@@ -191,5 +191,5 @@ if __name__ == '__main__':
     ax[2].set_xlim(0, 180); ax[2].set_ylim(0, 12); ax[2].set_xlabel('wind direction change (deg)'); ax[2].set_ylabel('wind speed after passage (m/s)')
     ax[2].set_title(f'(c) Wind change at Haneda/Narita\nduring local-front passages (n={len(c2)})', fontsize=10); ax[2].legend(fontsize=8, loc='upper left', frameon=False)
     for a_ in ax: a_.spines[['top', 'right']].set_visible(False)
-    fig.tight_layout(); fig.savefig(f'{Fg}/airport_arrival.png', dpi=110)
+    fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/airport_arrival.png', dpi=110)
     open(f'{D}/airport_arrival_summary.md', 'w').write('\n'.join(L) + '\n'); print('\n'.join(L))

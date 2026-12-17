@@ -132,4 +132,4 @@ if len(F):
     ax[3].set_xlim(lim); ax[3].set_ylim(lim); ax[3].set_xlabel('speed from 10-min passage times (km/h)'); ax[3].set_ylabel('speed from hourly passage times (km/h)')
     ax[3].set_title(f'(d) Local speed from station passages (n={len(g)})', fontsize=10)
 for a_ in ax: a_.spines[['top', 'right']].set_visible(False)
-fig.tight_layout(); fig.savefig(f'{Fg}/speed_10min.png', dpi=100)
+fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_10min.png', dpi=100)

@@ -3,25 +3,47 @@
 ## フォルダの構成
 | フォルダ | 中身 |
 |---|---|
-| `data/` | 元データのZIP(羽田・成田の10分値、関東の時別値1990〜2025年、気象台等の10分値のテスト) |
+| `data/` | 元データのZIP(羽田・成田の10分値、関東の時別値1990〜2025年、関東の10分値 2023/24冬 など) |
 | `1_haneda_narita/` | 第1段階(完了): 羽田・成田の風向急変の統計。まとめは `1_haneda_narita/REPORT.md` |
-| `2_kanto_front/` | 第2段階(進行中): 関東全域の局地前線。**今の方法(格子法)** |
-| `archive/` | 第2段階で試して採用しなかった方法(境界ペア、地点ごとの通過、停滞の追跡、閉じた等温線、三角形法など) |
+| `2_kanto_front/` | 第2段階(進行中): 関東全域の局地前線。**今の方法(格子法)**。進捗のまとめは `PROGRESS_2026-12-17.md` |
+| `3_explorer/` | 結果を条件を変えながら見るページ(`page/`)と、そのデータを作るスクリプト |
+| `archive/` | 試して採用しなかった方法と、古くなった図・スクリプト |
 | `NOTES.md` | 作業の記録(決めたこと・結果・経緯を時系列で) |
 
 各段階のフォルダは `scripts/`(Python)、`data/`(数値の結果)、`figures/`(図)に分かれる。
 
+## 2_kanto_front/figures(図)の分け方
+| フォルダ | 図 | 中身 |
+|---|---|---|
+| `1_method/` | `explain_grid_method.png` | 格子法で前線ラインを引くまでの流れ(補間 → 温度傾度 → 線の位置) |
+| | `thr_gradient.png`、`thr_length_wind.png`、`thr_sensitivity.png` | しきい値(温度傾度・長さ・風の差)の根拠と、変えたときの影響 |
+| `2_frequency/` | `grid_cells_winter.png`、`grid_cells_winter_time.png`、`grid_cells_months.png` | 5 km格子ごとの前線の通過回数(冬全体、時間帯別、月別) |
+| | `grid_front_monthly_bar.png`、`grid_front_stats.png` | 月別・時刻別などの事例数 |
+| | `nm_maps_base.png`、`nm_maps_27_dur3.png`、`nm_maps_27_dur6.png`、`nm_robustness.png` | 11〜3月に広げた通過回数の地図と、条件を変えても結果が変わらないかの確認 |
+| `3_speed/` | `speed_map_bytype.png`、`speed_map_bytype_relief.png` | 場所ごとの速さ(前進・停滞・後退)、標高つき |
+| | `speed_compare.png`、`speed_hist.png`、`passage_speed_hist.png` | 速さの分布(方法1 = 線の動き、方法2 = 地点を通った時刻) |
+| | `speed_10min.png` | 10分値と時別値の速さの比べ |
+| | `ew_motion.png` | 前線の西側と東側の動き方 |
+| | `onset_composite.png`、`speed_conditions.png` | 動き出す前の様子、速さと条件の関係 |
+| | `airport_arrival.png` | 空港(羽田・成田)に前線が来る時刻と速さ |
+| | `stall_terrain.png`、`yamizo_drainage.png` | 停滞しやすい所と地形、八溝山地の冷気流 |
+| | `speed_map.png` | 場所ごとの速さ(分ける前の版) |
+| `4_compare/` | `crossing_vs_fujibe.png` | 藤部(1992)の方法との比べ |
+| | `oka_method.png` | 岡(2026)の方法の再現(16冬) |
+| | `orientation_added_lines.png` | 東西方向の風の違いも使った場合に増える線の確認(採用しない) |
+| `5_windprofiler/` | `wp_compare.png`、`wp_case_*.png` | ウィンドプロファイラ(上空の風)との比べ、事例ごとの図 |
+
 ## 今の方法(格子法)の流れ
 1. 時別値の読み込み: `kanto_hourly_load.py data/関東地方の時別値.zip <キャッシュ.pkl>`(数分かかる)
 2. 59地点(標高200 m以下)の気温と南風成分を0.05°格子に補間し、温度傾度を計算: `kanto_grid.py`
-3. 冬の温度傾度の分布(上位5% = 22.6 ℃/100 km): `kanto_grid_clim.py` → `data/grad_climatology.md`
-4. 前線ラインの検出と事例化(傾度上位5%以上・50 km以上・風の差2 m/s以上・3時間以上): `kanto_grid_detect.py`、16冬分は `kanto_grid_run_all.py`
-5. 統計: `kanto_grid_stats.py`、セルごとの通過回数(0.05°): `kanto_grid_cells_count.py` → `kanto_grid_cells_count_plot.py`(地理院タイルに重ねる)
-- 共通の関数: `kanto_common.py`(地点リストの読み込み)
-- しきい値の根拠の図: `kanto_grid_thresholds.py` → `kanto_grid_thresholds_plot.py`(figures/thr_*.png)
-- 検証: 目視のラベル `data/front_event_labels.csv`(条件の調整には使わない)、格子の細かさの確認 `grid_res_test.py`
-- 説明図: `explain_gradient_simple.py`
-- 10分値(気象台等)の読み込み: `kanto_load.py`、`kanto_stations.py`(速度を細かく見るときに使う予定)
+3. 16冬(2009/10〜2024/25、11〜3月)の温度傾度の分布としきい値(上位10・5・3%)、候補ラインの計算: `kanto_nm_run.py` → `data/nm_runs.npz`
+4. 明瞭な前線の事例(上位3% = 24.6 ℃/100 km 以上・50 km以上・風の差2 m/s以上・6時間以上、129事例)と速さ: `kanto_speed.py` → `data/speed_spans.csv`、`speed_hourly.csv`
+5. 統計と図: 上の表の各図を作るスクリプト(図の名前と同じ名前のスクリプト。出力先は `figures/` を渡すと、その中のフォルダに書く)
+- 共通の関数: `kanto_common.py`(地点リストの読み込み)、`kanto_extend.py`(線を海岸まで延ばす)、`kanto_dem.py`(標高)
+- 検証: 目視のラベル `data/front_event_labels.csv`(条件の調整には使わない)
+- 説明図: `explain_grid_method.py <hourly.pkl> <stations.csv> ../data/nm_runs.npz ../figures/1_method/explain_grid_method.png`
+- 事例ビューア: `make_viewer_data.py`(`viewer/` に書く。ev_*.json と map.jpg は大きいのでリポジトリには入れていない)
+- 10分値の読み込み: `kanto_10min_load.py`
 
-スクリプトは、それぞれの `scripts/` フォルダの中で実行する(例: `cd 2_kanto_front/scripts && python3 kanto_grid_detect.py ...`)。
+スクリプトは、それぞれの `scripts/` フォルダの中で実行する(例: `cd 2_kanto_front/scripts && python3 kanto_speed.py ...`)。
 `archive/scripts` のスクリプトを動かすときは、`2_kanto_front/scripts` も読み込み先に加える(例: `PYTHONPATH=../../2_kanto_front/scripts python3 kanto_tri.py ...`)。
