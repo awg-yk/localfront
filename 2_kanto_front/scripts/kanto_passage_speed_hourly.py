@@ -8,7 +8,7 @@
         (2023/24冬の10分値で、この時刻は10分値の通過時刻と絶対値の中央値16分で一致した)
 【速さ】 ある地点を通ったとき、40 km以内で同じ事例・同じ向きに前後3時間以内に通った地点(自分を含め5地点以上)の
         通った時刻に平面を当てはめ、傾きの逆数を速さ(km/h)とする。kanto_speed_10min.py と同じ(10分値と比べて比0.92、相関0.88)。
-出力: <data>/passage_speed_hourly.csv、<figures>/passage_speed_hist.png
+出力: <data>/passages_hourly.csv(すべての通過)、<data>/passage_speed_hourly.csv(速さが出せた通過)、<figures>/passage_speed_hist.png
 使い方: python3 kanto_passage_speed_hourly.py <hourly.pkl> <stations.csv> <data> <figures>
 """
 import sys, pickle
@@ -38,7 +38,7 @@ for _, r in E.iterrows():
             if not np.isfinite(dT) or (dT if warm else -dT) < DT_MIN: continue
             P.append(dict(event=r.event, station=n, warm=warm, t=hrs[i] + pd.Timedelta(hours=v[i] / (v[i] - v[i + 1])), dT=dT))
     if r.event % 20 == 0: print(r.event, flush=True)
-P = pd.DataFrame(P)
+P = pd.DataFrame(P); P.to_csv(f'{D}/passages_hourly.csv', index=False)
 out = []
 for _, p in P.iterrows():
     X0 = XY[p.station]; q = P[(P.event == p.event) & (P.warm == p.warm)].copy()
