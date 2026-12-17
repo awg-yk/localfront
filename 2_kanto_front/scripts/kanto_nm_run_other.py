@@ -1,0 +1,45 @@
+"""11〜3月と同じ検出条件(温度傾度21.7 ℃/100 km = 11〜3月の上位5%、長さ50 km、風の差2 m/s、3時間以上)を、
+4〜10月にもそのまま当てはめて事例を数える。月別の比較(12か月)のための計算。
+期間: 2010〜2025年の4〜10月(16年)。11〜3月の結果(nm_events_base.csv、16冬)と、1年あたりの事例数で比べる。
+出力: nm_events_other.csv(start, end, dur, month)
+使い方: python3 kanto_nm_run_other.py <hourly.pkl> <stations.csv> <data>
+"""
+import sys, pickle
+import numpy as np, pandas as pd
+from multiprocessing import Pool
+import kanto_grid as K
+from kanto_common import load_stations
+from kanto_grid_cells import event_spans
+
+THR, LMIN, DVMIN, DUR = 21.7, 50.0, 2.0, 3
+MONTHS = (4, 5, 6, 7, 8, 9, 10)
+
+
+def front_hours(y):
+    names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
+    T = pd.DataFrame({n: A[n].temp for n in names}).loc[f'{y}-04-01 01:00':f'{y}-11-01 00:00']
+    T = T[T.index.month.isin(MONTHS)]
+    ws = pd.DataFrame({n: A[n].ws for n in names}).loc[T.index]; wd = pd.DataFrame({n: A[n].wd for n in names}).loc[T.index]
+    Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
+    out = []
+    for t in T.index:
+        F = K.interp(xy, T.loc[t].values, mask); G, TFP, nx, ny = K.gradients(F)
+        V = K.interp(xy, Vs.loc[t].values, mask)
+        if any(r['len_km'] >= LMIN and r['dv'] >= DVMIN for r in K.front_runs(G, TFP, nx, ny, V, THR, 30.0)):
+            out.append(t)
+    return y, out
+
+
+if __name__ == '__main__':
+    A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); O = sys.argv[3]
+    YS = range(2010, 2026)
+    hrs = []
+    with Pool(4) as p:
+        for y, h in p.imap_unordered(front_hours, YS):
+            hrs += h; print(y, len(h), flush=True)
+    IDX = pd.date_range('2010-04-01 01:00', '2025-11-01 00:00', freq='h')
+    front = pd.Series(IDX.isin(pd.DatetimeIndex(hrs)) & IDX.month.isin(MONTHS), index=IDX)
+    E = pd.DataFrame([dict(start=a, end=b, dur=int((b - a) / pd.Timedelta('1h')) + 1, month=a.month, band=a.hour // 6)
+                      for a, b in event_spans(front, DUR, 1)])
+    E.to_csv(f'{O}/nm_events_other.csv', index=False, date_format='%Y-%m-%d %H')
+    print('事例', len(E)); print(E.groupby('month').size())
