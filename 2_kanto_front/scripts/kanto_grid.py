@@ -57,8 +57,14 @@ def gradients(T):
     return G * 100, TFP, nx, ny
 
 
-def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min):
-    """TFP=0 の線のうち G>=g_thr が l_min km 以上続く部分(ライン)のリストを返す。"""
+def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
+    """TFP=0 の線のうち G>=g_thr が l_min km 以上続く部分(ライン)のリストを返す。
+    U(東風成分の格子)を渡すと、風のベクトルで見た量も返す(kanto_nm_run_wind.py で使う):
+      conv  = 線に直角な向きの収束 [m/s]。暖かい側の風の「冷たい側へ向かう成分」と、冷たい側の風の「暖かい側へ向かう成分」の和。
+              = -(V暖 - V冷)·n(n = 暖かい側を向く単位ベクトル)。線が東西向きで暖かい側が南なら、今の dv と同じになる。
+      vec   = 両側の風のベクトルの差の大きさ |V暖 - V冷| の平均 [m/s]
+      ang   = 両側の風向の違い [度、0〜180]。両側とも 0.5 m/s 以上の点の中央値(そういう点が半分未満なら NaN)
+      along = 線に沿った向きの風の差 (V暖 - V冷)·t [m/s](t = n を左に90°回した向き)"""
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     if np.isnan(TFP).all():
         return []
@@ -69,6 +75,7 @@ def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min):
     vi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(Vs, nan=np.nan), bounds_error=False, fill_value=np.nan)
     nxi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(nx), bounds_error=False, fill_value=0)
     nyi = RegularGridInterpolator((GY[:, 0], GX[0]), np.nan_to_num(ny), bounds_error=False, fill_value=0)
+    ui = RegularGridInterpolator((GY[:, 0], GX[0]), U, bounds_error=False, fill_value=np.nan) if U is not None else None
     runs = []
     for v in segs:
         v = np.asarray(v)
@@ -84,7 +91,17 @@ def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min):
             if L >= l_min:
                 n = np.c_[nxi(p[:, ::-1]), nyi(p[:, ::-1])]
                 w = vi((p + 15 * n)[:, ::-1]); c = vi((p - 15 * n)[:, ::-1])
-                runs.append(dict(len_km=L, G_mean=float(np.mean(g[i:j + 1])), dv=float(np.nanmean(w - c)),
-                                 lat=float(np.mean(p[:, 1]) / KY + 36), lon=float(np.mean(p[:, 0]) / KX + 140), xy=p))
+                r = dict(len_km=L, G_mean=float(np.mean(g[i:j + 1])), dv=float(np.nanmean(w - c)),
+                         lat=float(np.mean(p[:, 1]) / KY + 36), lon=float(np.mean(p[:, 0]) / KX + 140), xy=p)
+                if U is not None:
+                    du = (ui((p + 15 * n)[:, ::-1]), ui((p - 15 * n)[:, ::-1]))       # 東風成分(暖かい側、冷たい側)
+                    wu, cu = du; dU, dV = wu - cu, w - c
+                    r['conv'] = float(np.nanmean(-(dU * n[:, 0] + dV * n[:, 1])))
+                    r['vec'] = float(np.nanmean(np.hypot(dU, dV)))
+                    r['along'] = float(np.nanmean(dU * -n[:, 1] + dV * n[:, 0]))
+                    sw, sc = np.hypot(wu, w), np.hypot(cu, c); ok = (sw >= 0.5) & (sc >= 0.5)
+                    cosang = (wu * cu + w * c) / np.where(ok, sw * sc, np.nan)
+                    r['ang'] = float(np.nanmedian(np.degrees(np.arccos(np.clip(cosang, -1, 1))))) if ok.mean() >= 0.5 else float('nan')
+                runs.append(r)
             i = j + 1
     return sorted(runs, key=lambda r: -r['len_km'])
