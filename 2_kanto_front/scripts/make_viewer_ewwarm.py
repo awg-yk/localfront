@@ -4,8 +4,8 @@
   既定は一番長い 2021-12-01 19時〜12-02 00時(暖かい側が西風、冷たい側が北風)。
 線の条件: 温度傾度が上位5%(21.6 ℃/100 km)以上で50 km以上続く線を ok=1(太い黒線)にする。風の差は見ない。
   海岸まで延ばした線(iso)も、風の差を見ずに同じ線から作る。そのほかは make_viewer_data.py と同じ。
-事例の番号は既定 901 番(7番目の引数で変えられる)、分類は ewwarm。events.json に追記し、ev_<番号>.json を書く(同じ番号は1つだけ)。
-使い方: python3 make_viewer_ewwarm.py <hourly.pkl> <stations.csv> <data> <viewer> [開始 終了 [番号]]
+事例の番号は既定 901 番(7番目の引数で変えられる)、分類は既定 ewwarm(8番目の引数で変えられる。CAD の候補は cad)。events.json に追記し、ev_<番号>.json を書く(同じ番号は1つだけ)。
+使い方: python3 make_viewer_ewwarm.py <hourly.pkl> <stations.csv> <data> <viewer> [開始 終了 [番号 [分類]]]
 """
 import sys, json
 import numpy as np, pandas as pd
@@ -16,6 +16,7 @@ from kanto_extend import extend
 PK, SC, D, O = sys.argv[1:5]
 T0, T1 = (pd.Timestamp(sys.argv[5]), pd.Timestamp(sys.argv[6])) if len(sys.argv) > 6 else (pd.Timestamp('2021-12-01 19:00'), pd.Timestamp('2021-12-02 00:00'))
 EID = int(sys.argv[7]) if len(sys.argv) > 7 else 901
+CLS = sys.argv[8] if len(sys.argv) > 8 else 'ewwarm'   # 分類(ewwarm = 東風・西風の見逃し候補、cad = CAD の候補)
 THR = float(np.load(f'{D}/nm_runs.npz')['thrs'][1]); THRW = float(np.load(f'{D}/nm_runs.npz')['thrs'][0])
 MV.init(PK, SC, THR, THRW)
 P = lambda p: [[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
@@ -58,7 +59,7 @@ if WP is not None:
 json.dump(MV.clean(dict(id=EID, frames=frames, prof=prof, ph=MV.WPH)), open(f'{O}/ev_{EID}.json', 'w'), separators=(',', ':'), allow_nan=False)
 meta = json.load(open(f'{O}/events.json'))
 meta['events'] = [e for e in meta['events'] if e['id'] != EID] + [dict(id=EID, start=T0.strftime('%Y-%m-%d %H:%M'), end=T1.strftime('%Y-%m-%d %H:%M'),
-                  dur=int((T1 - T0) / pd.Timedelta('1h')) + 1, cls='ewwarm', act=None, wp=int(prof is not None))]
+                  dur=int((T1 - T0) / pd.Timedelta('1h')) + 1, cls=CLS, act=None, wp=int(prof is not None))]
 meta['thr_ewwarm'] = round(THR, 1)
 json.dump(meta, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('時刻', len(hrs), '黒線のある時刻', sum(any(l['ok'] for l in f['lines']) for f in frames), '上空の風', prof is not None)

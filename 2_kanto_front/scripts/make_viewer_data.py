@@ -46,9 +46,19 @@ def load_wp(D, hours):
         y = int(f[-11:-7])
         if not ((hs.year == y) | (hs.year == y + 1)).any(): continue
         w = pd.read_csv(f, parse_dates=['time'], usecols=['time', 'station', 'height_m', 'u', 'v', 'qc'])
-        w = w[(w.qc == 128) & w.u.notna() & w.v.notna() & w.height_m.isin(WPH)]
+        w = w[(w.qc == 128) & w.u.notna() & w.v.notna() & (w.height_m <= WPH[-1] + 300)]
         w['hour'] = w.time.dt.ceil('h'); w = w[((w.hour - w.time) <= pd.Timedelta('20min')) & w.hour.isin(hs)]
-        out.append(w.groupby(['station', 'height_m', 'hour'])[['u', 'v']].mean())
+        g = w.groupby(['station', 'hour', 'height_m'])[['u', 'v']].mean()
+        if set(g.index.get_level_values('height_m')) <= set(WPH):
+            out.append(g.reorder_levels(['station', 'height_m', 'hour'])); continue
+        # 2013年までは高さの段が 394, 690, 985 m … と違う。WPH の高さに線形補間する(範囲の外へは延ばさない)
+        rows = []
+        for (st, h), x in g.groupby(level=['station', 'hour']):
+            z = x.index.get_level_values('height_m').values
+            for zz in WPH:
+                if z[0] <= zz <= z[-1]:
+                    rows.append((st, zz, h, np.interp(zz, z, x.u.values), np.interp(zz, z, x.v.values)))
+        if rows: out.append(pd.DataFrame(rows, columns=['station', 'height_m', 'hour', 'u', 'v']).set_index(['station', 'height_m', 'hour']))
     if not out: return None
     s = pd.concat(out); return s[~s.index.duplicated()]
 
