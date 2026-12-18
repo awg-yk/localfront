@@ -30,6 +30,7 @@
 | | `speed_map.png` | 場所ごとの速さ(分ける前の版) |
 | `4_compare/` | `crossing_vs_fujibe.png` | 藤部(1992)の方法との比べ |
 | | `oka_method.png` | 岡(2026)の方法の再現(16冬) |
+| | `nodv_maps.png` | 風の差の条件を外したときの地図(先生の助言③)
 | | `orientation_added_lines.png` | 東西方向の風の違いも使った場合に増える線の確認(採用しない) |
 | `5_windprofiler/` | `wp_compare.png`、`wp_case_*.png` | ウィンドプロファイラ(上空の風)との比べ、事例ごとの図 |
 
