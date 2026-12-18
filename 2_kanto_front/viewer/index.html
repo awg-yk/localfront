@@ -413,7 +413,7 @@ window.addEventListener('hashchange', async () => {
 });
 // 事例の一覧を読む
 const NOTE = '格子法: 温度傾度の上位3%以上の線が50 km以上続き、両側の風の差が2 m/s以上で、6時間以上続く事例。';
-const NOTE_EW = '東風・西風の見逃し候補(試し): 温度傾度の上位5%以上の線が50 km以上続けば黒線にする(風の差は見ない)。今の条件では事例にならず、暖かい側が西風・冷たい側が北風で、風向が90°以上違う線が続いた夜の例(No.901)。';
+const NOTE_EW = '東風・西風の見逃し候補(試し): 温度傾度の上位5%以上の線が50 km以上続けば黒線にする(風の差は見ない)。今の条件(風の差 ≥ 2 m/s)では事例にならず、暖かい側が東風か西風で、両側の風向が90°以上違う線が3時間以上続いた例(No.901〜905)。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }
