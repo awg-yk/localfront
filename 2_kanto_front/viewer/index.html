@@ -97,6 +97,8 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label style="display:block;margin-bottom:6px">背景 <select id="bg" style="margin-left:6px"><option value="relief" selected>標高</option><option value="std">地図(淡色地図)</option></select></label>
 <p class="note" style="margin:0 0 6px">標高: 灰色が濃いほど高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
 <label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
+<label><input type="checkbox" id="c-p" checked> 等圧線(海面気圧、1 hPa ごと)</label>
+<label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
@@ -105,6 +107,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(上位3%・50 km以上・風の差2 m/s以上)</div>
 <div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、前線ラインの上の平均気温と同じ気温の等温線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
+<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイルと淡色地図)。気温・風: 気象庁アメダス時別値。</p>
 </section>
@@ -165,6 +168,29 @@ function draw() {
     });
     cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
   }
+  // 等圧線(海面気圧、1 hPa ごと)。数字は線の真ん中あたりに置く
+  if ($('c-p').checked && f.pr) {
+    const labs = [];
+    for (const L of f.pr) {
+      cx.beginPath();
+      L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+      cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 3.4 * d; cx.stroke();
+      cx.strokeStyle = '#6a3d9a'; cx.lineWidth = 1.6 * d; cx.stroke();
+      if (L.p.length >= 6) labs.push([P(...L.p[Math.floor(L.p.length / 2)]), L.v]);
+    }
+    cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (const [[x, y], v] of labs) {
+      cx.lineWidth = 3.5 * d; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(v, x, y);
+      cx.fillStyle = '#6a3d9a'; cx.fillText(v, x, y);
+    }
+    cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
+  }
+  if ($('c-ps').checked && f.ps && M.slp_st) M.slp_st.forEach((s, k) => {
+    const v = f.ps[k]; if (v == null || s.lat < LAT0) return;
+    const [x, y] = P(s.lon, s.lat), t_ = (v / 10).toFixed(1);
+    cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.95)';
+    cx.strokeText(t_, x - 46 * d, y + 12 * d); cx.fillStyle = '#6a3d9a'; cx.fillText(t_, x - 46 * d, y + 12 * d);
+  });
   // 前線ラインの両端から、海岸の方向へ延ばした部分(前線ラインの気温の等温線)
   const okL = f.lines.filter(l => l.ok), KX = 111.2 * Math.cos(36 * Math.PI / 180), KY = 111.2;
   const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
@@ -401,7 +427,7 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-w', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
+['c-f', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
