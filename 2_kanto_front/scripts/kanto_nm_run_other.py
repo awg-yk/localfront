@@ -1,4 +1,4 @@
-"""11〜3月と同じ検出条件(温度傾度21.7 ℃/100 km = 11〜3月の上位5%、長さ50 km、風の差2 m/s、3時間以上)を、
+"""11〜3月と同じ検出条件(温度傾度 = 11〜3月の上位5%(nm_runs.npz の thrs[1] を読む)、長さ50 km、風の差2 m/s、3時間以上)を、
 4〜10月にもそのまま当てはめて事例を数える。月別の比較(12か月)のための計算。
 期間: 2010〜2025年の4〜10月(16年)。11〜3月の結果(nm_events_base.csv、16冬)と、1年あたりの事例数で比べる。
 出力: nm_events_other.csv(start, end, dur, month)
@@ -11,7 +11,8 @@ import kanto_grid as K
 from kanto_common import load_stations
 from kanto_grid_cells import event_spans
 
-THR, LMIN, DVMIN, DUR = 21.7, 50.0, 2.0, 3
+THR = None                       # 11〜3月の上位5%。main で nm_runs.npz から読む
+LMIN, DVMIN, DUR = 50.0, 2.0, 3
 MONTHS = (4, 5, 6, 7, 8, 9, 10)
 
 
@@ -32,6 +33,7 @@ def front_hours(y):
 
 if __name__ == '__main__':
     A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); O = sys.argv[3]
+    THR = float(np.load(f'{O}/nm_runs.npz')['thrs'][1]); print('しきい値', THR, flush=True)
     YS = range(2010, 2026)
     hrs = []
     with Pool(4) as p:

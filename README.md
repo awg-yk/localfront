@@ -35,9 +35,9 @@
 
 ## 今の方法(格子法)の流れ
 1. 時別値の読み込み: `kanto_hourly_load.py data/関東地方の時別値.zip <キャッシュ.pkl>`(数分かかる)
-2. 59地点(標高200 m以下)の気温と南風成分を0.05°格子に補間し、温度傾度を計算: `kanto_grid.py`
+2. 60地点(標高200 m以下)の気温と南風成分を0.05°格子に補間し、温度傾度を計算: `kanto_grid.py`
 3. 16冬(2009/10〜2024/25、11〜3月)の温度傾度の分布としきい値(上位10・5・3%)、候補ラインの計算: `kanto_nm_run.py` → `data/nm_runs.npz`
-4. 明瞭な前線の事例(上位3% = 24.6 ℃/100 km 以上・50 km以上・風の差2 m/s以上・6時間以上、129事例)と速さ: `kanto_speed.py` → `data/speed_spans.csv`、`speed_hourly.csv`
+4. 明瞭な前線の事例(上位3% = 24.5 ℃/100 km 以上・50 km以上・風の差2 m/s以上・6時間以上、132事例)と速さ: `kanto_speed.py` → `data/speed_spans.csv`、`speed_hourly.csv`
 5. 統計と図: 上の表の各図を作るスクリプト(図の名前と同じ名前のスクリプト。出力先は `figures/` を渡すと、その中のフォルダに書く)
 - 共通の関数: `kanto_common.py`(地点リストの読み込み)、`kanto_extend.py`(線を海岸まで延ばす)、`kanto_dem.py`(標高)
 - 検証: 目視のラベル `data/front_event_labels.csv`(条件の調整には使わない)

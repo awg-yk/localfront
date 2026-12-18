@@ -32,7 +32,7 @@ def base(ax, title):
     ax.set(**ext); ax.set_aspect(1 / np.cos(np.radians(36))); ax.set_title(title, fontsize=10.5, loc='left')
     ax.set_xticks([139, 139.5, 140, 140.5, 141]); ax.tick_params(labelsize=8)
 
-ax = fig.add_subplot(gs[0, 0]); base(ax, '(a) Observations: 59 AMeDAS stations\n    (temperature, C)')
+ax = fig.add_subplot(gs[0, 0]); base(ax, '(a) Observations: 60 AMeDAS stations\n    (temperature, C)')
 sc = ax.scatter(slon, slat, c=T, cmap='RdYlBu_r', vmin=vmin, vmax=vmax, s=46, edgecolor='k', lw=.4)
 for x, y, v in zip(slon, slat, T):
     if np.isfinite(v): ax.text(x + .03, y + .02, f'{v:.0f}', fontsize=6.5)

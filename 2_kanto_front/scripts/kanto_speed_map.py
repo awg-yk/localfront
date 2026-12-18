@@ -1,4 +1,4 @@
-"""場所ごとの前線の移動速度の地図(明瞭な前線の129事例、時別値)。
+"""場所ごとの前線の移動速度の地図(明瞭な前線の132事例、時別値)。
 
 kanto_speed.py と同じ事例・同じ前線の位置(延ばした線、2 kmおきの点)を使う。
 【点ごとの速度】 時刻 t の線の各点から、t − W 時間の線の最も近い点を探し(W = 1 時間なら40 km以内、3 時間なら60 km以内)、
@@ -90,6 +90,6 @@ if __name__ == '__main__':
             ax.add_patch(plt.Rectangle((xa, ya), xb - xa, yb - ya, color=cmap(norm(getattr(r, col))), alpha=0.85, lw=0))
         ax.set_xlim(x0, x1); ax.set_ylim(y1, y0); ax.set_xticks([]); ax.set_yticks([]); ax.set_title(ttl, fontsize=11)
         fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
-    fig.suptitle(f'Local front speed, 129 clear events (hourly AMeDAS, 3-h displacement), cells with >= {NMIN_EV} events', fontsize=13)
+    fig.suptitle(f'Local front speed, 132 clear events (hourly AMeDAS, 3-h displacement), cells with >= {NMIN_EV} events', fontsize=13)
     fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_map.png', dpi=110)
     print('saved')
