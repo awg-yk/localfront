@@ -2,6 +2,7 @@
 
 対象: 16冬(2009/10〜2024/25)の11〜3月で、温度傾度が上位5%以上・長さ50 km以上の線がある時刻(風の条件は見ない)。
 各線について、両側(±15 km)の平均の風を求め(kanto_grid.front_runs の wu, wv, cu, cv)、次のように分ける。
+  あわせて、線に直角な向きの収束(conv)と、線の向き(az: 0° = 南北向き、90° = 東西向き)も保存する(kanto_ns_front.py で使う)。
   暖かい側の風向: 風が吹いてくる向きで 北(315〜45°)・東(45〜135°)・南(135〜225°)・西(225〜315°)。1 m/s 未満は「弱い」。
   風向の変化あり: 両側とも 1 m/s 以上で、両側の風向の違いが 90°以上。
 「見逃し候補」= 今の条件を満たさない線(dv < 2)のうち、暖かい側が東風か西風で、風向の変化がある線。
@@ -25,8 +26,10 @@ def hours_job(hs):
         V = -ws * np.cos(np.radians(wd)); U = -ws * np.sin(np.radians(wd)); V[ws == 0] = 0; U[ws == 0] = 0
         G, TFP, nx, ny = K.gradients(K.interp(xy, T, mask))
         for r in K.front_runs(G, TFP, nx, ny, K.interp(xy, V, mask), THR, 50, U=K.interp(xy, U, mask)):
+            p = r['xy'] - r['xy'].mean(0); ev = np.linalg.eigh(p.T @ p)[1][:, -1]      # 線の主な向き(x=東, y=北 [km])
             out.append(dict(t=t, len=r['len_km'], G=r['G_mean'], dv=r['dv'], lat=r['lat'], lon=r['lon'],
-                            wu=r['wu'], wv=r['wv'], cu=r['cu'], cv=r['cv']))
+                            wu=r['wu'], wv=r['wv'], cu=r['cu'], cv=r['cv'], conv=r['conv'],
+                            az=float(np.degrees(np.arctan2(ev[0], ev[1])) % 180)))   # 0 = 南北向きの線、90 = 東西向きの線
     return out
 
 
@@ -47,7 +50,7 @@ if __name__ == '__main__':
     import os
     cache = f'{D}/ew_warm_lines.csv'
     if os.path.exists(cache) and '--redo' not in sys.argv:
-        L = pd.read_csv(cache, parse_dates=['t'])[['t', 'len', 'G', 'dv', 'lat', 'lon', 'wu', 'wv', 'cu', 'cv']]
+        L = pd.read_csv(cache, parse_dates=['t'])[['t', 'len', 'G', 'dv', 'lat', 'lon', 'wu', 'wv', 'cu', 'cv', 'conv', 'az']]
     else:
         with Pool(4) as p: L = pd.DataFrame([x for o in p.map(hours_job, chunks) for x in o])
         L.round(3).to_csv(cache, index=False)
