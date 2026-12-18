@@ -25,13 +25,16 @@
   PF' = W' かつ (C'熊谷 または C'水戸)。最も低い高さは約300 mなので、それより薄い冷たい空気の層は判定Bでは見えない。
 
 使い方: python3 windprofiler_criterion.py <hourly.pkl> <出力csv> <wp_YYYY.csv.gz> [...]
-出力: 12〜2月の毎時の判定(True/False、判定できない時刻は空欄)と、判定に使った値。
+高さの段: 2013年までは 394, 690, 985, 1281 m …、2014年からは 291, 582, 873 m …。判定は「1500 m以下」「1000 m以下」で数えるので、
+  どちらの段でもそのまま使える(1000 m以下の段は、2013年まで3つ、2014年から3つ)。
+出力: 11〜3月の毎時の判定(True/False、判定できない時刻は空欄)と、判定に使った値。
 """
 import sys, pickle
 import numpy as np, pandas as pd
 
 AMEDAS = {'kumagaya': '熊谷', 'mito': '水戸', 'katsuura': '勝浦'}
 H_COLD, H_WARM, V1 = 1500, 1000, 1.0
+MONTHS = [11, 12, 1, 2, 3]   # 2026-12-18 に 12〜2月から11〜3月へ広げた(地上の解析と同じ)
 
 
 def hourly_profile(files):
@@ -42,7 +45,7 @@ def hourly_profile(files):
         w = w[(w.qc == 128) & w.v.notna() & (w.height_m <= H_COLD)]
         w['hour'] = w.time.dt.ceil('h')
         w = w[(w.hour - w.time) <= pd.Timedelta('20min')]
-        w = w[w.hour.dt.month.isin([12, 1, 2])]
+        w = w[w.hour.dt.month.isin(MONTHS)]
         out.append(w.groupby(['hour', 'station', 'height_m']).v.mean())
     s = pd.concat(out)
     return s[~s.index.duplicated()]
