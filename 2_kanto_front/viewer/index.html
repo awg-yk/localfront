@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option></select>
+<select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option><option value="ewwarm">東風・西風の見逃し候補(試し)</option></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -114,7 +114,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
-const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外'};
+const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', ewwarm:'東風・西風の見逃し候補(試し)'};
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
 let M, img, cur = null, fi = 0, timer = null, range = [0, 10], view = null;
 const cache = new Map();
@@ -265,6 +265,7 @@ function draw() {
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
   $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}`;
+  $('setnote').textContent = e.cls === 'ewwarm' ? NOTE_EW : NOTE;
   $('sl').value = fi;
 }
 
@@ -412,6 +413,7 @@ window.addEventListener('hashchange', async () => {
 });
 // 事例の一覧を読む
 const NOTE = '格子法: 温度傾度の上位3%以上の線が50 km以上続き、両側の風の差が2 m/s以上で、6時間以上続く事例。';
+const NOTE_EW = '東風・西風の見逃し候補(試し): 温度傾度の上位5%以上の線が50 km以上続けば黒線にする(風の差は見ない)。今の条件では事例にならず、暖かい側が西風・冷たい側が北風で、風向が90°以上違う線が続いた夜の例(No.901)。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }
