@@ -64,7 +64,8 @@ def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
               = -(V暖 - V冷)·n(n = 暖かい側を向く単位ベクトル)。線が東西向きで暖かい側が南なら、今の dv と同じになる。
       vec   = 両側の風のベクトルの差の大きさ |V暖 - V冷| の平均 [m/s]
       ang   = 両側の風向の違い [度、0〜180]。両側とも 0.5 m/s 以上の点の中央値(そういう点が半分未満なら NaN)
-      along = 線に沿った向きの風の差 (V暖 - V冷)·t [m/s](t = n を左に90°回した向き)"""
+      along = 線に沿った向きの風の差 (V暖 - V冷)·t [m/s](t = n を左に90°回した向き)
+      wu, wv, cu, cv = 暖かい側・冷たい側の平均の風(東風成分 u、南風成分 v)[m/s]"""
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     if np.isnan(TFP).all():
         return []
@@ -102,6 +103,7 @@ def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
                     sw, sc = np.hypot(wu, w), np.hypot(cu, c); ok = (sw >= 0.5) & (sc >= 0.5)
                     cosang = (wu * cu + w * c) / np.where(ok, sw * sc, np.nan)
                     r['ang'] = float(np.nanmedian(np.degrees(np.arccos(np.clip(cosang, -1, 1))))) if ok.mean() >= 0.5 else float('nan')
+                    r['wu'], r['wv'], r['cu'], r['cv'] = (float(np.nanmean(x)) for x in (wu, w, cu, c))   # 両側の平均の風(東風成分・南風成分)
                 runs.append(r)
             i = j + 1
     return sorted(runs, key=lambda r: -r['len_km'])
