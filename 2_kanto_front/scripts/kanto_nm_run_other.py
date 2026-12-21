@@ -1,4 +1,4 @@
-"""11〜3月と同じ検出条件(温度傾度 = 11〜3月の上位5%(nm_runs.npz の thrs[1] を読む)、長さ50 km、風の差2 m/s、3時間以上)を、
+"""11〜3月と同じ検出条件(温度傾度 = 11〜3月の上位5%(nm_runs.npz の thrs[1] を読む)、長さ50 km、風の差(南風成分か東風成分で暖かい側が2 m/s以上強い)、3時間以上)を、
 4〜10月にもそのまま当てはめて事例を数える。月別の比較(12か月)のための計算。
 期間: 2010〜2025年の4〜10月(16年)。11〜3月の結果(nm_events_base.csv、16冬)と、1年あたりの事例数で比べる。
 出力: nm_events_other.csv(start, end, dur, month)
@@ -22,11 +22,12 @@ def front_hours(y):
     T = T[T.index.month.isin(MONTHS)]
     ws = pd.DataFrame({n: A[n].ws for n in names}).loc[T.index]; wd = pd.DataFrame({n: A[n].wd for n in names}).loc[T.index]
     Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
+    Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0      # 西風成分 u(東風成分は −u)
     out = []
     for t in T.index:
         F = K.interp(xy, T.loc[t].values, mask); G, TFP, nx, ny = K.gradients(F)
-        V = K.interp(xy, Vs.loc[t].values, mask)
-        if any(r['len_km'] >= LMIN and r['dv'] >= DVMIN for r in K.front_runs(G, TFP, nx, ny, V, THR, 30.0)):
+        V = K.interp(xy, Vs.loc[t].values, mask); U = K.interp(xy, Us.loc[t].values, mask)
+        if any(r['len_km'] >= LMIN and K.wind_ok(r) for r in K.front_runs(G, TFP, nx, ny, V, THR, 30.0, U=U)):
             out.append(t)
     return y, out
 

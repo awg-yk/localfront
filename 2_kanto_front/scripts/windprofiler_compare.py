@@ -2,7 +2,7 @@
 対象: 2009/10〜2024/25 の16冬(11〜3月)。60地点(2026-12-18 にやり直し。前は59地点・12〜2月・2020/21〜2024/25 の5冬)。
   2014年1〜2月は上空の風のデータがほとんどないので、その時刻は判定できない時刻として数えない。
 
-地上の前線: nm_runs.npz の候補ライン(時刻、温度傾度のしきい値 上位10/5/3%、長さ、風の差)から、条件ごとに
+地上の前線: nm_runs.npz の候補ライン(時刻、温度傾度のしきい値 上位10/5/3%、長さ、風の差 = 南風成分か東風成分の差の大きいほう)から、条件ごとに
   「前線のある時刻」を決め、3時間以上続く区間(1時間の途切れは可)を事例とする(kanto_grid_detect と同じ規則)。
 指標(判定できる時刻だけで数える)
   - 時刻: 地上の事例の時間のうち、上空で前線の構造がある割合(一致率)と、冬の全時間での割合(ふだんの割合)。比 = 一致率 / ふだんの割合
@@ -23,7 +23,9 @@ LO, HI = pd.Timestamp('2009-11-01 01:00'), pd.Timestamp('2025-04-01 00:00')
 idx = pd.date_range(LO, HI, freq='h'); idx = idx[idx.month.isin([11, 12, 1, 2, 3]) | ((idx.month == 4) & (idx.day == 1) & (idx.hour == 0))]
 
 R = np.load(f'{D}/nm_runs.npz')
-runs = pd.DataFrame({'t': pd.to_datetime(R['t']), 'thr': R['k'], 'len': R['len'], 'dv': R['dv']})
+runs = pd.DataFrame({'t': pd.to_datetime(R['t']), 'thr': R['k'], 'len': R['len'], 'dv': R['dv'], 'de': R['de']})
+# 風の差は「南風成分の差 dv または東風成分の差 de」の大きいほう(2026-12-21 から。dv >= x または de >= x と同じ)
+runs['dv'] = np.maximum(runs['dv'], runs['de'].fillna(-np.inf))
 runs = runs[(runs.t >= LO) & (runs.t <= HI)]
 P = pd.read_csv(f'{D}/wp_front_structure_hourly.csv', parse_dates=['time'], index_col='time').reindex(idx)
 
