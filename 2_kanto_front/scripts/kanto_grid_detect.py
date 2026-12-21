@@ -2,7 +2,7 @@
 
 前線ありの時刻 = 次をすべて満たすラインがある時刻:
   1. TFP = 0 の線上で、温度傾度 G が G_THR 以上の部分が L_MIN km 以上連続する(kanto_grid.front_runs)
-  2. ラインの暖気側(15 km)と寒気側(15 km)の南風成分の差 Δv が DV_MIN(2 m/s)以上
+  2. ラインの暖気側(15 km)と寒気側(15 km)の南風成分の差 Δv、または東風成分の差 de が DV_MIN(2 m/s)以上(2026-12-21 から de を追加)
      (暖気側が南風 +1 m/s、寒気側が北風 -1 m/s のとき Δv = 2。風が前線をはさんで南寄り/北寄りに分かれていることを求める。
       Δv > 0 だけだと、夜の内陸の冷え込み(風の弱い放射冷却)による温度傾度も前線になるため)
 事例 = 前線ありの時刻が連続(1時間の途切れは可)し、3時間以上続くもの。
@@ -22,11 +22,12 @@ def hourly_fronts(A, S, lo, hi, g_thr=G_THR, l_min=L_MIN, dv_min=DV_MIN):
     T = pd.DataFrame({n: A[n].temp for n in names}).loc[lo:hi]
     ws = pd.DataFrame({n: A[n].ws for n in names}).loc[lo:hi]; wd = pd.DataFrame({n: A[n].wd for n in names}).loc[lo:hi]
     Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
+    Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0       # 西風成分 u(東風成分の差 de に使う)
     rows = []
     for t in T.index:
         F = K.interp(xy, T.loc[t].values, mask); G, TFP, nx, ny = K.gradients(F)
-        V = K.interp(xy, Vs.loc[t].values, mask)
-        runs = [r for r in K.front_runs(G, TFP, nx, ny, V, g_thr, l_min) if r['dv'] >= dv_min]
+        V = K.interp(xy, Vs.loc[t].values, mask); U = K.interp(xy, Us.loc[t].values, mask)
+        runs = [r for r in K.front_runs(G, TFP, nx, ny, V, g_thr, l_min, U=U) if r['dv'] >= dv_min or r['de'] >= dv_min]
         if runs:
             r = runs[0]
             rows.append(dict(t=t, front=True, n_lines=len(runs), len_km=r['len_km'], G_mean=r['G_mean'], dv=r['dv'], lat=r['lat'], lon=r['lon'], Gmax=np.nanmax(G)))

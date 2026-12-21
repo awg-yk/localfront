@@ -20,7 +20,7 @@ from kanto_grid_cells_count import NX, NY, CLAT, CLON
 
 D, F, CACHE, STN = sys.argv[1:5]
 R = np.load(f'{D}/nm_runs.npz'); THRS = R['thrs']
-runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'G', 'dv', 'lat', 'lon', 'ncell')})
+runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'G', 'dv', 'de', 'lat', 'lon', 'ncell')})
 runs['t'] = pd.to_datetime(runs.t); off = np.r_[0, np.cumsum(R['ncell'])]; CELLS = R['cells']
 IDX = pd.date_range('2009-11-01 01:00', '2025-04-01 00:00', freq='h')
 INW = IDX.month.isin([11, 12, 1, 2, 3]); NWIN = 16
@@ -33,7 +33,7 @@ CELL_LAT = np.repeat(CLAT, NX)
 
 
 def combo(k, L, dv, dur):
-    r = runs[(runs.k == k) & (runs.len >= L) & (runs.dv >= dv)]
+    r = runs[(runs.k == k) & (runs.len >= L) & ((runs.dv >= dv) | (runs.de >= dv))]   # 風の差: 南風成分か東風成分(2026-12-21 から)
     front = pd.Series(IDX.isin(r.t.unique()) & INW, index=IDX)
     spans = event_spans(front, dur, 1)
     by_t = r.groupby('t').indices; rows = r.index.values

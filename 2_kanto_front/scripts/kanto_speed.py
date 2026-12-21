@@ -1,7 +1,7 @@
-"""明瞭な前線(11〜3月の上位3%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上続く)の位置と移動速度を求め、
+"""明瞭な前線(11〜3月の上位3%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上続く。風の差は南風成分か東風成分、2026-12-21 から)の位置と移動速度を求め、
 動いた前線と止まった前線で、Yoshikado (1998) が挙げた停滞の条件にあたる量を比べる。
 
-【事例】 kanto_nm_run.py の候補ラインから、上位3%(24.5 ℃/100 km)・長さ50 km以上・風の差2 m/s以上のラインがある時刻が
+【事例】 kanto_nm_run.py の候補ラインから、上位3%(24.5 ℃/100 km)・長さ50 km以上・風の差(南風成分か東風成分)2 m/s以上のラインがある時刻が
         6時間以上続く区間(1時間の途切れは可)。16冬(2009/10〜2024/25)の11〜3月。
 【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ライン(黒線)を、kanto_extend.py の方法で延ばした線
         (黒線の気温の等温線を、温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、データのある範囲の端までたどった線)を
@@ -49,8 +49,9 @@ def hour_state(t):
     """その時刻の前線ラインの点(2 kmおき)、点での暖かい側への単位ベクトル、気温差・暖かい側と冷たい側の南風成分。"""
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
-    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask)
-    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN) if r['dv'] >= DV_MIN]
+    Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
+    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
+    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r)]
     if not runs: return None
     ax = (K.GY[:, 0], K.GX[0])
     I = {k: RegularGridInterpolator(ax, np.nan_to_num(a, nan=np.nan), bounds_error=False, fill_value=np.nan)
@@ -93,8 +94,8 @@ if __name__ == '__main__':
     A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]
     names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
     R = np.load(f'{D}/nm_runs.npz'); THR = float(R['thrs'][K_THR])
-    runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv')}); runs['t'] = pd.to_datetime(runs.t)
-    r = runs[(runs.k == K_THR) & (runs.len >= L_MIN) & (runs.dv >= DV_MIN)]
+    runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv', 'de')}); runs['t'] = pd.to_datetime(runs.t)
+    r = runs[(runs.k == K_THR) & (runs.len >= L_MIN) & ((runs.dv >= DV_MIN) | (runs.de >= DV_MIN))]
     IDX = pd.date_range('2009-11-01 01:00', '2025-04-01 00:00', freq='h')
     front = pd.Series(IDX.isin(r.t.unique()) & IDX.month.isin([11, 12, 1, 2, 3]), index=IDX)
     spans = event_spans(front, DUR, 1)

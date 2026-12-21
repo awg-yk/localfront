@@ -24,14 +24,14 @@ IDX = pd.date_range('2009-11-01 01:00', '2025-04-01 00:00', freq='h'); INW = IDX
 
 # ---- 時別値の前線 ----
 R = np.load(f'{ROOT}/2_kanto_front/data/nm_runs.npz')
-runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv')}); runs['t'] = pd.to_datetime(runs.t)
+runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv', 'de')}); runs['t'] = pd.to_datetime(runs.t)
 off = np.r_[0, np.cumsum(R['ncell'])]; CELLS = R['cells']
-base = runs[(runs.k == 1) & (runs.len >= 50) & (runs.dv >= 2)]
+base = runs[(runs.k == 1) & (runs.len >= 50) & ((runs.dv >= 2) | (runs.de >= 2))]
 front = pd.Series(IDX.isin(base.t.unique()) & INW, index=IDX)
 inev = pd.Series(False, index=IDX)
 for a, b in event_spans(front, 3, 1):
     inev[a:b] = True
-loose = runs[(runs.k == 0) & (runs.len >= 30) & (runs.dv >= 1)]
+loose = runs[(runs.k == 0) & (runs.len >= 30) & ((runs.dv >= 1) | (runs.de >= 1))]
 KX, KY = 111.2 * np.cos(np.radians(35.6)), 111.2
 def near_hours(sel, lat, lon, dmax=20):
     """候補ラインのセルが空港から dmax km 以内にある時刻の集合"""

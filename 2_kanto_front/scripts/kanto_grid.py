@@ -57,9 +57,20 @@ def gradients(T):
     return G * 100, TFP, nx, ny
 
 
+WIND_MIN = 2.0    # 風の条件 [m/s]: 暖かい側の風が冷たい側より、南風成分か東風成分のどちらかで これ以上強い(2026-12-21 に東風成分を加えた)
+
+
+def wind_ok(r):
+    """風の条件: dv(南風成分の差)≥ 2 m/s または de(東風成分の差)≥ 2 m/s。
+    関東では南と東が海なので「暖かい側で、海から吹き込む風が冷たい側より強い」という意味。de は U を渡したときだけ計算される。"""
+    return r['dv'] >= WIND_MIN or r.get('de', float('-inf')) >= WIND_MIN
+
+
 def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
     """TFP=0 の線のうち G>=g_thr が l_min km 以上続く部分(ライン)のリストを返す。
-    U(東風成分の格子)を渡すと、風のベクトルで見た量も返す(kanto_nm_run_wind.py で使う):
+    dv = 南風成分の差(暖かい側 − 冷たい側)の線に沿った平均 [m/s]。
+    U(西風成分 u の格子、u = −ws·sin(wd))を渡すと、de と風のベクトルで見た量も返す:
+      de    = 東風成分の差(暖かい側 − 冷たい側)= cu − wu [m/s](東風成分 = −u)。風の条件(wind_ok)に使う。
       conv  = 線に直角な向きの収束 [m/s]。暖かい側の風の「冷たい側へ向かう成分」と、冷たい側の風の「暖かい側へ向かう成分」の和。
               = -(V暖 - V冷)·n(n = 暖かい側を向く単位ベクトル)。線が東西向きで暖かい側が南なら、今の dv と同じになる。
       vec   = 両側の風のベクトルの差の大きさ |V暖 - V冷| の平均 [m/s]
@@ -95,8 +106,9 @@ def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
                 r = dict(len_km=L, G_mean=float(np.mean(g[i:j + 1])), dv=float(np.nanmean(w - c)),
                          lat=float(np.mean(p[:, 1]) / KY + 36), lon=float(np.mean(p[:, 0]) / KX + 140), xy=p)
                 if U is not None:
-                    du = (ui((p + 15 * n)[:, ::-1]), ui((p - 15 * n)[:, ::-1]))       # 東風成分(暖かい側、冷たい側)
+                    du = (ui((p + 15 * n)[:, ::-1]), ui((p - 15 * n)[:, ::-1]))       # 西風成分 u(暖かい側、冷たい側)。東風成分は −u
                     wu, cu = du; dU, dV = wu - cu, w - c
+                    r['de'] = float(np.nanmean(cu - wu))
                     r['conv'] = float(np.nanmean(-(dU * n[:, 0] + dV * n[:, 1])))
                     r['vec'] = float(np.nanmean(np.hypot(dU, dV)))
                     r['along'] = float(np.nanmean(dU * -n[:, 1] + dV * n[:, 0]))

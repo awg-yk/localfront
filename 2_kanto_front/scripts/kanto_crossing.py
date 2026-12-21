@@ -40,10 +40,11 @@ def sides(t):
     """各地点について (側 +1=暖かい側 / −1=冷たい側 / 0=判定なし, 線までの距離 km)。"""
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
+    Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     out_s = np.zeros(len(names), int); out_d = np.full(len(names), np.nan)
     if np.isfinite(T).sum() < 30: return out_s, out_d
-    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask)
-    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN) if r['dv'] >= DV_MIN]
+    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
+    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r)]
     if not runs: return out_s, out_d
     ax = (K.GY[:, 0], K.GX[0])
     NX = RegularGridInterpolator(ax, nx, bounds_error=False, fill_value=np.nan)

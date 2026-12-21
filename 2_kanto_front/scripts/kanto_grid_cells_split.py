@@ -23,12 +23,13 @@ def one_winter(y):
     T = pd.DataFrame({n: A[n].temp for n in names}).loc[lo:hi]
     ws = pd.DataFrame({n: A[n].ws for n in names}).loc[lo:hi]; wd = pd.DataFrame({n: A[n].wd for n in names}).loc[lo:hi]
     Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
+    Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0       # 西風成分 u(東風成分の差 de に使う)
     hm = np.zeros((3, NY, NX), int); hb = np.zeros((4, NY, NX), int); em = np.zeros((3, NY, NX), int); eb = np.zeros((4, NY, NX), int)
     nm = np.zeros(3, int); nb = np.zeros(4, int); per_hour = {}; flag = {}
     for t in T.index:
         if t.month not in MON: continue
-        F = K.interp(xy, T.loc[t].values, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs.loc[t].values, mask)
-        runs = [r for r in K.front_runs(G, TFP, nx, ny, V, D.G_THR, D.L_MIN) if r['dv'] >= D.DV_MIN]
+        F = K.interp(xy, T.loc[t].values, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs.loc[t].values, mask); U = K.interp(xy, Us.loc[t].values, mask)
+        runs = [r for r in K.front_runs(G, TFP, nx, ny, V, D.G_THR, D.L_MIN, U=U) if K.wind_ok(r)]
         flag[t] = bool(runs)
         if runs:
             c = set()

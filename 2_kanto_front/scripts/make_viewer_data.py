@@ -66,18 +66,19 @@ def load_wp(D, hours):
 def frame(t):
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
-    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask)
+    Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
+    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
     lines = []
-    for r in K.front_runs(G, TFP, nx, ny, V, THR, 20):
+    for r in K.front_runs(G, TFP, nx, ny, V, THR, 20, U=U):
         p = r['xy']; lon = p[:, 0] / K.KX + 140; lat = p[:, 1] / K.KY + 36
-        ok = int(r['len_km'] >= 50 and r['dv'] >= 2)
-        lines.append(dict(ok=ok, len=round(r['len_km']), dv=round(r['dv'], 1), G=round(r['G_mean']),
+        ok = int(r['len_km'] >= 50 and K.wind_ok(r))
+        lines.append(dict(ok=ok, len=round(r['len_km']), dv=round(r['dv'], 1), de=round(r['de'], 1), G=round(r['G_mean']),
                           p=[[round(a, 3), round(b, 3)] for a, b in zip(lon[::2], lat[::2])] + [[round(lon[-1], 3), round(lat[-1], 3)]]))
     weak = [[[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
             for p in (r['xy'] for r in K.front_runs(G, TFP, nx, ny, V, THRW, 20))]
     iso = []
-    for r in K.front_runs(G, TFP, nx, ny, V, THR, 50):
-        if r['dv'] < 2: continue
+    for r in K.front_runs(G, TFP, nx, ny, V, THR, 50, U=U):
+        if not K.wind_ok(r): continue
         q_ = extend(F, G, r)
         if q_ is not None and len(q_) >= 2:
             iso.append([[round(a, 3), round(b, 3)] for a, b in zip(q_[::2, 0] / K.KX + 140, q_[::2, 1] / K.KY + 36)]

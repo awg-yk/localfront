@@ -18,8 +18,8 @@ spans_in = lambda E_: pd.concat([H[(H.t >= a) & (H.t <= b) & H.line] for a, b in
 ins = spans_in(Ev)
 
 # 格子法(基本の条件)との重なり(期間全体: 2009/10〜2024/25 の11〜3月)
-R = np.load(f'{D}/nm_runs.npz'); runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv')}); runs['t'] = pd.to_datetime(runs.t)
-grid_h = set(runs[(runs.k == 1) & (runs.len >= 50) & (runs.dv >= 2)].t)
+R = np.load(f'{D}/nm_runs.npz'); runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv', 'de')}); runs['t'] = pd.to_datetime(runs.t)
+grid_h = set(runs[(runs.k == 1) & (runs.len >= 50) & ((runs.dv >= 2) | (runs.de >= 2))].t)
 MON = [11, 12, 1, 2, 3]
 
 
