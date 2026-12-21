@@ -8,7 +8,7 @@
   海の上や山地の気圧は補間による推定。
 各コマに pr = [{v: 気圧(hPa), p: [[経度, 緯度], …]}, …] と ps = [各地点の海面気圧(0.1 hPa 単位、無ければ null)] を加え、
 events.json に気圧の地点(slp_st)を書く。ほかの項目はそのまま。
-使い方: python3 make_viewer_add_slp.py <data> <viewer>
+使い方: python3 make_viewer_add_slp.py <data> <viewer> [事例の番号をカンマ区切り(省略するとすべて)]
 """
 import sys, json, glob
 import numpy as np, pandas as pd
@@ -63,7 +63,9 @@ def isobars(t):
 meta = json.load(open(f'{O}/events.json'))
 meta['slp_st'] = [dict(n=n.replace('（館野）', ''), lon=ST[n][1], lat=ST[n][0]) for n in names]
 nf = nl = 0
+ONLY = {int(x) for x in sys.argv[3].split(',')} if len(sys.argv) > 3 else None   # 番号を指定すると、その事例だけ書き直す
 for e in meta['events']:
+    if ONLY and e['id'] not in ONLY: continue
     fn = f'{O}/ev_{e["id"]}.json'; j = json.load(open(fn))
     for fr in j['frames']:
         fr['pr'], fr['ps'] = isobars(pd.Timestamp(fr['t'])); nf += 1; nl += bool(fr['pr'])
