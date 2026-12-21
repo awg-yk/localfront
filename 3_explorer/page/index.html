@@ -7,9 +7,6 @@
 .xp h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
 .xp p { margin: 0; line-height: 1.6; }
 .xp .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-.xp .tabs { display: flex; gap: var(--cds-gap-sm); border-bottom: 1px solid var(--color-border-line); }
-.xp .tab { background: none; border: none; border-bottom: 2px solid transparent; padding: var(--cds-pad-sm) var(--cds-pad-md); font: inherit; color: var(--color-fg-muted); cursor: pointer; }
-.xp .tab.on { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .xp .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
 .xp .controls label { display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .xp .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
@@ -30,28 +27,23 @@
 
 <div class="xp" data-read lang="ja">
   <h1>条件を切り替えて見るページ</h1>
-  <p>研究の2つの前提を、条件を変えながら見比べるページです。<b>B 局地前線</b>は、温度傾度がはっきりして長く続く前線(関東のアメダス時別値、2009/10〜2024/25 の16冬、11〜3月)。<b>A 風向急変</b>は、離着陸に影響する短時間の風向の急変(羽田・成田の10分値)。上の選択を変えると、数字とグラフがすぐ変わります。</p>
+  <p>局地前線を検出する条件を変えながら、事例数・場所・月・時刻がどう変わるかを見比べるページです(関東のアメダス時別値、2009/10〜2024/25 の16冬、11〜3月)。下の選択を変えると、数字とグラフがすぐ変わります。</p>
 
-  <div class="tabs" role="tablist">
-    <button class="tab on" data-tab="b" role="tab">B 局地前線</button>
-    <button class="tab" data-tab="a" role="tab">A 風向急変(羽田・成田)</button>
-  </div>
-
-  <section id="b" data-pane="b">
+  <section id="b">
     <div class="xp">
       <div class="controls">
         <label>温度傾度
           <select class="dash-select" id="b-k" aria-label="温度傾度">
-            <option value="0">上位10%(17.5 ℃/100 km 以上)</option>
-            <option value="1" selected>上位5%(21.7 ℃/100 km 以上)</option>
-            <option value="2">上位3%(24.6 ℃/100 km 以上)</option>
+            <option value="0">上位10%(17.4 ℃/100 km 以上)</option>
+            <option value="1" selected>上位5%(21.6 ℃/100 km 以上)</option>
+            <option value="2">上位3%(24.5 ℃/100 km 以上)</option>
           </select></label>
         <label>前線ラインの長さ
           <select class="dash-select" id="b-L" aria-label="前線ラインの長さ">
             <option value="30">30 km 以上</option><option value="50" selected>50 km 以上</option><option value="80">80 km 以上</option>
           </select></label>
-        <label>南風成分の差
-          <select class="dash-select" id="b-dv" aria-label="南風成分の差">
+        <label>南風成分か東風成分の差
+          <select class="dash-select" id="b-dv" aria-label="南風成分か東風成分の差">
             <option value="1">1 m/s 以上</option><option value="2" selected>2 m/s 以上</option><option value="3">3 m/s 以上</option>
           </select></label>
         <label>継続時間
@@ -95,66 +87,12 @@
     </div>
   </section>
 
-  <section id="a" data-pane="a" hidden>
-    <div class="xp">
-      <div class="controls">
-        <label>地点
-          <select class="dash-select" id="a-st" aria-label="地点">
-            <option value="haneda" selected>羽田</option><option value="narita">成田</option>
-          </select></label>
-        <label>風向の差
-          <select class="dash-select" id="a-diff" aria-label="風向の差">
-            <option value="60">60° 以上</option><option value="90" selected>90° 以上</option><option value="120">120° 以上</option>
-          </select></label>
-        <label>急変後の風速
-          <select class="dash-select" id="a-ws" aria-label="急変後の風速">
-            <option value="5.0" selected>5 m/s 以上</option><option value="7.5">7.5 m/s 以上</option><option value="10.0">10 m/s 以上</option>
-          </select></label>
-        <label>変化にかかる時間
-          <select class="dash-select" id="a-gap" aria-label="変化にかかる時間">
-            <option value="0" selected>10分以内</option><option value="2">30分以内</option><option value="5">60分以内</option>
-          </select></label>
-        <label>継続時間
-          <select class="dash-select" id="a-m" aria-label="継続時間">
-            <option value="3" selected>30分以上</option><option value="6">60分以上</option>
-          </select></label>
-      </div>
-
-      <p>この条件では、急変は1年あたり <b data-draw="a-per-s">—</b> 回です。11〜3月の急変のうち <b data-draw="a-front-s">—</b>% が、B タブで選んだ条件の局地前線の事例の期間中に起きています(事例の期間は11〜3月の全時間の <b data-draw="a-share-s">—</b>%)。</p>
-
-      <div class="tiles">
-        <div class="card" id="a-tile-per" data-embeddable><h3>1年あたりの急変の回数</h3><div class="big dash-skeleton" data-draw="a-per">—</div><p class="muted" data-draw="a-period">—</p></div>
-        <div class="card" id="a-tile-n"><h3>急変の回数の合計</h3><div class="big dash-skeleton" data-draw="a-n">—</div><p class="muted">観測期間全体</p></div>
-        <div class="card" id="a-tile-win"><h3>11〜3月の急変(2009/10〜2024/25 冬)</h3><div class="big dash-skeleton" data-draw="a-nwin">—</div><p class="muted">回(B と比べる期間)</p></div>
-        <div class="card" id="a-tile-front"><h3>局地前線の事例期間中の割合</h3><div class="big dash-skeleton" data-draw="a-front">—</div><p class="muted">%(B タブの条件の事例)</p></div>
-      </div>
-
-      <div class="grid2">
-        <div class="card" id="a-month-card" data-embeddable>
-          <h2>月別の急変の回数(1年あたり)</h2>
-          <p class="muted">月ごとに、その月の観測年数で割っています。</p>
-          <div class="chart dash-skeleton" data-draw="a-month" data-source="a_month"></div>
-        </div>
-        <div class="card" id="a-hour-card" data-embeddable>
-          <h2>時刻別の急変の回数(1年あたり、日本時間)</h2>
-          <p class="muted">急変が始まった時刻で数えます。</p>
-          <div class="chart dash-skeleton" data-draw="a-hour" data-source="a_hour"></div>
-        </div>
-      </div>
-      <div class="card" id="a-trans-card" data-embeddable>
-        <h2>急変前後の風向の組(16方位、回数)</h2>
-        <p class="muted">縦が急変前、横が急変後の風向(風が吹いてくる向き)。色が濃いほど多い。</p>
-        <div class="heat dash-skeleton" data-draw="a-trans" data-source="a_trans"></div>
-      </div>
-    </div>
-  </section>
 
   <details>
     <summary>条件の決め方(検出の手順)</summary>
     <ul>
-      <li><b>B 局地前線(格子法):</b> アメダス60地点(標高200 m以下)の毎時の気温と風を0.05°の格子に補間し、温度傾度が選んだ上位%以上で、暖かい側の南風成分が冷たい側より選んだ差以上大きい線を前線ラインとします。ラインが選んだ長さ以上の時刻が、選んだ時間以上続いたら1事例です(1時間の途切れは許します)。</li>
-      <li><b>A 風向急変:</b> 急変の前30分と、急変後の継続時間の風向をそれぞれベクトル平均し、その差が選んだ風向差以上で、急変後のすべての10分値が急変前の平均風向から風向差以上離れ、急変後の平均風速が選んだ値以上のときを急変とします。前の30分の終わりから急変後の始まりまでが「変化にかかる時間」です。60分以内に続く候補は1回にまとめます。</li>
-      <li><b>A と B のつながり:</b> 11〜3月(2009/10〜2024/25 冬)の急変のうち、B の事例の期間中に起きた割合です。事例の期間が全時間に占める割合と比べると、偶然より多いかがわかります。</li>
+      <li><b>局地前線(格子法):</b> アメダス60地点(標高200 m以下)の毎時の気温と風を0.05°の格子に補間し、温度傾度が選んだ上位%以上で、暖かい側の南風成分か東風成分のどちらかが冷たい側より選んだ差以上大きい線を前線ラインとします(東風成分は、海が南と東にある関東で、暖かい側が東風の前線を見逃さないために加えています)。ラインが選んだ長さ以上の時刻が、選んだ時間以上続いたら1事例です(1時間の途切れは許します)。</li>
+      <li><b>よく使う組み合わせ:</b> 上位5%・50 km・2 m/s・3時間以上が統計用の527事例、上位3%・50 km・2 m/s・6時間以上が移動速度を求める明瞭な前線145事例です。</li>
     </ul>
   </details>
 </div>
@@ -163,12 +101,9 @@
 (function () {
   const S = window.XP = window.XP || {};
   S.b = {k: '1', L: '50', dv: '2', dur: '3'};
-  S.a = {st: 'haneda', diff: '90', ws: '5.0', gap: '0', m: '3'};
   S.bkey = () => `${S.b.k}_${S.b.L}_${S.b.dv}_${S.b.dur}`;
-  S.akey = () => `${S.a.diff}_${S.a.ws}_${S.a.gap}_${S.a.m}`;
   S.fmt = (v, d) => (v == null || isNaN(v)) ? '—' : (+v).toLocaleString('ja-JP', {minimumFractionDigits: d, maximumFractionDigits: d});
-  const B_DRAW = ['b-per-s', 'b-med-s', 'b-share-s', 'b-per', 'b-n', 'b-med', 'b-share', 'b-map', 'b-month', 'b-hour', 'b-durdist', 'a-front-s', 'a-share-s', 'a-front'];
-  const A_DRAW = ['a-per-s', 'a-front-s', 'a-share-s', 'a-per', 'a-period', 'a-n', 'a-nwin', 'a-front', 'a-month', 'a-hour', 'a-trans'];
+  const B_DRAW = ['b-per-s', 'b-med-s', 'b-share-s', 'b-per', 'b-n', 'b-med', 'b-share', 'b-map', 'b-month', 'b-hour', 'b-durdist'];
   const bind = (id, obj, key, names) => {
     document.querySelectorAll('#' + id).forEach((sel) => {
       sel.value = obj[key];
@@ -176,20 +111,7 @@
     });
   };
   bind('b-k', S.b, 'k', B_DRAW); bind('b-L', S.b, 'L', B_DRAW); bind('b-dv', S.b, 'dv', B_DRAW); bind('b-dur', S.b, 'dur', B_DRAW);
-  bind('a-st', S.a, 'st', A_DRAW); bind('a-diff', S.a, 'diff', A_DRAW); bind('a-ws', S.a, 'ws', A_DRAW); bind('a-gap', S.a, 'gap', A_DRAW); bind('a-m', S.a, 'm', A_DRAW);
 
-  const open = (name) => {
-    document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.getAttribute('data-pane') !== name; });
-    document.querySelectorAll('.tab').forEach((t) => {
-      const on = t.getAttribute('data-tab') === name;
-      t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    dash.setLink(name);
-  };
-  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => open(t.getAttribute('data-tab'))));
-  if (location.hash === '#a') open('a');
-  window.addEventListener('beforeprint', () => document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = false; }));
-  window.addEventListener('afterprint', () => open(document.querySelector('.tab.on')?.getAttribute('data-tab') || 'b'));
 })();
 </script>
 
@@ -213,22 +135,7 @@
   num('b-per', 'b_summary', bw, 'per_winter', 1, bf); num('b-per-s', 'b_summary', bw, 'per_winter', 1, bf);
   num('b-n', 'b_summary', bw, 'events', 0, bf);
   num('b-med', 'b_summary', bw, 'dur_median_h', 1, bf); num('b-med-s', 'b_summary', bw, 'dur_median_h', 1, bf);
-  num('b-share', 'b_summary', bw, 'time_share_pct', 1, bf); num('b-share-s', 'b_summary', bw, 'time_share_pct', 1, bf); num('a-share-s', 'b_summary', bw, 'time_share_pct', 1, bf);
-  const aw = () => `station=${S.a.st}&key=${S.akey()}`, af = () => (r) => r.station === S.a.st && r.key === S.akey();
-  num('a-per', 'a_summary', aw, 'per_year', 1, af); num('a-per-s', 'a_summary', aw, 'per_year', 1, af);
-  num('a-n', 'a_summary', aw, 'events', 0, af); num('a-nwin', 'a_summary', aw, 'events_nov_mar', 0, af);
-  const fw = () => `station=${S.a.st}&key=${S.akey()}&bkey=${S.bkey()}`, ff = () => (r) => r.station === S.a.st && r.key === S.akey() && r.bkey === S.bkey();
-  num('a-front', 'a_front', fw, 'during_front_pct', 1, ff); num('a-front-s', 'a_front', fw, 'during_front_pct', 1, ff);
-  dash.draw('a-period', (el) => {
-    const d = dash.data('a_summary');
-    if (d.status !== 'ok') { el.textContent = '—'; return; }
-    const r = d.data.find((x) => x.station === S.a.st && x.key === S.akey());
-    if (!r) { el.textContent = '—'; return; }
-    const sp = document.createElement('span');
-    sp.setAttribute('data-source', 'a_summary'); sp.setAttribute('data-field', 'years'); sp.setAttribute('data-where', `station=${S.a.st}&key=${S.akey()}`);
-    sp.textContent = S.fmt(r.years, 1);
-    el.replaceChildren(document.createTextNode(`${r.period}、観測 `), sp, document.createTextNode(' 年の平均'));
-  });
+  num('b-share', 'b_summary', bw, 'time_share_pct', 1, bf); num('b-share-s', 'b_summary', bw, 'time_share_pct', 1, bf);
 })();
 </script>
 
@@ -290,10 +197,6 @@
     {aria: '開始時刻別の事例数(1冬あたり)', every: 3, tip: (r) => `1冬あたり ${S.fmt(r.y, 2)} 件`});
   chart('b-durdist', 'b_dur', () => (r) => r.key === S.bkey(), (r) => ({x: r.dur_h, label: r.dur_h === '19+' ? '19以上' : r.dur_h, tipTitle: r.dur_h === '19+' ? '19時間以上' : `${r.dur_h}時間`, y: +r.events}),
     {aria: '継続時間の分布', tip: (r) => `${S.fmt(r.y, 0)} 件(16冬の合計)`});
-  chart('a-month', 'a_month', () => (r) => r.station === S.a.st && r.key === S.akey(), (r) => ({x: +r.month, label: MON[r.month], y: +r.per_year}),
-    {aria: '月別の急変の回数(1年あたり)', every: 1, tip: (r) => `1年あたり ${S.fmt(r.y, 2)} 回`});
-  chart('a-hour', 'a_hour', () => (r) => r.station === S.a.st && r.key === S.akey(), (r) => ({x: +r.hour, label: String(r.hour), tipTitle: `${r.hour}時台`, y: +r.per_year}),
-    {aria: '時刻別の急変の回数(1年あたり)', every: 3, tip: (r) => `1年あたり ${S.fmt(r.y, 2)} 回`});
 })();
 </script>
 
@@ -336,42 +239,5 @@
     el.appendChild(lg);
   });
 
-  // 急変前後の風向の組(16 × 16)
-  const DIR = 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ');
-  const JP = {N: '北', NNE: '北北東', NE: '北東', ENE: '東北東', E: '東', ESE: '東南東', SE: '南東', SSE: '南南東', S: '南', SSW: '南南西', SW: '南西', WSW: '西南西', W: '西', WNW: '西北西', NW: '北西', NNW: '北北西'};
-  dash.draw('a-trans', (el) => {
-    const d = dash.data('a_trans');
-    el.classList.toggle('dash-skeleton', d.status === 'loading');
-    if (d.status === 'error') { el.textContent = 'データを読み込めませんでした。'; return; }
-    if (d.status !== 'ok') { el.textContent = '—'; return; }
-    const rows = d.data.filter((r) => r.station === S.a.st && r.key === S.akey());
-    if (!rows.length) { el.textContent = 'この条件の急変はありません。'; return; }
-    const m = {t: 8, r: 8, b: 44, l: 66};
-    const side = Math.min(560, Math.max(260, el.clientWidth) - m.l - m.r);
-    const W = side + m.l + m.r, Hh = side + m.t + m.b;
-    el.replaceChildren();
-    const svg = d3.select(el).append('svg').attr('width', W).attr('height', Hh).attr('role', 'img').attr('aria-label', '急変前後の風向の組の回数(縦が急変前、横が急変後)');
-    const x = d3.scaleBand().domain(DIR).range([m.l, m.l + side]).padding(0.04);
-    const y = d3.scaleBand().domain(DIR).range([m.t, m.t + side]).padding(0.04);
-    const every = side < 380 ? 2 : 1;
-    svg.append('g').selectAll('text').data(DIR.filter((_, i) => i % every === 0)).join('text').attr('x', (v) => x(v) + x.bandwidth() / 2).attr('y', m.t + side + 14).attr('text-anchor', 'middle').text((v) => v);
-    svg.append('g').selectAll('text').data(DIR.filter((_, i) => i % every === 0)).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').text((v) => v);
-    svg.append('text').attr('x', m.l + side / 2).attr('y', Hh - 6).attr('text-anchor', 'middle').text('急変後の風向');
-    svg.append('text').attr('transform', `translate(10,${m.t + side / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('急変前の風向');
-    svg.append('g').selectAll('rect.bg').data(d3.cross(DIR, DIR)).join('rect').attr('x', (p) => x(p[1])).attr('y', (p) => y(p[0])).attr('width', x.bandwidth()).attr('height', y.bandwidth()).style('fill', 'var(--cds-chart-grid)').style('fill-opacity', 0.35);
-    const vmax = d3.max(rows, (r) => +r.events) || 1;
-    const op = d3.scaleLinear().domain([0, vmax]).range([0.1, 1]);
-    const tt = S.tip(el);
-    svg.append('g').selectAll('rect.v').data(rows).join('rect').attr('x', (r) => x(r.after)).attr('y', (r) => y(r.before)).attr('width', x.bandwidth()).attr('height', y.bandwidth()).attr('rx', 2)
-      .style('fill', dash.colors[0]).style('fill-opacity', (r) => op(+r.events))
-      .on('pointermove', (ev, r) => tt.show(ev, `${JP[r.before]} → ${JP[r.after]}`, `${S.fmt(r.events, 0)} 回`)).on('pointerleave', () => tt.hide());
-    const lg = document.createElement('div'); lg.className = 'legend';
-    const a = document.createElement('span'); a.textContent = '少ない';
-    const ramp = document.createElement('span'); ramp.className = 'ramp';
-    ramp.style.background = `linear-gradient(to right, color-mix(in srgb, ${dash.colors[0]} 10%, transparent), ${dash.colors[0]})`;
-    const b = document.createElement('span'); b.textContent = `最大 ${S.fmt(vmax, 0)} 回`;
-    lg.replaceChildren(a, ramp, b);
-    el.appendChild(lg);
-  });
 })();
 </script>
