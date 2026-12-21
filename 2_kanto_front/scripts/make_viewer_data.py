@@ -1,13 +1,13 @@
 """局地前線の事例ビューア(2_kanto_front/viewer/index.html)用のデータを作る。
 
-速度の解析の事例(kanto_speed.py の speed_spans.csv、145事例)について、事例の3時間前から3時間後までの1時間ごとに
+速度の解析の事例(kanto_speed.py の speed_spans.csv、226事例)について、事例の3時間前から3時間後までの1時間ごとに
   - 格子(0.05°)の気温(格子法と同じ薄板スプライン補間。観測点から遠い格子は空)
   - 60地点の気温・風向・風速
-  - 前線ライン: 温度傾度が上位3%(24.5 ℃/100 km)以上で 20 km 以上続く線。
+  - 前線ライン: 温度傾度が上位5%(21.6 ℃/100 km)以上で 20 km 以上続く線。
     事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
   - 前線ラインを海岸の方向へ延ばした線(iso): kanto_extend.py の方法(黒線の気温の等温線を、温度傾度が冬の中央値
     6.8 ℃/100 km を下回るところか、補間した範囲の端(ほぼ海岸)までたどる)
-  - 同じ線(TFP=0)のうち、温度傾度が上位10%(17.4 ℃/100 km)以上の部分(weak)。上位3%の線が途中で弱まって切れているところが
+  - 同じ線(TFP=0)のうち、温度傾度が上位10%(17.4 ℃/100 km)以上の部分(weak)。上位5%の線が途中で弱まって切れているところが
     つながって見えるよう、ビューアで細い灰色の線として下に描く(検出の条件には使わない)
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
   - 藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(kanto_fujibe.py の fujibe_passages.csv)。その時刻に通過した地点と、気温が上がったか下がったか
@@ -96,7 +96,7 @@ def init(a, b, c, w):
 
 if __name__ == '__main__':
     PK, SC, D, O, CACHE = sys.argv[1:6]; os.makedirs(O, exist_ok=True)
-    THR0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][2]); THRW0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][0])
+    THR0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][1]); THRW0 = float(np.load(f'{D}/nm_runs.npz')['thrs'][0])
     init(PK, SC, THR0, THRW0)
     S = load_stations(SC)
     # 背景の地図

@@ -76,7 +76,7 @@ if __name__ == '__main__':
     SP = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
     EVc = pd.read_csv(f'{D}/speed_events.csv').set_index('event')['class']
     BE = pd.read_csv(f'{D}/nm_events_base.csv'); BE['start'] = pd.to_datetime(BE.start + ':00'); BE['end'] = pd.to_datetime(BE.end + ':00')
-    for lab, E in (('明瞭な前線(速度の解析、145事例)', SP), ('統計の事例(上位5%・50 km・風の差2 m/s・3時間、527事例)', BE)):
+    for lab, E in ((f'明瞭な前線(速度の解析、{len(SP)}事例)', SP), (f'統計の事例(nm_events_base.csv、{len(BE)}事例)', BE)):
         c = np.array([count(r.start, r.end) for r in E.itertuples()])
         E['n_warm'], E['n_cold'] = c[:, 0], c[:, 1]
         L += [f'## {lab}: 事例の期間(前後3時間を含む)に通過のあった地点の数', '',

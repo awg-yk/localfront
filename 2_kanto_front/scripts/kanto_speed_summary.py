@@ -16,6 +16,8 @@ import numpy as np, pandas as pd
 from scipy import stats
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from kanto_common import load_stations
+import os
+K_THR = int(os.environ.get("SPEED_K", 1))   # kanto_speed.py と同じ(題の表記だけに使う)
 
 A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]
 inland = [n for n in S if n in A and S[n][0] >= 36.0]
@@ -48,7 +50,7 @@ FAC = [('dT', '前線の両側の気温差 (℃、30 km)'), ('inland_cooling', '
        ('depth_kumagaya', '熊谷の冷たい空気の層の厚さ (m、2020年以降)')]
 s_, m_ = Ev[Ev['class'] == 'stationary'], Ev[Ev['class'] == 'moving']
 L = ['# 明瞭な前線の移動速度と停滞の条件(11〜3月、2009/10〜2024/25)', '',
-     f'事例: 上位3%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上 {len(SP)} 事例。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
+     f'事例: 上位{[10, 5, 3][K_THR]}%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上 {len(SP)} 事例。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
      '速度は前線に直角、正 = 冷たい側へ進む(暖かい空気が押し込む)、負 = 暖かい側へ戻る。3時間の移動平均。', '',
      '## 速度の分布', '',
      f'- 1時間ごと(3時間平均): 中央値 {sp.v3.median():+.1f} km/h、絶対値の中央値 {sp.v3.abs().median():.1f} km/h、'
@@ -86,5 +88,5 @@ for ax, c in zip(list(axs[0, 3:]) + list(axs[1]), TT):
     data = [Ev[Ev['class'] == k][c].dropna() for k in ('stationary', 'middle', 'moving')]
     ax.boxplot(data, tick_labels=[f'stationary\n(n={len(data[0])})', f'middle\n(n={len(data[1])})', f'moving\n(n={len(data[2])})'])
     ax.set_title(TT[c], fontsize=10); ax.grid(alpha=.3)
-fig.suptitle(f'Speed of distinct fronts (top 3% gradient, >=50 km, wind diff >=2 m/s, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
+fig.suptitle(f'Speed of distinct fronts (top {[10, 5, 3][K_THR]}% gradient, >=50 km, wind diff >=2 m/s, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
 fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_conditions.png', dpi=80); plt.close(fig)

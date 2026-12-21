@@ -3,7 +3,7 @@
   2014年1〜2月は上空の風のデータがほとんどないので、その時刻は判定できない時刻として数えない。
 
 地上の前線: nm_runs.npz の候補ライン(時刻、温度傾度のしきい値 上位10/5/3%、長さ、風の差 = 南風成分か東風成分の差の大きいほう)から、条件ごとに
-  「前線のある時刻」を決め、3時間以上続く区間(1時間の途切れは可)を事例とする(kanto_grid_detect と同じ規則)。
+  「前線のある時刻」を決め、MIN_H = 6時間以上続く区間(1時間の途切れは可)を事例とする(2026-12-21 に3時間から6時間へ。明瞭な前線の条件に統一)。
 指標(判定できる時刻だけで数える)
   - 時刻: 地上の事例の時間のうち、上空で前線の構造がある割合(一致率)と、冬の全時間での割合(ふだんの割合)。比 = 一致率 / ふだんの割合
   - 事例: 地上の事例のうち、上空で前線の構造が1時間以上見えた割合(判定できる時間がない事例は除く)
@@ -29,6 +29,7 @@ runs['dv'] = np.maximum(runs['dv'], runs['de'].fillna(-np.inf))
 runs = runs[(runs.t >= LO) & (runs.t <= HI)]
 P = pd.read_csv(f'{D}/wp_front_structure_hourly.csv', parse_dates=['time'], index_col='time').reindex(idx)
 
+MIN_H = 6
 THR = {0: '10%', 1: '5%', 2: '3%'}; LS = (30, 50, 80); DVS = (1, 2, 3)
 PERIODS = {'2009/10〜2018/19': (pd.Timestamp('2009-11-01'), pd.Timestamp('2019-04-01')),
            '2019/20〜2024/25': (pd.Timestamp('2019-11-01'), pd.Timestamp('2025-04-02'))}
@@ -47,7 +48,7 @@ def compare(pf):
     for thr, L, dv in itertools.product(THR, LS, DVS):
         r = runs[(runs.thr == thr) & (runs.len >= L) & (runs.dv >= dv)]
         front = pd.Series(idx.isin(r.t.unique()), index=idx)
-        spans = event_spans(front, 3, 1); m = spans_mask(spans)
+        spans = event_spans(front, MIN_H, 1); m = spans_mask(spans)
         hit = pfv[m & ok].mean()
         ev = [pfv[a:b] for a, b in spans]; ev = [e for e in ev if e.notna().any()]
         ev_hit = np.mean([(e == 1).any() for e in ev]) if ev else np.nan
@@ -60,7 +61,7 @@ def compare(pf):
 
 L_ = ['# 地上の格子法とウィンドプロファイラの照合(16冬 2009/10〜2024/25、11〜3月、60地点)', '',
       '上空の判定条件は windprofiler_criterion.py(2026-12-15 に照合の前に固定。月だけ11〜3月に広げた)。'
-      '既定の地上の条件は 上位5%・50 km・2 m/s・3時間以上。明瞭な前線は 上位3%・50 km・2 m/s・6時間以上。', '']
+      '既定の地上の条件は 上位5%・50 km・2 m/s・6時間以上(226事例)。しきい値27通りの表もすべて6時間以上。参考に以前の2つの条件も出す。', '']
 res = {}
 for pf, name in (('PF', '判定A(地上の風を一番下の段に入れる)'), ('PFb', '判定B(上空の風だけ)')):
     T = compare(pf); res[pf] = T
@@ -71,14 +72,14 @@ okg = P.PF.notna() & geo
 rows = []
 for thr, L, dv in itertools.product(THR, LS, DVS):
     r = runs[(runs.thr == thr) & (runs.len >= L) & (runs.dv >= dv)]
-    m = spans_mask(event_spans(pd.Series(idx.isin(r.t.unique()), index=idx), 3, 1))
+    m = spans_mask(event_spans(pd.Series(idx.isin(r.t.unique()), index=idx), MIN_H, 1))
     a = P.PF[okg & m]; b = P.PF[okg & ~m]
     rows.append(dict(pct=THR[thr], L=L, dv=dv, event_hours_geo=len(a), aloft_in_events=a.mean() * 100,
                      other_hours_geo=len(b), aloft_in_others=b.mean() * 100, geo_share_of_event_hours=geo[m].mean() * 100))
 G_ = pd.DataFrame(rows); G_.round(1).to_csv(f'{D}/wp_compare_aloft_given_surface.csv', index=False)
 # 主な2つの組(既定・明瞭な前線)を、期間ごとにも出す(前半と後半で結果が変わらないかの確かめ)
 key = []
-for name, k, L, dv, mh in (('既定(5%・50 km・2 m/s・3時間)', 1, 50, 2, 3), ('明瞭な前線(3%・50 km・2 m/s・6時間)', 2, 50, 2, 6)):
+for name, k, L, dv, mh in (('既定(5%・50 km・2 m/s・6時間)', 1, 50, 2, 6), ('以前の統計用(5%・50 km・2 m/s・3時間)', 1, 50, 2, 3), ('以前の明瞭な前線(3%・50 km・2 m/s・6時間)', 2, 50, 2, 6)):
     r = runs[(runs.thr == k) & (runs.len >= L) & (runs.dv >= dv)]
     spans = event_spans(pd.Series(idx.isin(r.t.unique()), index=idx), mh, 1); m = spans_mask(spans)
     for pn, (a0, b0) in {'16冬': (LO, HI + pd.Timedelta('1h')), **PERIODS}.items():

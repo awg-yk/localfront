@@ -7,7 +7,7 @@
 セル: 検出の格子点(経度139.0〜141.0°、緯度34.9〜37.2°、0.05°間隔)を中心とするセル。
   ラインを2 km刻みの点にし、各点が入るセルにそのラインが通ったと数える。
   - 時間数: その時刻にラインが通ったセルに+1
-  - 事例数: 事例(前線ありが3時間以上、1時間の途切れ可)の間に一度でも通ったセルに+1。事例の開始時刻の月・時間帯で分類。
+  - 事例数: 事例(前線ありが MIN_H = 6時間以上、1時間の途切れ可。2026-12-21 に3時間から6時間へ変更、明瞭な前線の条件に統一)の間に一度でも通ったセルに+1。事例の開始時刻の月・時間帯で分類。
 出力: grid_cell_count.npz(ev [12,4,NY,NX]、hours [12,4,NY,NX]、n_ev [12,4]、lat、lon(セル中心))
 使い方: python3 kanto_grid_cells_count.py <hourly.pkl> <stations.csv> <出力フォルダ>
 """
@@ -19,6 +19,7 @@ from kanto_grid_cells import event_spans
 from kanto_grid_cells_split import band_of
 from kanto_common import load_stations
 
+MIN_H = 6   # 事例とみなす継続時間(時間)
 STEP = 0.05; CLON = K.LON; CLAT = K.LAT; LON0, LAT0 = CLON[0], CLAT[0]; NX, NY = len(CLON), len(CLAT)
 
 
@@ -48,7 +49,7 @@ def one_year(y):
             for r in runs: c |= cells_of(r['xy'])
             per_hour[t] = c
             for (i, j) in c: hr[t.month - 1, band_of(t.hour), i, j] += 1
-    for (s, e) in event_spans(pd.Series(flag)):
+    for (s, e) in event_spans(pd.Series(flag), MIN_H):
         c = set()
         for t in pd.date_range(s, e, freq='h'): c |= per_hour.get(t, set())
         m, b = s.month - 1, band_of(s.hour); n[m, b] += 1
