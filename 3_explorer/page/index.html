@@ -48,7 +48,7 @@
           </select></label>
         <label>継続時間
           <select class="dash-select" id="b-dur" aria-label="継続時間">
-            <option value="3" selected>3時間以上</option><option value="6">6時間以上</option><option value="9">9時間以上</option>
+            <option value="3">3時間以上</option><option value="6" selected>6時間以上</option><option value="9">9時間以上</option>
           </select></label>
       </div>
 
@@ -92,7 +92,7 @@
     <summary>条件の決め方(検出の手順)</summary>
     <ul>
       <li><b>局地前線(格子法):</b> アメダス60地点(標高200 m以下)の毎時の気温と風を0.05°の格子に補間し、温度傾度が選んだ上位%以上で、暖かい側の南風成分か東風成分のどちらかが冷たい側より選んだ差以上大きい線を前線ラインとします(東風成分は、海が南と東にある関東で、暖かい側が東風の前線を見逃さないために加えています)。ラインが選んだ長さ以上の時刻が、選んだ時間以上続いたら1事例です(1時間の途切れは許します)。</li>
-      <li><b>よく使う組み合わせ:</b> 上位5%・50 km・2 m/s・3時間以上が統計用の527事例、上位3%・50 km・2 m/s・6時間以上が移動速度を求める明瞭な前線145事例です。</li>
+      <li><b>研究で使う条件(最初に表示):</b> 上位5%・50 km・2 m/s・6時間以上の226事例です。位置・月・時刻・移動速度のすべてをこの226事例で求めています。以前は3時間以上の527事例と、上位3%の145事例に分けていましたが、ひとつに統一しました。</li>
     </ul>
   </details>
 </div>
@@ -100,7 +100,7 @@
 <script>
 (function () {
   const S = window.XP = window.XP || {};
-  S.b = {k: '1', L: '50', dv: '2', dur: '3'};
+  S.b = {k: '1', L: '50', dv: '2', dur:'6'};
   S.bkey = () => `${S.b.k}_${S.b.L}_${S.b.dv}_${S.b.dur}`;
   S.fmt = (v, d) => (v == null || isNaN(v)) ? '—' : (+v).toLocaleString('ja-JP', {minimumFractionDigits: d, maximumFractionDigits: d});
   const B_DRAW = ['b-per-s', 'b-med-s', 'b-share-s', 'b-per', 'b-n', 'b-med', 'b-share', 'b-map', 'b-month', 'b-hour', 'b-durdist'];
