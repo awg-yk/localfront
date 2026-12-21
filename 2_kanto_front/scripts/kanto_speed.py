@@ -36,7 +36,9 @@ from kanto_grid_cells import event_spans
 from kanto_common import load_stations
 from kanto_extend import extend
 
-K_THR, L_MIN, DV_MIN, DUR = 2, 50, 2, 6
+import os
+# 温度傾度のしきい値: 0 = 上位10%、1 = 上位5%、2 = 上位3%(既定)。環境変数 SPEED_K で変えられる(2026-12-21、上位5%の試行のため)
+K_THR, L_MIN, DV_MIN, DUR = int(os.environ.get('SPEED_K', 2)), 50, 2, 6
 DMAX, NMIN, STEP = 40.0, 10, 2.0
 
 
