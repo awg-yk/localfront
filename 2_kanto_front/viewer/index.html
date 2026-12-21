@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="明瞭な前線(145事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option></optgroup><optgroup label="CAD"><option value="cad">CAD(14事例)</option></optgroup><optgroup label="確認用"><option value="cadIonly">内陸の気圧の高まりだけ(18事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="明瞭な前線(145事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="CAD"><option value="cad">CAD(14事例)</option></optgroup><optgroup label="確認用"><option value="cadIonly">内陸の気圧の高まりだけ(18事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -371,10 +371,10 @@ function fill() {
   const c = $('cls').value, sel = $('ev'), keep = sel.value;
   sel.innerHTML = '';
   for (const e of M.events) {
-    if (c === 'front' ? !FRONT.has(e.cls) : c === 'wp' ? !(FRONT.has(e.cls) && e.wp) : e.cls !== c) continue;
+    if (c === 'front' ? !FRONT.has(e.cls) : e.cls !== c) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.I != null ? ` ・I ${e.I.toFixed(2)} hPa` : ''}${e.wp ? ' ・上空の風あり' : ''}`;
+    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.I != null ? ` ・I ${e.I.toFixed(2)} hPa` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
