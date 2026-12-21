@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option><option value="ewwarm">東風・西風の見逃し候補(試し)</option><option value="cad">CAD の候補(等圧線)</option></select>
+<select id="cls" aria-label="分類で絞り込む"><option value="all">すべての分類</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option><option value="wp">上空の風がある事例</option><option value="ewwarm">東風・西風の見逃し候補(試し)</option><option value="cad">CAD の候補(等圧線)</option><option value="cadI">CAD(等圧線 + 内陸の気圧の高まり)</option></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -290,7 +290,7 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}`;
+  $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.I != null ? `(内陸の気圧の高まり I ${e.I.toFixed(2)} hPa、${e.cadI ? 'CAD の条件を満たす' : 'I が 0.5 hPa 未満で CAD の条件を外れる'})` : ''}`;
   $('setnote').textContent = e.cls === 'ewwarm' ? NOTE_EW : e.cls === 'cad' ? NOTE_CAD : NOTE;
   $('sl').value = fi;
 }
@@ -369,10 +369,10 @@ function fill() {
   const c = $('cls').value, sel = $('ev'), keep = sel.value;
   sel.innerHTML = '';
   for (const e of M.events) {
-    if (c === 'wp' ? !e.wp : c === 'okp' ? !e.okp : c[0] === 'm' ? +e.start.slice(5, 7) !== +c.slice(1) : (c !== 'all' && e.cls !== c)) continue;
+    if (c === 'cadI' ? !e.cadI : c === 'wp' ? !e.wp : c === 'okp' ? !e.okp : c[0] === 'm' ? +e.start.slice(5, 7) !== +c.slice(1) : (c !== 'all' && e.cls !== c)) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.wp ? ' ・上空の風あり' : ''}`;
+    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.I != null ? ` ・I ${e.I.toFixed(2)} hPa${e.cadI ? ' ✓' : ''}` : ''}${e.wp ? ' ・上空の風あり' : ''}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -440,7 +440,7 @@ window.addEventListener('hashchange', async () => {
 // 事例の一覧を読む
 const NOTE = '格子法: 温度傾度の上位3%以上の線が50 km以上続き、両側の風の差が2 m/s以上で、6時間以上続く事例。';
 const NOTE_EW = '東風・西風の見逃し候補(試し): 温度傾度の上位5%以上の線が50 km以上続けば黒線にする(風の差は見ない)。今の条件(風の差 ≥ 2 m/s)では事例にならず、暖かい側が東風か西風で、両側の風向が90°以上違う線が3時間以上続いた例(No.901〜905)。';
-const NOTE_CAD = 'CAD の候補: 今の条件(風の差 ≥ 2 m/s)では事例にならない南北向きの線(線に直角な風の収束 ≥ 2 m/s)が3時間以上続き、事例の間の平均の地衡風(12官署の海面気圧から求めた、等圧線に沿う風)が北東で 14.8 m/s 以上(11〜3月の上位10%)の例(No.930〜949)。北東の地衡風 = 等圧線が北東〜南西に走り、内陸(北西側)の気圧が高い。黒線は上位5%・50 km以上の線(風の差は見ない)。';
+const NOTE_CAD = 'CAD の候補: 今の条件(風の差 ≥ 2 m/s)では事例にならない南北向きの線(線に直角な風の収束 ≥ 2 m/s)が3時間以上続き、事例の間の平均の地衡風(12官署の海面気圧から求めた、等圧線に沿う風)が北東で 14.8 m/s 以上(11〜3月の上位10%)の例(No.930〜949)。北東の地衡風 = 等圧線が北東〜南西に走り、内陸(北西側)の気圧が高い。さらに、内陸の気圧の高まり I(関東の外の21官署で決めた広い範囲の気圧の面より、前橋・熊谷・宇都宮・秩父が平均で何 hPa 高いか)が 0.5 hPa 以上のものを CAD とする(14事例、一覧の ✓)。黒線は上位5%・50 km以上の線(風の差は見ない)。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }

@@ -11,6 +11,7 @@
      比べるために R = I − 海岸の3官署(銚子・勝浦・館山)のずれの平均 も出す。天気図の判定と比べると I のほうがよく分けられた
      (尾根あり19事例・なし6事例で、ありの方が大きい組の割合 I 0.93、R 0.84)。海岸のずれは、大きな気圧の傾きの一部が入りやすい。
 出力: <data>/slp_wide_hourly.csv(時刻ごとの R、内陸・海岸のずれ、当てはめの誤差)、<data>/slp_wide_ridge.md、
+      <data>/cad_events_final.csv(124事例の I と、CAD の最終の条件 cad_I = 等圧線の条件 かつ I ≥ 0.5 hPa)、
       <figures>/6_cad/slp_wide_ridge_check.png(天気図の判定との比較)
 使い方: python3 kanto_slp_wide_ridge.py <data> <figures>
 """
@@ -64,6 +65,13 @@ J['inland_max'] = [ev(a, b).inland.max() for a, b in zip(J.start, J.end)]
 N = pd.read_csv(f'{D}/ns_cad_profiler.csv', parse_dates=['start', 'end'])
 N['inland'] = [ev(a, b).inland.mean() for a, b in zip(N.start, N.end)]
 r = H.inland.dropna(); q = r.quantile([.5, .75, .9, .95, .99])
+# CAD の最終の条件: 等圧線の条件(北東の地衡風 ≥ 14.8 m/s、kanto_cad_isobar.py)に、内陸の高まり I ≥ I_THR を加える
+I_THR = 0.5
+C = pd.read_csv(f'{D}/cad_isobar_events.csv', parse_dates=['start', 'end'])
+C['I'] = [ev(a, b).inland.mean() for a, b in zip(C.start, C.end)]
+C['cad_I'] = C.cad & (C.I >= I_THR)
+C.assign(start=C.start.dt.strftime('%Y-%m-%d %H'), end=C.end.dt.strftime('%Y-%m-%d %H'))[
+    ['start', 'end', 'dur', 'gs', 'gd', 'gsec', 'cad', 'I', 'cad_I']].round(2).to_csv(f'{D}/cad_events_final.csv', index=False)
 y_, n_ = J[J.ridge == 'あり'], J[J.ridge == 'なし']
 auc = lambda c: np.mean([(a > b) + 0.5 * (a == b) for a in y_[c] for b in n_[c]])
 L = ['# 関東の周りの官署で背景の気圧の面を決め、関東の尾根を数値で判定する', '',
@@ -83,6 +91,14 @@ for th in (0.5, 0.75, 1.0, 1.5):
     L.append(f'- I ≥ {th} hPa: 尾根あり {int((y_.inland >= th).sum())}/{len(y_)}、尾根なし {int((n_.inland >= th).sum())}/{len(n_)}、'
              f'南北向きの線124事例 {int((N.inland >= th).sum())}、全時刻の {(r >= th).mean() * 100:.1f}%')
 L += ['', '気圧配置ごとの I の中央値: ' + '、'.join(f'{k} {v:.2f}' for k, v in J.groupby('pattern').inland.median().round(2).items())]
+Jc = J.merge(C[['start', 'cad_I']], on='start', how='left')
+L += ['', f'## CAD の最終の条件(等圧線の条件 + I ≥ {I_THR} hPa)', '',
+      f'- 南北向きの線124事例のうち: 等圧線の条件 {int(C.cad.sum())}、そのうち I も満たす {int(C.cad_I.sum())}。'
+      f'I だけ満たす(等圧線の条件は外れる) {int((~C.cad & (C.I >= I_THR)).sum())}',
+      '- 等圧線の条件で選んだ20事例を最終の判断ごとに: ' + '、'.join(
+          f'{g} {int(s_.cad_I.sum())}/{len(s_)}' for g, s_ in Jc[Jc.grp == '選んだ'].groupby('cad_judged')) + '(条件を満たす数/事例数)',
+      '', '最終の条件で選ばれる事例:', '',
+      C[C.cad_I][['start', 'end', 'dur', 'gs', 'I']].round(2).to_string(index=False)]
 open(f'{D}/slp_wide_ridge.md', 'w').write('\n'.join(L)); print('\n'.join(L))
 
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
