@@ -1,4 +1,4 @@
-"""前線の動き方で3つに分けた、場所ごとの速度・停滞の地図(132事例、時別値、3時間の移動)。
+"""前線の動き方で3つに分けた、場所ごとの速度・停滞の地図(145事例、時別値、3時間の移動)。
 
 kanto_speed_map.py の点ごとの移動(speed_points_w3.csv.gz)を使う。
 【分け方】 3時間の区切り(事例 × 時刻)ごとに、前線の線の全部の点の速度の中央値で分ける。
@@ -49,7 +49,7 @@ for k, f in REG.items():
         r[f'{jp}の時間'] = int(x.groupby(['event', 't']).ngroups) * 3
     rows.append(r)
 T = pd.DataFrame(rows); print(T.to_string(index=False))
-open(f'{D}/speed_map_bytype.md', 'w').write('# 前線の動き方で分けた地域ごとの速度・停滞(3時間の移動、132事例)\n\n'
+open(f'{D}/speed_map_bytype.md', 'w').write('# 前線の動き方で分けた地域ごとの速度・停滞(3時間の移動、145事例)\n\n'
     + f'3時間の区切り: {S.type.value_counts().to_dict()}(adv = 前進、stall = 停滞、ret = 後退)\n\n'
     + '速さは事例ごとの中央値の中央値(km/h)。時間は、その地域を線が通った3時間の区切りの数 × 3(重なりあり)。\n\n'
     + '| ' + ' | '.join(T.columns) + ' |\n|' + '---|' * len(T.columns) + '\n'
@@ -73,7 +73,7 @@ for ax, (ty, ttl, cm, lo, hi) in zip(axs, spec):
         ax.add_patch(plt.Rectangle((xa, ya), xb - xa, yb - ya, color=cmap(norm(r.value)), alpha=0.85, lw=0))
     ax.set_xlim(x0, x1); ax.set_ylim(y1, y0); ax.set_xticks([]); ax.set_yticks([]); ax.set_title(ttl, fontsize=11)
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
-fig.suptitle('Local front behavior by type, 132 clear events (hourly AMeDAS, 3-h steps; speed maps: cells with >= 5 events)', fontsize=13)
+fig.suptitle('Local front behavior by type, 145 clear events (hourly AMeDAS, 3-h steps; speed maps: cells with >= 5 events)', fontsize=13)
 fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_map_bytype.png', dpi=110)
 
 if DEM:   # 背景を標高にした同じ3枚
@@ -91,5 +91,5 @@ if DEM:   # 背景を標高にした同じ3枚
         ax.set_xlim(x0, x1); ax.set_ylim(y1, y0); ax.set_xticks([]); ax.set_yticks([])
         ax.set_title(ttl + ('  (cells >= 10 events)' if ty == 'stall' else ''), fontsize=11)
         fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.7)
-    fig.suptitle('Front behavior by type over elevation (gray shading; contours 50 / 100 / 200 m), 132 clear events, 3-h steps', fontsize=13)
+    fig.suptitle('Front behavior by type over elevation (gray shading; contours 50 / 100 / 200 m), 145 clear events, 3-h steps', fontsize=13)
     fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_map_bytype_relief.png', dpi=110)
