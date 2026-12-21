@@ -13,6 +13,15 @@ D = sys.argv[1]
 J = pd.read_excel(f'{D}/cad_checklist_judged.xlsx', sheet_name='一覧')
 J = J.rename(columns={'開始(JST)': 'start', '関東の気圧の尾根': 'ridge', '気圧配置': 'pattern', 'メモ': 'memo', '区分': 'grp', 'ビューアの No': 'vid'})
 E = pd.read_csv(f'{D}/cad_isobar_events.csv', parse_dates=['start'])
+# ユーザーによる後からの訂正(2026-12-21)。天気図の見直し
+FIX = {939: ('南岸低気圧', '期間の気圧配置を見直すと南岸低気圧'),
+       947: (None, '2/10 9時: 1030 hPa の高気圧が三陸沖、1008 hPa の前線を伴う低気圧が九州。これから南岸低気圧になる形(北東に高気圧・南西から低気圧)'),
+       940: (None, '気圧配置は CAD らしいが、熊谷あたりから北北西〜南南東に暖かい帯がある')}
+J['memo'] = J.memo.astype(object)
+for v, (p, m) in FIX.items():
+    k = J.vid == v
+    if p: J.loc[k, 'pattern'] = p
+    J.loc[k, 'memo'] = m
 X = J[['start', 'grp', 'vid', 'ridge', 'pattern', 'memo']].merge(E[['start', 'gs', 'gd', 'choshi', 'mito', 'cand_wp', 'cad', 'cad_day']], on='start')
 X['cand_wp'] = X.cand_wp.astype(bool); X['cad'] = X.cad.astype(bool)
 X.assign(start=X.start.dt.strftime('%Y-%m-%d %H')).to_csv(f'{D}/cad_chart_labels.csv', index=False)
