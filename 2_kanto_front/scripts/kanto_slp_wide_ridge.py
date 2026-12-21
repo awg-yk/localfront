@@ -75,7 +75,10 @@ L = ['# 関東の周りの官署で背景の気圧の面を決め、関東の尾
      f'尾根ありの事例の値が尾根なしより大きい組の割合: I {auc("inland"):.2f}、R(内陸 − 海岸) {auc("R"):.2f}', '']
 for g, s in J.groupby('ridge'):
     L.append(f'- 尾根 {g}: {len(s)}事例、I の中央値 {s.inland.median():.2f}、範囲 {s.inland.min():.2f}〜{s.inland.max():.2f} hPa')
-L += ['', '事例ごと:', '', J[['vid', 'grp', 'start', 'ridge', 'pattern', 'gs', 'inland', 'inland_max', 'R']].round(2).to_string(index=False), '']
+L += ['', '最終の判断(cad_judged)ごと:', '']
+for g, s_ in J.groupby('cad_judged'):
+    L.append(f'- {g}: {len(s_)}事例、I の中央値 {s_.inland.median():.2f}、I ≥ 0.5 hPa は {int((s_.inland >= 0.5).sum())}事例')
+L += ['', '事例ごと:', '', J[['vid', 'grp', 'start', 'ridge', 'cad_judged', 'pattern', 'gs', 'inland', 'inland_max', 'R']].round(2).to_string(index=False), '']
 for th in (0.5, 0.75, 1.0, 1.5):
     L.append(f'- I ≥ {th} hPa: 尾根あり {int((y_.inland >= th).sum())}/{len(y_)}、尾根なし {int((n_.inland >= th).sum())}/{len(n_)}、'
              f'南北向きの線124事例 {int((N.inland >= th).sum())}、全時刻の {(r >= th).mean() * 100:.1f}%')

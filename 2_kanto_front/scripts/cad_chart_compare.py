@@ -7,6 +7,7 @@
 使い方: python3 cad_chart_compare.py <data>
 """
 import sys
+import numpy as np
 import pandas as pd
 
 D = sys.argv[1]
@@ -16,13 +17,20 @@ E = pd.read_csv(f'{D}/cad_isobar_events.csv', parse_dates=['start'])
 # ユーザーによる後からの訂正(2026-12-21)。天気図の見直し
 FIX = {939: ('南岸低気圧', '期間の気圧配置を見直すと南岸低気圧'),
        947: (None, '2/10 9時: 1030 hPa の高気圧が三陸沖、1008 hPa の前線を伴う低気圧が九州。これから南岸低気圧になる形(北東に高気圧・南西から低気圧)'),
-       940: (None, '気圧配置は CAD らしいが、熊谷あたりから北北西〜南南東に暖かい帯がある')}
+       940: (None, '気圧配置は CAD らしいが、熊谷あたりから北北西〜南南東に暖かい帯がある。天気図の見直しで CAD ではないと判断'
+                   '(北東の高気圧が遠く寒気の補給なし。低気圧が抜けて冬型へ移る途中で、北西の風で西の山沿いが暖まった)')}
+# CAD かどうかの最終の判断(ユーザー)。尾根の有無とは別の列にする
+NOT_CAD = {940}
 J['memo'] = J.memo.astype(object)
 for v, (p, m) in FIX.items():
     k = J.vid == v
     if p: J.loc[k, 'pattern'] = p
     J.loc[k, 'memo'] = m
 X = J[['start', 'grp', 'vid', 'ridge', 'pattern', 'memo']].merge(E[['start', 'gs', 'gd', 'choshi', 'mito', 'cand_wp', 'cad', 'cad_day']], on='start')
+X['cad_judged'] = np.where(X.vid.isin(list(NOT_CAD)), 'CADでない', np.where(X.ridge == 'あり', 'CAD', 'CADでない'))
+# 移動性高気圧で「尾根あり」としたものは、高気圧そのものの張り出しを見た判断(ユーザー確認)。947 は北東に高気圧・南西から低気圧の CAD の配置なので除く
+X.loc[(X.ridge == 'あり') & (X.pattern == '移動性高気圧') & (X.vid != 947), 'cad_judged'] = '高気圧の張り出し'
+X.loc[X.ridge == '判断できない', 'cad_judged'] = '判断できない'
 X['cand_wp'] = X.cand_wp.astype(bool); X['cad'] = X.cad.astype(bool)
 X.assign(start=X.start.dt.strftime('%Y-%m-%d %H')).to_csv(f'{D}/cad_chart_labels.csv', index=False)
 
