@@ -292,7 +292,7 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.I != null ? `(内陸の気圧の高まり I ${e.I.toFixed(2)} hPa、地衡風 ${e.gs} m/s・${e.gd}°から、CAD の条件を満たす)` : ''}`;
+  $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}`;
   $('setnote').textContent = e.cad ? NOTE_CAD : NOTE;
   $('sl').value = fi;
 }
@@ -374,7 +374,7 @@ function fill() {
     if (c === 'front' ? !FRONT.has(e.cls) : c === 'cad' ? !e.cad : e.cls !== c) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.I != null ? ` ・I ${e.I.toFixed(2)} hPa` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
+    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.wp ? '' : ' ・上空の風なし'}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -441,7 +441,7 @@ window.addEventListener('hashchange', async () => {
 });
 // 事例の一覧を読む
 const NOTE = '格子法: 温度傾度の上位5%以上の線が50 km以上続き、暖かい側の風が冷たい側より南風成分か東風成分で2 m/s以上強く(関東では南と東が海)、6時間以上続く事例。';
-const NOTE_CAD = 'CAD(9事例): 226事例のうち、事例の間の平均の地衡風(12官署の海面気圧から求めた、等圧線に沿う風)が北東で 14.8 m/s 以上(11〜3月の上位10%)、かつ内陸の気圧の高まり I(関東の外の21官署で決めた広い範囲の気圧の面より、前橋・熊谷・宇都宮・秩父が平均で何 hPa 高いか)が 0.5 hPa 以上のもの。北東の地衡風 = 等圧線が北東〜南西に走り、内陸(北西側)の気圧が高い。番号は226事例の番号のまま。';
+const NOTE_CAD = 'CAD(9事例): 226事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり(気圧の曲がり具合が平均 − 標準偏差より小さく、前橋が両側より高い)、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例、1冬あたり5.3)。番号は226事例の番号のまま。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }
