@@ -1,4 +1,5 @@
 """前橋・銚子の現地気圧(時別値、気象庁の過去データのダウンロード)を読み、1つの表にする。
+11〜12月と1〜3月は別の zip なので、それぞれ読んでからつなげた(data/station_pressure_hourly.csv.gz、11〜3月)。
 使い方: python3 -I station_pressure_load.py <zip> <出力 csv.gz>
 """
 import sys, io, zipfile
