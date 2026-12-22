@@ -11,7 +11,7 @@ import sys, pickle
 import numpy as np, pandas as pd
 
 A = pickle.load(open(sys.argv[1], 'rb')); D = sys.argv[3]
-st = pd.read_csv(sys.argv[2]); st = st[st['標高(m)'] < 150]; names = [n for n in st['地点名'] if n in A]
+st = pd.read_csv(sys.argv[2]).replace({'地点名': {'つくば': 'つくば（館野）'}}); st = st[st['標高(m)'] < 150]; names = [n for n in st['地点名'] if n in A]
 IDX = pd.date_range('2009-11-01 01:00', '2025-04-01 00:00', freq='h')
 T = pd.DataFrame({n: A[n].temp.reindex(IDX) for n in names}); T[~IDX.isin(IDX[IDX.month.isin([11, 12, 1, 2, 3])])] = np.nan
 dep = T.sub(T.mean(axis=1), axis=0)
