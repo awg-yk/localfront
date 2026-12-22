@@ -55,6 +55,7 @@
 |---|---|---|
 | `kanto_nm_compare.py` | 条件を変えて比べる。**226事例の一覧も作る** | `nm_events_base.csv`、`nm_compare.md`、図 `2_frequency/nm_*` |
 | `kanto_grid_thresholds.py`、`kanto_grid_thresholds_plot.py` | しきい値の根拠の図 △ | 図 `1_method/thr_*` |
+| `kanto_speed_map_bypoint.py` | 速度・停滞の地図の分け方の比較(A 線全体、B 場所ごと。どちらも ±2 km/h、助言⑤) | `speed_map_bypoint.*`、図 `3_speed/` |
 | `kanto_thinning.py`、`kanto_thinning_summary.py` | 観測点を6地点抜いて検出し直す試し、1地点ずつ隠した気温の誤差(助言①) | `thinning/`(まとめは `summary.md`)、図 `4_compare/thinning_*` |
 | `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
 | `make_slide_reliability.py` | 助言①②の説明スライド用の図 | (スライドに直接入れる。保存しない) |
