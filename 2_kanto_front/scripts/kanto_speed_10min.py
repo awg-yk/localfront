@@ -29,7 +29,7 @@ S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]
 names = [n for n in S if n in T]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
 KS.A, KS.names, KS.xy, KS.mask, KS.THR = T, names, xy, mask, float(np.load(f'{D}/nm_runs.npz')['thrs'][1])
 XY = dict(zip(names, xy))
-E = pd.read_csv(f'{D}/nm_events_base.csv', parse_dates=['start']); E['end'] = pd.to_datetime(E.end, format='%Y-%m-%d %H')
+E = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']).set_index('event')
 E = E[(E.start >= '2023-11-01') & (E.start < '2024-04-01')].reset_index(drop=True)
 
 

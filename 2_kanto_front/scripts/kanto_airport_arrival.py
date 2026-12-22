@@ -63,7 +63,7 @@ if __name__ == '__main__':
     R = np.load(f'{D}/nm_runs.npz')
     KS.A, KS.names, KS.xy, KS.mask, KS.THR = A, names, xy, mask, float(R['thrs'][1])
     XY = dict(zip(names, xy))
-    E = pd.read_csv(f'{D}/nm_events_base.csv', parse_dates=['start']); E['end'] = pd.to_datetime(E.end, format='%Y-%m-%d %H')
+    E = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']).set_index('event')
     E = E[(E.start >= '2023-11-01') & (E.start < '2024-04-01')].reset_index(drop=True)
     print('事例', len(E), ' しきい値', KS.THR, flush=True)
 
