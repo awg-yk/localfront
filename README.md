@@ -73,22 +73,22 @@
 | `kanto_speed.py` → `kanto_speed_summary.py` | 1時間ごとの位置と速さ、停滞と移動の比較 | `speed_spans.csv`、`speed_hourly.csv`、`speed_events.csv`、`speed_summary.md` |
 | `kanto_speed_map.py` → `kanto_speed_map_bytype.py` | 場所ごとの速さと停滞の地図 | `speed_map_*`、図 `3_speed/speed_map*` |
 | `kanto_yamizo_drainage.py` | 八溝山地の冷気流 | `yamizo_drainage.md` |
-| `kanto_stall_terrain.py` | 停滞しやすい所と地形 ▲ | `stall_terrain_*` |
-| `kanto_onset.py` | 動き出す前の様子 ▲ | `onset_*` |
+| `kanto_stall_terrain.py` | 停滞しやすい所と地形 | `stall_terrain_*` |
+| `kanto_onset.py` | 動き出す前の様子 | `onset_*` |
 | `kanto_ew_motion.py`、`kanto_ew_passage.py` | 西側と東側の動き方 ▲ | `ew_*` |
 | `kanto_passage_speed_hourly.py`、`kanto_speed_hist.py`、`kanto_speed_compare.py` | 地点を通った時刻から出す速さ(方法2)と、分布の比べ ▲ | `passage*_hourly.csv`、`speed_hist.csv` |
-| `kanto_speed_10min.py` | 10分値と時別値の速さの比べ ▲ | `speed_10min*` |
+| `kanto_speed_10min.py` | 10分値と時別値の速さの比べ | `speed_10min*` |
 | `kanto_speed_drivers.py` | 前線を動かす風 ▲ | `speed_drivers_hourly.csv` |
 
 ### 6. 空港・藤部の方法・上空の風・天気図
 | スクリプト | 役目 | 結果 |
 |---|---|---|
 | `kanto_airport_share.py` | 空港の風向急変のうち、事例の期間中の割合 | `airport_share.md` |
-| `kanto_airport_arrival.py` | 空港に前線が来る時刻と速さ ▲ | `airport_arrival*`、`airport_passages.csv` |
+| `kanto_airport_arrival.py` | 空港に前線が来る時刻と速さ | `airport_arrival*`、`airport_passages.csv` |
 | `kanto_missed_fronts.py` | 時別値で見逃す急変 △ | `missed_fronts*` |
 | `kanto_fujibe.py`、`kanto_crossing.py` | 藤部 (1992) の方法との比べ(つくばが抜けた55地点。要修正) | `fujibe_*`、`crossing_*` |
 | `windprofiler_criterion.py`、`windprofiler_compare.py`、`windprofiler_case_plot.py` | 上空の風との比べ | `wp_compare*`、図 `5_windprofiler/` |
-| `kanto_wp_depth.py`、`kanto_synoptic_clues.py`、`make_synoptic_checklist.py` | 天気図で確かめるための手がかりと一覧表(助言④) ▲ | `wp_depth_*`、`synoptic_*` |
+| `kanto_wp_depth.py`、`kanto_synoptic_clues.py`、`make_synoptic_checklist.py` | 天気図で確かめるための手がかりと一覧表(助言④) | `wp_depth_*`、`synoptic_*` |
 
 ### 7. 事例ビューア(`viewer/`)
 `make_viewer_data.py`(226事例)→ `make_viewer_cad_ohara.py`(CAD の印)→ `make_viewer_cad_ohara_events.sh`(論文の方法の CAD 85事例。中で `make_viewer_ewwarm.py` を使う)→ `make_viewer_add_slp.py`(等圧線)。
