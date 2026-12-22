@@ -2,3 +2,6 @@
 __pycache__/
 2_kanto_front/viewer/*.json
 2_kanto_front/viewer/map.jpg
+# 作り直せる中間ファイル(kanto_profile_hourly.py / kanto_profile_runs.py)
+2_kanto_front/data/profile_hourly.csv.gz
+2_kanto_front/data/profile_runs*

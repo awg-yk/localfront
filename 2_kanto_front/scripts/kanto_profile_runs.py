@@ -1,0 +1,33 @@
+"""上下の風の形(①②③)を満たす時刻だけ、温度傾度のしきい値を緩めて前線の線を引き直す。
+  ① 勝浦の上空600〜1500 m のどこかで南風 ≥ 3 m/s  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s (強さは後で変えられるように、弱い方で計算)
+しきい値 = 11〜3月の全格子・全時刻の上位 10・20・30・40%。30 km 以上の線を残す。
+出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、長さ、傾度、dv、de、位置)、profile_runs_cells.npz
+使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
+import sys, pickle
+from multiprocessing import Pool
+import numpy as np, pandas as pd
+import kanto_grid as K
+from kanto_common import load_stations
+PCT = (10, 20, 30, 40)
+
+
+def flags(D):
+    P = pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True); mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
+    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v))
+
+
+def one(i):
+    F = K.interp(xy, T[i], mask); V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask); G, TFP, nx, ny = K.gradients(F); out = []
+    for p, th in zip(PCT, THR):
+        for r in K.front_runs(G, TFP, nx, ny, V, th, 30, U=U):
+            c = np.unique(np.round((r['xy'][:, 1] - K.GY[0, 0]) / K.DY).astype(int) * K.GX.shape[1] + np.round((r['xy'][:, 0] - K.GX[0, 0]) / K.DX).astype(int)); out.append((H[i], p, r['len_km'], r['G_mean'], r['dv'], r['de'], r['conv'], r['lat'], r['lon'], c))
+    return out
+
+
+if __name__ == '__main__':
+    HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index[(f.kat >= 3) & (f.kum >= 1) & (f.sfc < 1)]; print('風の形を満たす時刻', len(H), '/', len(f))
+    A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd'))
+    Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A
+    h = np.load(f'{D}/nm_grad_hist.npz'); a, b = h['hist'], h['bins']; a = a.sum(0) if a.ndim > 1 else a; c = np.cumsum(a) / a.sum(); THR = [float(b[np.searchsorted(c, 1 - p / 100)]) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))
+    with Pool(4) as p: R = [x for r in p.imap(one, range(len(H)), chunksize=32) for x in r]
+    d = pd.DataFrame([x[:9] for x in R], columns=['t', 'pct', 'len', 'G', 'dv', 'de', 'conv', 'lat', 'lon']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(x[9]) for x in R], cells=np.concatenate([x[9] for x in R]).astype(np.int32)); print(len(d), d.groupby('pct').size().to_dict())
