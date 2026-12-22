@@ -1,14 +1,15 @@
-"""ビューアの事例を、採用した条件の事例(event_exclusions.csv の246事例。234事例 + 外した12事例)と、論文の方法の CAD(85事例、番号1001〜)で作り直す。
+"""ビューアの事例を、採用した条件の事例(event_exclusions.csv。解析に使う事例 + 総観規模の前線として外した事例)と、論文の方法の CAD(85事例、番号1001〜)で作り直す。
 毎時のコマは make_viewer_data.py の frame(黒い太線 = 上位20%・50 km以上・風の差2 m/s以上・房総だけではない線)。背景の地図・地点・格子は今の events.json のものを使う。
 印: cls = 停滞・中間・移動(speed_events.csv)、分類外(速度が3時間分ない)、ex(外した。理由 ex)、cadoh(論文の CAD)。cad・cadp = CAD と重なる。nw = 以前の180事例(外したものを含む226)に重ならない。
   ks = 前線がほぼ鹿島灘の海岸だけにある(線のある時刻の半分以上で、どの線も半分より多くが 35.8°N 以北・140.35°E 以東)。
-使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer>   (次に make_viewer_add_slp.py)"""
+  rm = 条件を変える前の一覧(5つ目の引数)にあって、今の条件でなくなった事例(理由 ex。目で確かめるため)。
+使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer> [前の event_exclusions.csv]   (次に make_viewer_add_slp.py)"""
 import sys, json
 from multiprocessing import Pool
 import numpy as np, pandas as pd
 import kanto_grid as K, make_viewer_data as MV
-from kanto_profile_runs import threshold
-from kanto_profile_events import front_lines
+from kanto_profile_runs import threshold, flags
+from kanto_profile_events import front_lines, cold_front_share, COLD_SHARE
 
 
 def coast_only(D, X):
@@ -27,6 +28,9 @@ if __name__ == '__main__':
         if len(c): e.update(cad=True, cadp='、'.join(f'{q.start:%m/%d %H}時〜{q.end:%m/%d %H}時' for q in c.itertuples()))
         if r.new: e['nw'] = 1
         J.append(e)
+    if len(sys.argv) > 5:
+        B = pd.read_csv(sys.argv[5], parse_dates=['start', 'end']); B = B[~B.event.isin(X.event)]; sh_ = cold_front_share(flags(D), B)
+        for r, w in zip(B.itertuples(), sh_): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='熊谷の寒気の層が北西の風で厚い' if w >= COLD_SHARE else '熊谷の地上が東風'))
     F = X[X.excluded.isna()]
     for i, r in enumerate(C.itertuples()): J.append(dict(id=1001 + i, start=r.start, end=r.end, cls='cadoh', act=None, fr=F.event[(F.start <= r.end) & (F.end >= r.start)].tolist()))
     H = [pd.date_range(e['start'] - MV.PAD * one, e['end'] + MV.PAD * one, freq='h') for e in J]; allh = sorted({t for x in H for t in x}); print('事例', len(J), '時刻', len(allh), flush=True)

@@ -20,9 +20,24 @@ def threshold(D, pct=20):
 def flags(D): return flags_of(pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True))
 
 
+def cold_layer(P):
+    """熊谷の寒気の層 = 下(300 m)から続く北風の層。dep = 層の上端の高さ(m、なければ0、10高度のうち観測が4未満なら欠測)、cu = 層の中の東西の風の平均(正 = 西風、つまり北西寄り。負 = 北東寄り)"""
+    Z = np.arange(300, 3001, 300); U, V = (P[[f'kum_{c}{z}' for z in Z]].values for c in 'uv'); dep = np.full(len(P), np.nan); cu = dep.copy()
+    for i in range(len(P)):
+        ok = np.isfinite(V[i]); d = -1
+        if ok.sum() < 4: continue
+        for k in np.flatnonzero(ok):
+            if V[i, k] >= 0: break
+            d = k
+        dep[i] = 0 if d < 0 else Z[d]
+        if d >= 0: cu[i] = U[i, :d + 1][ok[:d + 1]].mean()
+    return dep, cu
+
+
 def flags_of(P):
+    dep, cu = cold_layer(P)
     mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
-    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v))
+    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu))
 
 
 def one(i):

@@ -1,21 +1,21 @@
-"""検出した246事例(kanto_profile_events.py)から、局地前線ではないと判定済みの事例を外して、解析に使う事例を決める(2026-12-22 採用)。
+"""検出した事例(kanto_profile_events.py)から、局地前線ではないと判定済みの事例を外して、解析に使う事例を決める(2026-12-22 採用)。
 
-外すもの: 天気図と上空の風を見たユーザーの判定(以前の226事例の番号で記録。events_226_judged.csv の label)で「総観規模の前線」「局地前線ではない」とした事例に重なる事例。
+外すもの: 天気図と上空の風を見たユーザーの判定(以前の226事例の番号で記録。events_226_judged.csv の label)で「総観規模の前線」「局地前線ではない」とした事例に重なるか、その前後6時間以内に続く事例(条件を変えて期間が短くなったときに、判定が外れないように)。
   ただし、外さないと判定・分類した以前の事例にも重なるときは残す(2つの事例が1つにつながったもの)。
   勝浦の南風が弱い事例を外す以前の条件(上空に南風なし)は、検出の条件①③に入ったので使わない。
-今の番号での目視の判定(events_judged_new.csv、2026-12-22 の鹿島灘の10事例)は label に書くだけで、外す理由には使わない。
+今の番号での目視の判定(events_judged_new.csv、2026-12-22 の20事例)は label に書くだけで、外す理由には使わない。
 入力: <data>/profile_events.csv、events_226_judged.csv
-出力: <data>/event_exclusions.csv(全246事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no。
+出力: <data>/event_exclusions.csv(全事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no。
 使い方: python3 kanto_event_select.py <data>
 """
 import sys
 import pandas as pd
-BAD = ('総観規模の前線', '局地前線ではない')
+BAD = ('総観規模の前線', '局地前線ではない'); PAD = pd.Timedelta('6h')
 
 if __name__ == '__main__':
     D = sys.argv[1]; E = pd.read_csv(f'{D}/profile_events.csv', parse_dates=['start', 'end']).rename(columns=dict(no='event')); J = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); lab, exc = [], []
     for r in E.itertuples():
-        q = J[(J.start <= r.end) & (J.end >= r.start)]; b = q[q.label.isin(BAD)]; ok = q[q.excluded.isna()]
+        q = J[(J.start <= r.end) & (J.end >= r.start)]; b = J[J.label.isin(BAD) & (J.start <= r.end + PAD) & (J.end >= r.start - PAD)]; ok = q[q.excluded.isna()]
         lab.append(';'.join(dict.fromkeys(q.label.dropna()))); exc.append(b.label.iloc[0] if len(b) and not len(ok) else '')
         if len(b) and len(ok): print('残す(以前の外した事例と残した事例の両方に重なる):', r.event, r.start, q[['event', 'label', 'excluded']].values.tolist())
     U = pd.read_csv(f'{D}/events_judged_new.csv').set_index('event').label; lab = [l or U.get(e, '') for l, e in zip(lab, E.event)]; E['label'], E['excluded'] = lab, exc; E.to_csv(f'{D}/event_exclusions.csv', index=False); k = E[E.excluded == '']; k[['event', 'start', 'end']].to_csv(f'{D}/speed_spans.csv', index=False)

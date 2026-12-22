@@ -1,11 +1,12 @@
 """上下の風の形と、緩めた温度傾度で、局地前線の候補の事例を作る(2026-12-22 ユーザーが採用)。
 時刻ごとの条件(すべて): 温度傾度 上位20%以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上の線がある / ①勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s(2026-12-22 に「どこかで ≥ 3 m/s」から変更)
-  ②熊谷の地上の南風成分 < 1 m/s / ③熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s。上空の観測がない時刻は、①③のうち観測がない方を問わない。
+  ②熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / ③熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s。上空の観測がない時刻は、①③のうち観測がない方を問わない。
   房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
 事例: 条件を満たす時刻が6時間以上続く(1時間の途切れは可)。さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
+  寒冷前線型を外す: 熊谷の寒気の層(下から続く北風の層)が北西寄りの風で1200 m 以上ある時刻が、事例の半分以上(総観規模の寒冷前線は北西、CAD は北東の風。2026-12-22 に②の東風とともに追加)。
   抜け = 空気が乾いているなどで風を測れない高さ。前後12時間に1つも観測がなければ装置の停止とみなし、抜けに数えない。
 除く期間: 2014-01-10 10時〜03-27 16時(熊谷と勝浦の両方の上空の観測がない。ユーザー判断 2026-12-22)。
-出力: <data>/profile_events.csv(old = 重なる今の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、nokat/nokum = 上空の観測がない時刻の割合。番号 no は、最初に採用したときの271事例の番号 event_numbers.csv を期間の重なりで引き継ぐ。どれにも重ならない、または2つに分かれた事例の短い方は 272 から)
+出力: <data>/profile_events.csv(old = 重なる今の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、nokat/nokum = 上空の観測がない時刻の割合。番号 no は、最初に採用したときの271事例の番号 event_numbers.csv を期間の重なりで引き継ぐ。どれにも重ならない、または2つに分かれた事例の短い方は新しい番号)
 使い方: python3 kanto_profile_events.py <data>"""
 import sys
 import numpy as np, pandas as pd
@@ -13,12 +14,18 @@ import kanto_grid as K
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
+COLD_H, COLD_SHARE = 1200, .5   # 寒冷前線型: 熊谷の寒気の層が北西寄りの風でこの高さ以上ある時刻が、事例のこの割合以上なら外す(北東寄りの風なら CAD なので外さない)
 GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
 
 def shape_ok(f):
     """上下の風の形①②③を満たす時刻(観測がない方は問わない)"""
-    ge = lambda s, a: (s >= a) | s.isna(); return ge(f.katm, 2) & ge(f.kum, 1) & ~(f.sfc >= 1)
+    ge = lambda s, a: (s >= a) | s.isna(); return ge(f.katm, 2) & ge(f.kum, 1) & ~(f.sfc >= 1) & ~(f.sfcu <= -1)
+
+
+def cold_front_share(f, E):
+    """事例の中で、熊谷の寒気の層が北西寄りの風で COLD_H m 以上ある時刻の割合(観測がない時刻は数えない)"""
+    g = ((f.dep >= COLD_H) & (f.cu > 0)).astype(float).where(f.dep.notna()); return np.array([g[a:b].mean() for a, b in zip(E.start, E.end)])
 
 
 def numbers(D, E):
@@ -61,7 +68,7 @@ if __name__ == '__main__':
     D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R['boso'] = boso_share(D); R = R[(R.boso <= .5) & (R.pct == 20) & (R.len >= 50) & ((R.dv >= 2) | (R.de >= 2))]
     out = (f.index >= GAP[0]) & (f.index <= GAP[1])
     E = events(shape_ok(f).values & np.asarray(f.index.isin(R.t)) & ~out, f.index, 6)
-    m = missing(D); E['miss'] = [round(m[a:b].mean(), 2) for a, b in zip(E.start, E.end)]; print('抜けの条件の前', len(E)); E = E[~(E.miss > MISS_MAX)].reset_index(drop=True)
+    m = missing(D); ms = np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]); E['miss'] = ms.round(2); print('抜けの条件の前', len(E)); E = E[~(ms > MISS_MAX)].reset_index(drop=True); nw = cold_front_share(f, E); E['nwcold'] = nw.round(2); print('寒冷前線型の条件の前', len(E)); E = E[~(nw >= COLD_SHARE)].reset_index(drop=True)
     X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int)
