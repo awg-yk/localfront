@@ -4,8 +4,8 @@
 2. スタート地点の0.05°の格子でまとめる(中央値)。1つの格子に1つの事例が何時間もいたときは、時刻の中央値 v をその事例の速度とする。
    向き(ux, uy)は、速度が v に一番近い時刻の、冷たい側への単位ベクトル。
 出力1: <data>/speed_cell_events.csv.gz(1行 = 格子 × 事例。分類は kanto_speed_cells.py)
-出力2: 図 <figures>/3_speed/arrows_cells.png(暖気移流・寒気移流 = 5事例以上の格子の代表の矢印。長さは地図の縮尺どおりの速さの中央値、向きは平均。停滞 = 事例数)
-使い方: python3 kanto_speed_arrows.py <hourly.pkl> <stations.csv> <data> <figures> <viewer> <標高タイル>
+出力2: 図 <figures>/3_speed/arrows_cells.png(3枚とも10事例以上の格子だけ = NMIN_CELL。暖気移流・寒気移流は代表の矢印で、長さは地図の縮尺どおりの速さの中央値、向きは平均。停滞は事例数の丸)
+使い方: python3 kanto_speed_arrows.py <hourly.pkl> <stations.csv> <data> <figures> <viewer> <標高タイル>   (<hourly.pkl> を - にすると、計算を省いて図だけ描き直す)
 """
 import sys
 from multiprocessing import Pool
@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_speed as KS, kanto_speed_map as M
 from kanto_dem import load_dem
 from kanto_speed_cells import cell_events
-plt.rcParams['font.family'] = 'IPAGothic'; COL = dict(adv='#B8451A', stall='#6A51A3', ret='#2B5C8A'); NM = dict(adv='暖気移流(冷たい側へ)', stall='停滞(2 km/h 未満)', ret='寒気移流(暖かい側へ)'); INK = '#13213C'
+plt.rcParams['font.family'] = 'IPAGothic'; COL = dict(adv='#B8451A', stall='#6A51A3', ret='#2B5C8A'); NM = dict(adv='暖気移流(冷たい側へ)', stall='停滞(2 km/h 未満)', ret='寒気移流(暖かい側へ)'); INK = '#13213C'; NMIN_CELL = 10
 
 def one(arg):
     e, s, f = arg; H = pd.date_range(s, f, freq='h'); st = [KS.hour_state(t) for t in H]; out = []
@@ -33,15 +33,16 @@ def one(arg):
 
 if __name__ == '__main__':
     HP, SP, D, Fg, VW, DEM = sys.argv[1:7]; sp = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
-    with Pool(None, initializer=M.init, initargs=(HP, SP, D)) as p: g = pd.concat([r for r in p.imap_unordered(one, [(int(r.event), r.start, r.end) for r in sp.itertuples()], chunksize=4) if r is not None])
-    h = np.hypot(g.ux, g.uy); g['ux'] /= h; g['uy'] /= h; g['lat'] = (g.iy * .05).round(2); g['lon'] = (g.ix * .05).round(2)
-    g.rename(columns=dict(e='event'))[['lat', 'lon', 'event', 'm', 'n', 'ux', 'uy']].rename(columns=dict(m='v')).sort_values(['lat', 'lon', 'event']).round(3).to_csv(f'{D}/speed_cell_events.csv.gz', index=False)
+    if HP != '-':
+        with Pool(None, initializer=M.init, initargs=(HP, SP, D)) as p: g = pd.concat([r for r in p.imap_unordered(one, [(int(r.event), r.start, r.end) for r in sp.itertuples()], chunksize=4) if r is not None])
+        h = np.hypot(g.ux, g.uy); g['ux'] /= h; g['uy'] /= h; g['lat'] = (g.iy * .05).round(2); g['lon'] = (g.ix * .05).round(2)
+        g.rename(columns=dict(e='event'))[['lat', 'lon', 'event', 'm', 'n', 'ux', 'uy']].rename(columns=dict(m='v')).sort_values(['lat', 'lon', 'event']).round(3).to_csv(f'{D}/speed_cell_events.csv.gz', index=False)
     g = cell_events(D); print(len(g), g.type.value_counts().to_dict())
     E, sea, px, py = load_dem(VW, DEM); bg = matplotlib.colors.ListedColormap(['#F6F4EE', '#D3E4F2']); fig, ax = plt.subplots(1, 3, figsize=(30, 11), gridspec_kw=dict(wspace=.03))
     for x, ty in zip(ax, COL):
         x.imshow(np.where(sea, 1., 0.), cmap=bg, extent=(0, E.shape[1], E.shape[0], 0)); x.contour(np.where(np.isnan(E), 0, E), levels=[200], colors='#A79A7C', linewidths=.8, origin='upper', extent=(0, E.shape[1], E.shape[0], 0))
         x.set_xlim(px(138.95), px(140.95)); x.set_ylim(py(34.98), py(36.76)); x.set_xticks([]); x.set_yticks([]); x.set_title(NM[ty], fontsize=38, color=INK, pad=12)
-        q = g[g.type == ty].groupby(['lat', 'lon']).agg(n=('v', 'size'), v=('v', 'median'), ux=('ux', 'mean'), uy=('uy', 'mean')).reset_index(); q = q[q.n >= 5]; X, Y = px(q.lon.values), py(q.lat.values)
+        q = g[g.type == ty].groupby(['lat', 'lon']).agg(n=('v', 'size'), v=('v', 'median'), ux=('ux', 'mean'), uy=('uy', 'mean')).reset_index(); q = q[q.n >= NMIN_CELL]; X, Y = px(q.lon.values), py(q.lat.values)
         if ty == 'stall':
             x.scatter(X, Y, s=q.n * 6, color=COL[ty], alpha=.75, lw=0)
             for k in (10, 30, 60): x.scatter([], [], s=k * 6, color=COL[ty], alpha=.75, label=f'{k}事例')
