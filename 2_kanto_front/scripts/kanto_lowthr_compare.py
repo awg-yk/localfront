@@ -42,7 +42,7 @@ for k, xw in itertools.product(range(len(THRS)), XS):
     ov = lambda a, b: bool(((E.s <= b) & (E.e >= a)).any())
     hit = lambda d: bool(((E.s <= d + pd.Timedelta('23h')) & (E.e >= d)).any())
     night = ((E.s.dt.hour >= 15) & (E.s.dt.hour < 21)).mean() * 100 if len(E) else np.nan
-    rows.append(dict(pct=f'上位{PCTS[k]}%', thr=THRS[k], onshore={None: 'なし', 'A': f'暖かい側の海からの風 {v} m/s以上', 'B': f'地衡風 {v} m/s以上'}[kind],
+    rows.append(dict(pct=f'上位{int(PCTS[k])}%', thr=round(float(THRS[k]), 1), onshore={None: 'なし', 'A': f'暖かい側の海からの風 {v} m/s以上', 'B': f'地衡風 {v} m/s以上'}[kind],
                      events=len(E), per_winter=round(len(E) / 16, 1), night_start=round(night),
                      vis_front=f'{sum(map(hit, LF))}/{len(LF)}', vis_not=f'{sum(map(hit, LN))}/{len(LN)}',
                      cad=f'{sum(ov(c.start, c.end) for c in C.itertuples())}/85',
