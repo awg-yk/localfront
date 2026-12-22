@@ -6,7 +6,7 @@
 【対象】 (1) 0.05°セルごとの事例数 (2) 月・開始時刻の割合 (3) 3時間の区切りの動き方の割合 (4) 地域ごとの速さ (5) セルごとの速さ・停滞の地図
 【観測点の抜き方との比較】 kanto_thinning.py の無作為20通りの幅と、同じ 10〜90% の幅で比べる。
 分かるのは「どの冬・どの事例が入ったか」による幅だけで、しきい値や補間の仕方による違いは入らない。
-出力: <data>/bootstrap/summary.md、cells.csv、speed_cells.csv、<figures>/4_compare/bootstrap_maps.png、bootstrap_bars.png、bootstrap_speed.png
+出力: <data>/bootstrap/summary.md、cells.csv、speed_cells.csv、bars.csv、<figures>/4_compare/bootstrap_maps.png、bootstrap_bars.png、bootstrap_speed.png
 使い方: python3 kanto_bootstrap.py <data> <figures> <viewer> <標高タイルのフォルダ>
 """
 import sys, os, json, math
@@ -88,6 +88,10 @@ for nm, f in REG.items():
         e = P[(P.type == ty) & f(P)].groupby('ei').v.median().abs(); b = wmed(e.values, W[:, e.index]); r[ty] = (float(e.median()), *ci(b), len(e), b)
     RS[nm] = r; d = ci(r['adv'][4] - r['ret'][4]); g = lambda x: f'{x[0]:.1f}({x[1]:.1f}〜{x[2]:.1f})、{x[3]}事例'
     md.append(f"| {nm} | {g(r['adv'])} | {g(r['ret'])} | {r['adv'][0] - r['ret'][0]:+.1f}({d[0]:+.1f}〜{d[1]:+.1f}) |")
+
+bars = [(k, l, a, *c) for k, labs, v, b in (('month', MO, mv, mb), ('hour', HL, hv, hbs)) for l, a, *c in zip(labs, v, *ci(b))]
+bars += [(ty, nm, *RS[nm][ty][:3]) for ty in ('adv', 'ret') for nm in REG]
+pd.DataFrame(bars, columns=['kind', 'label', 'value', 'lo95', 'hi95']).round(2).to_csv(f'{O}/bars.csv', index=False)      # 月・時刻・地域の速さと95%の幅(スライドの図にも使う)
 
 # (5) セルごとの速さと停滞
 MAP = {}; rows = []

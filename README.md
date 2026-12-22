@@ -57,6 +57,7 @@
 | `kanto_grid_thresholds.py`、`kanto_grid_thresholds_plot.py` | しきい値の根拠の図 △ | 図 `1_method/thr_*` |
 | `kanto_thinning.py`、`kanto_thinning_summary.py` | 観測点を6地点抜いて検出し直す試し、1地点ずつ隠した気温の誤差(助言①) | `thinning/`(まとめは `summary.md`)、図 `4_compare/thinning_*` |
 | `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
+| `make_slide_reliability.py` | 助言①②の説明スライド用の図 | (スライドに直接入れる。保存しない) |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
 | `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、226事例との重なり | `cad_ohara_*` |
 
