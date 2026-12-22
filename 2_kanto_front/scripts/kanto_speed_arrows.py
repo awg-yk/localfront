@@ -4,7 +4,7 @@
 2. スタート地点の0.05°の格子でまとめる(中央値)。1つの格子に1つの事例が何時間もいたときは、時刻の中央値 v をその事例の速度とする。
    向き(ux, uy)は、速度が v に一番近い時刻の、冷たい側への単位ベクトル。
 出力1: <data>/speed_cell_events.csv.gz(1行 = 格子 × 事例。分類は kanto_speed_cells.py)
-出力2: 図 <figures>/3_speed/arrows_cells.png(3枚とも10事例以上の格子だけ = NMIN_CELL。暖気移流・寒気移流は代表の矢印で、長さは地図の縮尺どおりの速さの中央値、向きは平均。停滞は事例数の丸)
+出力2: 図 <figures>/3_speed/arrows_cells.png(3枚とも1事例以上の格子をすべて描く = NMIN_CELL。暖気移流・寒気移流は代表の矢印で、長さは地図の縮尺どおりの速さの中央値、向きは平均。停滞は事例数の丸)
 使い方: python3 kanto_speed_arrows.py <hourly.pkl> <stations.csv> <data> <figures> <viewer> <標高タイル>   (<hourly.pkl> を - にすると、計算を省いて図だけ描き直す)
 """
 import sys
@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_speed as KS, kanto_speed_map as M
 from kanto_dem import load_dem
 from kanto_speed_cells import cell_events
-plt.rcParams['font.family'] = 'IPAGothic'; COL = dict(adv='#B8451A', stall='#6A51A3', ret='#2B5C8A'); NM = dict(adv='暖気移流(冷たい側へ)', stall='停滞(2 km/h 未満)', ret='寒気移流(暖かい側へ)'); INK = '#13213C'; NMIN_CELL = 10
+plt.rcParams['font.family'] = 'IPAGothic'; COL = dict(adv='#B8451A', stall='#6A51A3', ret='#2B5C8A'); NM = dict(adv='暖気移流(冷たい側へ)', stall='停滞(2 km/h 未満)', ret='寒気移流(暖かい側へ)'); INK = '#13213C'; NMIN_CELL = 1
 
 def one(arg):
     e, s, f = arg; H = pd.date_range(s, f, freq='h'); st = [KS.hour_state(t) for t in H]; out = []
@@ -45,7 +45,7 @@ if __name__ == '__main__':
         q = g[g.type == ty].groupby(['lat', 'lon']).agg(n=('v', 'size'), v=('v', 'median'), ux=('ux', 'mean'), uy=('uy', 'mean')).reset_index(); q = q[q.n >= NMIN_CELL]; X, Y = px(q.lon.values), py(q.lat.values)
         if ty == 'stall':
             x.scatter(X, Y, s=q.n * 6, color=COL[ty], alpha=.75, lw=0)
-            for k in (10, 30, 60): x.scatter([], [], s=k * 6, color=COL[ty], alpha=.75, label=f'{k}事例')
+            for k in (1, 10, 30, 60): x.scatter([], [], s=k * 6, color=COL[ty], alpha=.75, label=f'{k}事例')
             x.legend(fontsize=29, loc='upper left', framealpha=.95, handletextpad=.3, borderpad=.3, labelspacing=.3)
         else:
             z = np.hypot(q.ux, q.uy) / q.v.values; x.quiver(X, Y, px(q.lon.values + (q.ux / z).values / K.KX) - X, py(q.lat.values + (q.uy / z).values / K.KY) - Y, angles='xy', scale_units='xy', scale=1, color=COL[ty], width=.0036, headwidth=3.6, headlength=4, headaxislength=3.6)
