@@ -1,9 +1,8 @@
-"""格子ごと・事例ごとの移動速度と、暖気移流・停滞・寒気移流の分類(2026-12-22 にユーザーが決めた分け方)。
+"""格子ごと・事例ごとの移動速度の分類(2026-12-22 にユーザーが決めた分け方)。
 
-1. 前線の線の点ごとの速度(3時間の移動、speed_points_w3.csv.gz)を、0.05°の格子 × 事例 × 時刻でまとめる(中央値)。
-2. 格子 × 事例ごとに、その事例の線がその格子を通った時刻の中央値を、その格子でのその事例の移動速度 v とする(正 = 冷たい側へ)。
-3. v ≥ +2 km/h は暖気移流(adv)、v ≤ −2 km/h は寒気移流(ret)、その間は停滞(stall)。
-   1つの格子で1事例は必ずどれか1つに入る。同じ格子を行って戻った事例は、差し引きで小さくなれば停滞になる(停滞の約13%)。
+速度は kanto_speed_arrows.py が計算する: その格子にいた前線が、次の1時間で前線に直角な向きに何km動いたか(正 = 冷たい側へ)。
+同じ事例が何時間もその格子にいたときは中央値。v ≥ +2 km/h は暖気移流(adv)、v ≤ −2 km/h は寒気移流(ret)、その間は停滞(stall)。
+1つの格子で1事例は必ずどれか1つに入る。
 """
 import numpy as np, pandas as pd
 V0 = 2.0                                     # 停滞とみなす速さの上限 [km/h]
@@ -15,12 +14,8 @@ REG = {'関東全体': lambda d: d.lat > 0, '36.0°N以北': lambda d: d.lat >= 
 
 
 def cell_events(data):
-    """1行 = 格子 × 事例。lat, lon は格子の中心、v は移動速度 [km/h]、n は通った時刻の数、type は分類。"""
-    P = pd.read_csv(f'{data}/speed_points_w3.csv.gz')
-    P['lat'] = (np.round(P.lat / 0.05) * 0.05).round(2); P['lon'] = (np.round(P.lon / 0.05) * 0.05).round(2)
-    s = P.groupby(['lat', 'lon', 'event', 't']).v.median().reset_index()
-    c = s.groupby(['lat', 'lon', 'event']).v.agg(v='median', n='size').reset_index()
-    c['type'] = np.where(c.v >= V0, 'adv', np.where(c.v <= -V0, 'ret', 'stall')); return c
+    """1行 = 格子 × 事例。lat, lon は格子の中心、v は移動速度 [km/h]、n はその格子にいた時刻の数、ux, uy は冷たい側への向き、type は分類。"""
+    c = pd.read_csv(f'{data}/speed_cell_events.csv.gz'); c['type'] = np.where(c.v >= V0, 'adv', np.where(c.v <= -V0, 'ret', 'stall')); return c
 
 
 def region_speed(C, ty, f):

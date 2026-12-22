@@ -28,7 +28,7 @@
 | 前線の線をどう引くか | `figures/1_method/explain_grid_method.png` |
 | どこに多いか | `figures/2_frequency/grid_cells_winter.png` |
 | 何月・何時に多いか | `figures/2_frequency/grid_front_monthly_bar.png`、`grid_cells_winter_time.png` |
-| どこで速いか・止まるか | `figures/3_speed/speed_map_bytype_relief.png` |
+| どこで速いか・止まるか、どちらへ進むか | `figures/3_speed/arrows_cells.png` |
 | 226事例の一覧と速さ | `data/speed_spans.csv`(全226事例の期間)、`data/speed_events.csv`(速さが求まった214事例) |
 
 ## スクリプト・結果・図の対応(`2_kanto_front/`)
@@ -74,11 +74,11 @@
 | スクリプト | 役目 | 結果 |
 |---|---|---|
 | `kanto_speed.py` → `kanto_speed_summary.py` | 1時間ごとの位置と速さ、停滞と移動の比較 | `speed_spans.csv`、`speed_hourly.csv`、`speed_events.csv`、`speed_summary.md` |
-| `kanto_speed_map.py` → `kanto_speed_cells.py`(分け方) → `kanto_speed_map_bytype.py` | 場所ごとの速さと停滞の地図。格子ごとに各事例の速度を出し、2 km/h 未満は停滞、以上は暖気移流・寒気移流 | `speed_map_*`、図 `3_speed/speed_map*` |
+| `kanto_speed_arrows.py` → `kanto_speed_cells.py`(分け方) → `kanto_speed_map_bytype.py` | その格子にいた前線が次の1時間にどちらへ何km動くかを、格子ごと・事例ごとに計算。2 km/h 未満は停滞、以上は暖気移流・寒気移流。矢印の図と色の地図 | `speed_cell_events.csv.gz`、`speed_map_bytype.*`、図 `3_speed/arrows_cells.png`、`speed_map_bytype_relief.png` |
+| `kanto_speed_map.py` | 線の点ごとの速度(1時間・3時間、移動の真ん中の位置)。八溝山地の解析で使う | `speed_points_w*.csv.gz`、図 `3_speed/speed_map.png` |
 | `explain_speed_cell.py` | 1つの格子の速度と分類の決め方の説明図(実例) | 図 `1_method/explain_speed_cell.png` |
 | `explain_cell_arrows.py` | 1つの格子を通った全事例の、1時間の移動を矢印で重ねた図 | 図 `1_method/cell_arrows_*.png` |
 | `explain_cell_phases.py` | 1つの格子で、1つの事例が暖気移流→停滞→寒気移流と変わる実例の図 | 図 `1_method/cell_phases.png` |
-| `explain_all_arrows.py` | 全格子の1時間の移動の矢印(全部の矢印、格子ごとの代表の矢印) | 図 `3_speed/arrows_all.png`、`3_speed/arrows_cells.png` |
 | `kanto_yamizo_drainage.py` | 八溝山地の冷気流 | `yamizo_drainage.md` |
 | `kanto_stall_terrain.py` | 停滞しやすい所と地形 | `stall_terrain_*` |
 | `kanto_onset.py` | 動き出す前の様子 | `onset_*` |

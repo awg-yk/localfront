@@ -37,7 +37,7 @@ R = [('関東全体', '関東全体'), ('36.0°N以北', '36.0°N以北'), ('埼
 for j, (ty, c, l) in enumerate((('adv', '#B9471A', '暖気移流(冷たい側へ)'), ('ret', '#2F5D8A', '寒気移流(暖かい側へ)'))):
     b = B[B.kind == ty].set_index('label').loc[[r[0] for r in R]]; y = -np.arange(len(R)) - (j - .5) * .34
     ax[2].errorbar(b.value, y, xerr=[(b.value - b.lo95).clip(0), (b.hi95 - b.value).clip(0)], fmt='os'[j], ms=9, color=c, capsize=5, lw=2.4, capthick=2.2, label=l)
-ax[2].set_yticks(-np.arange(len(R)), [r[1] for r in R], fontsize=14); ax[2].set_xlim(0, 15.5); ax[2].set_ylim(-len(R) + .4, 1.35); ax[2].tick_params(axis='x', labelsize=14); ax[2].set_title('地域ごとの速さ (km/h)', fontsize=16, fontweight='bold')
+ax[2].set_yticks(-np.arange(len(R)), [r[1] for r in R], fontsize=14); ax[2].set_xlim(0, 9.5); ax[2].set_ylim(-len(R) + .4, 1.35); ax[2].tick_params(axis='x', labelsize=14); ax[2].set_title('地域ごとの速さ (km/h)', fontsize=16, fontweight='bold')
 ax[2].legend(frameon=False, loc='upper right', ncol=2, fontsize=13.5, borderpad=0, handletextpad=.3, columnspacing=1)
 for a in ax: a.spines[['top', 'right']].set_visible(False)
 fig.savefig(f'{OUT}/slide_bootstrap.png', dpi=208, facecolor='white')
