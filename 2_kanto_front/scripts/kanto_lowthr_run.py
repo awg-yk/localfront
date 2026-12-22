@@ -48,6 +48,6 @@ if __name__ == '__main__':
         out = []
         for r in p.imap_unordered(runs_winter, range(2009, 2025)): out.append(r); print(f'{len(out)}/16', flush=True)
     R = np.concatenate(out)
-    np.savez_compressed(f'{O}/nm_runs_low.npz', **{c: R[:, i] for i, c in enumerate(
+    np.savez_compressed(f'{O}/nm_runs_low.npz', **{c: R[:, i].astype('int64' if c == 't' else 'int8' if c == 'k' else 'float32') for i, c in enumerate(
         ['t', 'k', 'len', 'G', 'dv', 'de', 'lat', 'lon', 'wu', 'wv', 'cu', 'cv'])}, thrs=np.array(THRS), pcts=np.array(PCTS))
     print('候補ライン', len(R))
