@@ -4,7 +4,7 @@
 【月・時刻】 事例の開始の月と時刻。4〜10月(2010〜2025年の16年、nm_events_other.csv の6時間以上の事例)にも、同じ勝浦の上空の南風の条件(1.5 m/s 以上、観測なしは残す)を当てはめて比べる。
   4〜10月は天気図での確認をしていないので、総観規模の前線を外していない。
 出力: <data>/event_freq.md、event_freq_cells.csv、nm_events_other_wp.csv(4〜10月の6時間以上の事例と勝浦の南風)、
-      <figures>/2_frequency/events_map.png(地図。海の上の格子は薄い色、黒点 = 観測点)、events_month_hour.png(月・時刻)
+      <figures>/2_frequency/events_map.png(地図)、events_month_hour.png(月・時刻)
 使い方: python3 kanto_event_freq.py <data> <figures> <viewer> <標高タイルのフォルダ>
 """
 import sys
@@ -60,9 +60,8 @@ open(f'{D}/event_freq.md', 'w').write('\n'.join(md) + '\n'); print('\n'.join(md)
 E, sea, px, py = load_dem(VW, DEM); C = c.reshape(NY, NX)
 fig, a = plt.subplots(figsize=(7.4, 7.6), layout='constrained'); a.imshow(sea.astype(float), cmap=ListedColormap(['#F6F4EE', '#D3E4F2']), extent=(0, E.shape[1], E.shape[0], 0), interpolation='nearest'); a.contour(np.where(sea, -1, np.nan_to_num(E, nan=0)), levels=[200], colors='#A69468', linewidths=.8); cm, nr = plt.get_cmap('YlOrRd'), plt.Normalize(0, C.max())
 for i, j in zip(*np.nonzero(C >= 5)):
-    xa, xb, ya, yb = px(K.LON[j] - .025), px(K.LON[j] + .025), py(K.LAT[i] + .025), py(K.LAT[i] - .025); a.add_patch(plt.Rectangle((xa, ya), xb - xa, yb - ya, color=cm(nr(C[i, j])), alpha=.3 if sea[int(py(K.LAT[i])), int(px(K.LON[j]))] else .85, lw=0))   # 海の上は観測点がなく位置が不確かなので薄くする
+    xa, xb, ya, yb = px(K.LON[j] - .025), px(K.LON[j] + .025), py(K.LAT[i] + .025), py(K.LAT[i] - .025); a.add_patch(plt.Rectangle((xa, ya), xb - xa, yb - ya, color=cm(nr(C[i, j])), alpha=.85, lw=0))
 a.contour(sea.astype(float), levels=[.5], colors='#14213D', linewidths=1.1)
-st = pd.read_csv(f'{D}/kanto_amedas_stations_alt200.csv'); a.scatter(px(st['経度'].values), py(st['緯度'].values), s=13, color='#14213D', edgecolor='white', lw=.6, zorder=5)
 a.set_xlim(px(138.95), px(140.95)); a.set_ylim(min(py(34.85), E.shape[0]), py(36.8)); a.axhline(py(35.8), color='#14213D', lw=1, ls=':'); a.set_xticks([]); a.set_yticks([])
 cb = fig.colorbar(plt.cm.ScalarMappable(nr, cm), ax=a, shrink=.8, pad=.01); cb.set_label('事例数(格子ごと、5事例以上)', fontsize=17); cb.ax.tick_params(labelsize=15)
 fig.savefig(f'{Fg}/2_frequency/events_map.png', dpi=150, facecolor='white'); plt.close(fig)
