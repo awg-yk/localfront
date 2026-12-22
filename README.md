@@ -78,6 +78,7 @@
 | `explain_speed_cell.py` | 1つの格子の速度と分類の決め方の説明図(実例) | 図 `1_method/explain_speed_cell.png` |
 | `explain_cell_arrows.py` | 1つの格子を通った全事例の、1時間の移動を矢印で重ねた図 | 図 `1_method/cell_arrows_*.png` |
 | `explain_cell_phases.py` | 1つの格子で、1つの事例が暖気移流→停滞→寒気移流と変わる実例の図 | 図 `1_method/cell_phases.png` |
+| `explain_all_arrows.py` | 全格子の1時間の移動の矢印(全部の矢印、格子ごとの代表の矢印) | 図 `3_speed/arrows_all.png`、`3_speed/arrows_cells.png` |
 | `kanto_yamizo_drainage.py` | 八溝山地の冷気流 | `yamizo_drainage.md` |
 | `kanto_stall_terrain.py` | 停滞しやすい所と地形 | `stall_terrain_*` |
 | `kanto_onset.py` | 動き出す前の様子 | `onset_*` |
