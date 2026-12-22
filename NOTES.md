@@ -950,3 +950,10 @@ matplotlib は pip で導入が必要だった。
   移動速度が求まるのは226事例のうち214事例(残り12は分類外)。CAD と重なる9事例はすべて求まる(移動5、停滞4)。
 - 書き方の注意: 9事例は CAD の中でも温度傾度がはっきりしたものだけなので、その速度を CAD 全体の値としては言わない。CAD 85事例の残り76は226事例に入らない(限界として書く)。
 - 2026-12-22 のしきい値を下げる試行、CAD の期間だけ下げる試行、観測点の気温差で沿岸前線を検出する試行は、どれも採用しない(記録として残す)。
+
+### ファイルの整理(2026-12-22)
+- 採用しなかった方法と古い結果を、`archive/` のテーマ別フォルダへ移した(削除はしていない)。以前の `archive/scripts`・`data`・`figures` は `archive/1_early_methods/` の中。
+  この記録の中の `2_kanto_front/...` のパスで見つからないものは、`archive/` の中にある(`archive/README.md`)。整理前の状態は 1a2c917。
+- README をスクリプト・結果・図の対応表に書き直した。
+- 整理の途中で分かったこと: 226事例に統一したあとも、次の結果は145事例(上位3%)のまま(2026-12-21 08:09 の作成)。
+  ew_motion、ew_passage、onset、stall_terrain、passage_speed_hourly・speed_hist・speed_compare、speed_10min、speed_drivers、airport_arrival、wp_depth、synoptic_clues・synoptic_checklist.xlsx。

@@ -82,7 +82,7 @@ E['month'] = E.start.dt.month
 # 226事例との重なり
 F = pd.read_csv(f'{D}/nm_events_base.csv', parse_dates=['start', 'end'])
 E['front'] = [((F.start <= b) & (F.end >= a)).sum() for a, b in zip(E.start, E.end)]
-C9 = pd.read_csv(f'{D}/cad_events_226.csv', parse_dates=['start', 'end']); C9 = C9[C9.cad]
+C9 = pd.read_csv(f'{D}/../../archive/2_cad_trials/data/cad_events_226.csv', parse_dates=['start', 'end']); C9 = C9[C9.cad]
 F['ohara'] = [((E.start <= b) & (E.end >= a)).any() for a, b in zip(F.start, F.end)]
 C9['ohara'] = [((E.start <= b) & (E.end >= a)).any() for a, b in zip(C9.start, C9.end)]
 H = pd.DataFrame({'lap': lap, 'c1': c1, 'c2': c2, 'c3': c3, 'c4': c4, 'c5': c5, 'th_maebashi': TH['前橋'], 'th_choshi': TH['銚子']}, index=IDX)
