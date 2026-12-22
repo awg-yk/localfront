@@ -52,6 +52,15 @@ md += ['', f'無作為に6地点を抜いた{len(rnd)}通り(21.6 に固定。�
        f'地図の相関 {rnd.r.min():.2f}〜{rnd.r.median():.2f}〜{rnd.r.max():.2f}、35.8°Nより南 {rnd.south.min():.0f}〜{rnd.south.median():.0f}〜{rnd.south.max():.0f}%',
        '一番多いセル: ' + '、'.join(f'{a:.2f}°N {b:.2f}°E {n}通り' for (a, b), n in rnd.groupby(['top_lat', 'top_lon']).size().sort_values(ascending=False).items()), '', '抜いた地点:']
 md += [f'- {LAB[k]}: {SN.removed[k]}' for k in ('dense', 'sparse_in', 'sparse')]
+rs = [k for k in SN.index if k.startswith('random')]; B = base.reset_index(drop=True)
+HIT = np.array([[((g.start <= e) & (g.end >= s)).any() for s, e in zip(B.start, B.end)] for g in (E[(E.set == k) & (E.thr == 'fixed')] for k in rs)])
+B['dur'] = ((B.end - B.start) / pd.Timedelta('1h')).astype(int) + 1; B['stay'] = HIT.mean(0) * 100
+B[['start', 'end', 'dur', 'stay']].to_csv(f'{O}/event_robustness.csv', index=False)
+md += ['', f'## 事例ごとの残りやすさ(無作為の{len(rs)}通りのうち何%で残るか)', '', f'すべてで残る {(B.stay == 100).sum()}事例、80%以上 {(B.stay >= 80).sum()}事例、50%未満 {(B.stay < 50).sum()}事例', '', '| 続いた時間 | 事例数 | 残る割合の平均 |', '|---|---|---|']
+md += [f'| {l} | {len(g)} | {g.stay.mean():.0f}% |' for l, g in B.groupby(pd.cut(B.dur, [5, 6, 8, 12, 999], labels=['6時間', '7〜8時間', '9〜12時間', '13時間以上']), observed=True)]
+nn = rnd.set_index('set').n
+md += ['', '抜いた中にその地点が入っているときの事例数の平均(3通り以上に入っている地点、少ない順): ' + '、'.join(f'{a} {b:.0f}({c}通り)' for b, a, c in sorted((nn[[k for k in rs if x in M.SETS[k]]].mean(), x, sum(x in M.SETS[k] for k in rs)) for x in names if sum(x in M.SETS[k] for k in rs) >= 3)[:6]),
+       f'千葉が入っている {sum("千葉" in M.SETS[k] for k in rs)}通りの平均 {nn[[k for k in rs if "千葉" in M.SETS[k]]].mean():.0f}、入っていない組の平均 {nn[[k for k in rs if "千葉" not in M.SETS[k]]].mean():.0f}']
 md += ['', '## 1地点ずつ隠して気温を当てたときの誤差(℃)', '', '内側の地点(外周を除く)を、最寄り3地点までの平均距離で3等分', '', '| | 地点数 | 平均距離 (km) | 全時刻 | 226事例の期間 |', '|---|---|---|---|---|']
 md += [f'| {k} | {len(g)} | {g.near3_km.median():.0f} | {g.rmse.median():.2f} | {g.rmse_event.median():.2f} |' for k, g in IN.groupby('density', observed=True)]
 g = L[L.hull]; md += [f'| 外周 | {len(g)} | {g.near3_km.median():.0f} | {g.rmse.median():.2f} | {g.rmse_event.median():.2f} |']
@@ -66,7 +75,7 @@ _, sea, _, _ = load_dem(sys.argv[5], sys.argv[6]); meta = json.load(open(f'{sys.
 SLO = (np.arange(sea.shape[1])[::4] / 256 + meta['tx0']) / Zm * 360 - 180
 SLA = np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * (np.arange(sea.shape[0])[::4] / 256 + meta['ty0']) / Zm)))); SEA = sea[::4, ::4].astype(float)
 LX = [K.LON[0] - .025, K.LON[-1] + .025]; LY = [lat[0] - .025, lat[-1] + .025]
-fig, ax = plt.subplots(2, 4, figsize=(19, 11.5)); vmax = mb.max(); LO = dict(zip(names, [S[n][1] for n in names])); LA = dict(zip(names, [S[n][0] for n in names]))
+fig, ax = plt.subplots(2, 4, figsize=(19, 11), layout='constrained'); vmax = mb.max(); LO = dict(zip(names, [S[n][1] for n in names])); LA = dict(zip(names, [S[n][0] for n in names]))
 EX = {}
 def show(a, z, mask, cmap, v0, v1, ttl, gone=()):
     im = a.imshow(np.where(mask, z, np.nan), origin='lower', extent=LX + LY, cmap=cmap, vmin=v0, vmax=v1, aspect=1 / np.cos(np.radians(36)))
@@ -77,12 +86,12 @@ def show(a, z, mask, cmap, v0, v1, ttl, gone=()):
 for a, k in zip(ax[0], LAB):
     r = C[(C.set == k) & (C.thr == 'fixed')].iloc[0]
     im = show(a, Z[f'{k}|fixed'], Z[f'{k}|mask'], 'YlOrRd', 0, vmax, f'{LAB[k]}\n{r.n}事例' + ('' if k == 'base' else f'、地図の相関 {r.r:.2f}'), M.SETS[k])
-fig.colorbar(im, ax=ax[0], label='事例数(0.05°セルごと)', shrink=.8)
+fig.colorbar(im, ax=ax[0, 3], label='事例数(0.05°セルごと)', shrink=.8)
 for a, k in zip(ax[1][:3], ('dense', 'sparse_in', 'sparse')):
     im = show(a, Z[f'{k}|fixed'] - mb, Z[f'{k}|mask'] & kb, 'RdBu_r', -40, 40, f'{LAB[k]}\n(抜いた後 − 今)', M.SETS[k])
 RM = np.stack([np.where(Z[f'{k}|mask'], Z[f'{k}|fixed'], np.nan) for k in rnd.set]); rg = np.nanpercentile(RM, 90, 0) - np.nanpercentile(RM, 10, 0)
 im2 = show(ax[1][3], rg, kb, 'Purples', 0, 40, f'無作為に6地点を抜いた{len(rnd)}通りの幅\n(90% − 10%の事例数)')
-fig.colorbar(im, ax=ax[1][:3], label='事例数の差', shrink=.8); fig.colorbar(im2, ax=ax[1][3], label='事例数の幅', shrink=.8)
+fig.colorbar(im, ax=ax[1, 2], label='事例数の差', shrink=.8); fig.colorbar(im2, ax=ax[1][3], label='事例数の幅', shrink=.8)
 fig.savefig(f'{Fg}/4_compare/thinning_maps.png', dpi=80, bbox_inches='tight'); plt.close(fig)
 # 図2: 隠した地点の誤差
 fig, ax = plt.subplots(1, 2, figsize=(13, 6))

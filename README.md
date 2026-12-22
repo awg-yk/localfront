@@ -55,6 +55,7 @@
 |---|---|---|
 | `kanto_nm_compare.py` | 条件を変えて比べる。**226事例の一覧も作る** | `nm_events_base.csv`、`nm_compare.md`、図 `2_frequency/nm_*` |
 | `kanto_grid_thresholds.py`、`kanto_grid_thresholds_plot.py` | しきい値の根拠の図 △ | 図 `1_method/thr_*` |
+| `kanto_thinning.py`、`kanto_thinning_summary.py` | 観測点を6地点抜いて検出し直す試し、1地点ずつ隠した気温の誤差(助言①) | `thinning/`(まとめは `summary.md`)、図 `4_compare/thinning_*` |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
 | `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、226事例との重なり | `cad_ohara_*` |
 
