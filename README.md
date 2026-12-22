@@ -96,6 +96,7 @@
 | `kanto_fujibe.py`、`kanto_crossing.py` | 藤部 (1992) の方法との比べ(つくばが抜けた55地点。要修正) | `fujibe_*`、`crossing_*` |
 | `windprofiler_criterion.py`、`windprofiler_compare.py`、`windprofiler_case_plot.py` | 上空の風との比べ | `wp_compare*`、図 `5_windprofiler/` |
 | `kanto_wp_depth.py`、`kanto_synoptic_clues.py`、`make_synoptic_checklist.py` | 天気図で確かめるための手がかりと一覧表(助言④) | `wp_depth_*`、`synoptic_*` |
+| `synoptic_chart_sheets.py`、`synoptic_chart_distance.py`、`synoptic_chart_match.py` → `synoptic_chart_draft.py` | 助言④。天気図の画像(別のリポジトリ weather-pattern-classification-data)を事例ごとに並べ、描かれた前線と関東・検出した線の距離を色から測り、3つに分ける下書きを作る | `synoptic_chart_distance.csv`、`synoptic_chart_match.csv`、`synoptic_draft_all.csv`(182事例)、`synoptic_draft47.xlsx` |
 
 ### 7. 事例ビューア(`viewer/`)
 `make_viewer_data.py`(226事例)→ `make_viewer_cad_ohara.py`(CAD の印)→ `make_viewer_cad_ohara_events.sh`(論文の方法の CAD 85事例。中で `make_viewer_ewwarm.py` を使う)→ `make_viewer_add_slp.py`(等圧線)。
