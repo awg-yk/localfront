@@ -12,8 +12,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 
 A = pickle.load(open(sys.argv[1], 'rb')); D, OUT = sys.argv[2], sys.argv[3]
-sp = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
-ev = pd.read_csv(f'{D}/speed_events.csv').set_index('event')
+sp = pd.read_csv(f'{D}/speed_spans_all.csv', parse_dates=['start', 'end'])
+ev = pd.read_csv(f'{D}/speed_events_all.csv').set_index('event')
 SC = pd.read_csv(f'{D}/synoptic_clues.csv').set_index('event')
 EX = sp[sp.start.dt.strftime('%Y-%m-%d') == '2023-12-15'].iloc[0]   # 記入例にする事例(12/16 9時に寒冷前線が千葉県を通過)
 LIM = ev[ev['class'] == 'stationary'].activity.max(), ev[ev['class'] == 'moving'].activity.min()

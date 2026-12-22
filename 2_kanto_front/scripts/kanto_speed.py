@@ -22,7 +22,7 @@
   - 冷たい空気の層の厚さ: 熊谷のウィンドプロファイラで、地上が北寄り(-1 m/s以下)の時刻に、南風(+1 m/s以上)が最初に
     現れる高さ(2020年以降の事例だけ)。一番低い高さ(約300 m)で既に南風なら「300 m未満」
   - 朝の日射(条件2)と寒冷前線の接近(条件4)は、時別値に日照時間・気圧がないため扱えない。
-出力: <data>/speed_hourly.csv(事例×時刻の速度と各量)、<data>/speed_spans.csv(事例の開始・終了)
+出力: <data>/speed_hourly_all.csv(事例×時刻の速度と各量)、<data>/speed_spans_all.csv(事例の開始・終了)
 使い方: python3 kanto_speed.py <hourly.pkl> <stations.csv> <data> <figures>   (<figures> は使わないが、引数の並びをそろえるため残す)
 """
 import sys, pickle, glob
@@ -135,6 +135,6 @@ if __name__ == '__main__':
                                  Voshima=Vosh.get(t, np.nan), v_katsuura=katsuura_v(t), depth_kumagaya=kumagaya_depth(t), state=True))
         print(f'{e + 1}/{len(spans)}', flush=True)
     Hd = pd.DataFrame(H)
-    Hd.to_csv(f'{D}/speed_hourly.csv', index=False)
-    pd.DataFrame([dict(event=e, start=a, end=b) for e, (a, b) in enumerate(spans)]).to_csv(f'{D}/speed_spans.csv', index=False)
-    print('保存: speed_hourly.csv, speed_spans.csv(まとめは kanto_speed_summary.py)')
+    Hd.to_csv(f'{D}/speed_hourly_all.csv', index=False)
+    pd.DataFrame([dict(event=e, start=a, end=b) for e, (a, b) in enumerate(spans)]).to_csv(f'{D}/speed_spans_all.csv', index=False)
+    print('保存: speed_hourly_all.csv, speed_spans_all.csv(次は kanto_event_select.py → kanto_speed_summary.py)')

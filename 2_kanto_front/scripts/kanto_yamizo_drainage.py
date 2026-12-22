@@ -1,4 +1,4 @@
-"""八溝山地からの冷気流が、停滞の帯(とくに鹿島灘側)に関係しているかを時別値で調べる(226事例、3時間の区切り)。
+"""八溝山地からの冷気流が、停滞の帯(とくに鹿島灘側)に関係しているかを時別値で調べる(180事例、3時間の区切り)。
 
 【停滞の場所】 3時間の区切りを線全体の速度の中央値で分け(止まった「時刻」を選ぶため、地図の分け方 kanto_speed_cells.py(格子ごと・1時間)とは別)、停滞(|v| < 2 km/h)の区切りについて
   線の点が次の範囲に5点(約10 km)以上あり、もう一方には5点未満の区切りを、その側で止まったとする(両方に当たる区切りは除く)。
@@ -58,7 +58,7 @@ for k, hrs in H.items():
         d = (T[p] - T[q]); ok = d.notna()
         GR.append(dict(group=k, pair=nm, stall=round(float(d.reindex(hrs).mean()), 2), usual=round(float(np.average(d[ok], weights=w[ok])), 2)))
         print(k, nm, '停滞', round(float(d.reindex(hrs).mean()), 2), 'ふだん', round(float(np.average(d[ok], weights=w[ok])), 2))
-L = ['# 八溝山地からの冷気流と停滞の帯(時別値、226事例)', '',
+L = ['# 八溝山地からの冷気流と停滞の帯(時別値、180事例)', '',
      f'停滞の区切りの時刻数: 鹿島灘側 {len(H["Kashima-nada side"])}、東京湾側 {len(H["Tokyo Bay side"])}、全体 {len(H["all stalls"])}。',
      'ref = ふだんの冬(11〜3月の全時刻を、停滞の時刻と同じ時の分布に重み付け)。', '']
 for k in H:

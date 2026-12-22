@@ -1,5 +1,5 @@
 """ビューアの CAD の印を、Ohara and Yamazaki (2024) の方法による CAD(cad_ohara_events.csv)に置きかえる。
-226事例のうち、期間が CAD と重なる事例に cad = true と、重なる CAD の期間(cadp、"開始〜終了")を書き込む。
+180事例のうち、期間が CAD と重なる事例に cad = true と、重なる CAD の期間(cadp、"開始〜終了")を書き込む。
 以前の条件(地衡風と内陸の気圧の高まり)で足していた I・gs・gd は消す。
 使い方: python3 make_viewer_cad_ohara.py <data> <viewer>
 """

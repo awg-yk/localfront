@@ -51,7 +51,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>格子法の明瞭な前線226事例(11〜3月、2009/10〜2024/25)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
+<p>格子法で見つけた前線180事例(11〜3月、2009/10〜2024/25。検出した226事例から、局地前線ではない46事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
 </header>
 <main>
 <div>
@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="明瞭な前線(226事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(9事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(180事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(9事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例(46事例)"><option value="ex">すべて</option><option value="ex1">総観規模の前線(15)</option><option value="ex2">局地前線ではない(10)</option><option value="ex3">上空に南風なし(21)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -117,7 +117,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
-const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)'};
+const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した'}; const EXV = {ex1:'総観規模の前線', ex2:'局地前線ではない', ex3:'上空に南風なし'};
 const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
 const groupOf = e => e.cad ? 'cad' : FRONT.has(e.cls) ? 'front' : e.cls;   // 事例が入る分類のまとまり
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
@@ -292,8 +292,8 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-c').textContent = `${CLS[e.cls]}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(226事例の前線 No.${e.fr.join('・')} と重なる)` : '(226事例の前線とは重ならない)') : ''}`;
-  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cad ? NOTE_CAD : NOTE;
+  $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(180事例の前線 No.${e.fr.join('・')} と重なる)` : '(180事例の前線とは重ならない)') : ''}`;
+  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_EX : e.cad ? NOTE_CAD : NOTE;
   $('sl').value = fi;
 }
 
@@ -371,10 +371,10 @@ function fill() {
   const c = $('cls').value, sel = $('ev'), keep = sel.value;
   sel.innerHTML = '';
   for (const e of M.events) {
-    if (c === 'front' ? !FRONT.has(e.cls) : c === 'cad' ? !e.cad : e.cls !== c) continue;
+    if (c === 'front' ? !FRONT.has(e.cls) : c === 'cad' ? !e.cad : EXV[c] ? e.ex !== EXV[c] : e.cls !== c) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
+    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -440,8 +440,9 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '格子法: 温度傾度の上位5%以上の線が50 km以上続き、暖かい側の風が冷たい側より南風成分か東風成分で2 m/s以上強く(関東では南と東が海)、6時間以上続く事例。';
-const NOTE_CAD = 'CAD(9事例): 226事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり(気圧の曲がり具合が平均 − 標準偏差より小さく、前橋が両側より高い)、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例、1冬あたり5.3)。番号は226事例の番号のまま。';
+const NOTE = '格子法: 温度傾度の上位5%以上の線が50 km以上続き、暖かい側の風が冷たい側より南風成分か東風成分で2 m/s以上強く(関東では南と東が海)、6時間以上続く事例から、局地前線ではないものを外した180事例。番号は検出した226事例の通し番号のまま。';
+const NOTE_EX = '外した事例(46事例): 総観規模の前線(15) = 天気図と上空の風を見て判断。局地前線ではない(10) = 放射冷却だけなど、目で見て判断。上空に南風なし(21) = 目では未確認で、勝浦の上空(約400〜1000 m)の南風が1.5 m/s 未満のもの(CAD と重なる事例は残した)。解析には使っていない。';
+const NOTE_CAD = 'CAD(9事例): 180事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり(気圧の曲がり具合が平均 − 標準偏差より小さく、前橋が両側より高い)、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例、1冬あたり5.3)。';
 const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの。黒い太線は、温度傾度が上位5%以上で50 km以上続く線(風の差は見ていない)。番号は1001から。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }

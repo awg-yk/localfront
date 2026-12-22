@@ -7,7 +7,7 @@ import sys, os
 from multiprocessing import Pool
 import numpy as np, pandas as pd
 from scipy.stats import mannwhitneyu
-D = sys.argv[1]; sp = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']); J = pd.read_csv(f'{D}/synoptic_judged.csv').set_index('event').label
+D = sys.argv[1]; sp = pd.read_csv(f'{D}/speed_spans_all.csv', parse_dates=['start', 'end']); J = pd.read_csv(f'{D}/synoptic_judged.csv').set_index('event').label
 K = pd.DataFrame([(t, r.event) for r in sp.itertuples() for t in pd.date_range(r.start, r.end, freq='h')], columns=['h', 'event']).drop_duplicates('h')
 def wp(y):
     f = f'{D}/windprofiler/wp_{y}.csv.gz'

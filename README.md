@@ -1,14 +1,16 @@
 # localfront: 関東地方の局地前線の解析
 
 ## 今の状態(2026-12-22)
-**局地前線の条件(確定)**: 11〜3月、2009/10〜2024/25 の16冬で、次をすべて満たすものを1事例とする → **226事例**
+**局地前線の条件(確定)**: 11〜3月、2009/10〜2024/25 の16冬で、次の1〜3を満たすものを検出し(226事例)、局地前線ではない46事例を外す → **180事例**
 1. 温度傾度が上位5%(21.6 ℃/100 km)以上の線が 50 km 以上続く
 2. 線の暖かい側の南風成分か東風成分が、冷たい側より 2 m/s 以上強い
 3. 6時間以上続く
+4. 外すもの(助言④、`kanto_event_select.py`): 総観規模の前線15(ユーザーの判定)、局地前線ではない10(ユーザーの判定)、上空に南風なし21(目では未確認。勝浦の約400〜1000 mの南風が1.5 m/s未満。CAD と重なる3事例は残す)
 
-- CAD は分けない(226事例のうち9事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
-- 次にやること(先生の助言): ④ 天気図で総観規模の前線を見分ける。① 観測点を抜く試しと ② ブートストラップは済み(2026-12-22、`data/thinning/summary.md`、`data/bootstrap/summary.md`)。
-- 位置・移動速度・空港・上空の風・天気図の一覧表は、すべてこの226事例で作ってある(2026-12-22)。
+- CAD は分けない(180事例のうち9事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
+- 位置・月と時刻・移動速度・停滞・空港・ブートストラップは、すべて180事例で作ってある(2026-12-22)。事例の番号は検出した226事例の通し番号のまま。
+- **外す前の226事例のまま**のもの: 観測点を抜く試し(検出の試しなので)、ウィンドプロファイラとの比べ(外すのに勝浦の風を使ったので、180事例では独立した確かめにならない)、しきい値の比べ、条件を切り替えるページ(`3_explorer/`)。
+- 残る課題: 180事例のうち158事例は目で未確認(2022年10月以降の33事例は天気図も手元にない)。停滞する条件は、180事例にすると差が小さくなったので調べ直しが必要。
 
 ## フォルダ
 | フォルダ | 中身 |
@@ -26,10 +28,11 @@
 | 知りたいこと | 見るもの |
 |---|---|
 | 前線の線をどう引くか | `figures/1_method/explain_grid_method.png` |
-| どこに多いか | `figures/2_frequency/grid_cells_winter.png` |
-| 何月・何時に多いか | `figures/2_frequency/grid_front_monthly_bar.png`、`grid_cells_winter_time.png` |
+| どこに多いか | `figures/2_frequency/events_map.png` |
+| 何月・何時に多いか | `figures/2_frequency/events_month_hour.png`、`data/event_freq.md` |
 | どこで速いか・止まるか、どちらへ進むか | `figures/3_speed/arrows_cells.png` |
-| 226事例の一覧と速さ | `data/speed_spans.csv`(全226事例の期間)、`data/speed_events.csv`(速さが求まった214事例) |
+| 180事例の一覧と速さ | `data/speed_spans.csv`(180事例の期間)、`data/speed_events.csv`(速さが求まった171事例) |
+| 外した46事例と理由 | `data/event_exclusions.csv`(226事例。外す前の一覧と速さは `speed_*_all.csv`) |
 
 ## スクリプト・結果・図の対応(`2_kanto_front/`)
 △ = 以前の条件での確認(根拠の記録で、作り直しは不要)。
@@ -53,27 +56,27 @@
 ### 3. 条件の根拠
 | スクリプト | 役目 | 結果 |
 |---|---|---|
-| `kanto_nm_compare.py` | 条件を変えて比べる。**226事例の一覧も作る** | `nm_events_base.csv`、`nm_compare.md`、図 `2_frequency/nm_*` |
+| `kanto_nm_compare.py` | 条件を変えて比べる。**検出した226事例の一覧も作る** | `nm_events_base.csv`、`nm_compare.md`、図 `2_frequency/nm_*` |
 | `kanto_grid_thresholds.py`、`kanto_grid_thresholds_plot.py` | しきい値の根拠の図 △ | 図 `1_method/thr_*` |
 | `kanto_thinning.py`、`kanto_thinning_summary.py` | 観測点を6地点抜いて検出し直す試し、1地点ずつ隠した気温の誤差(助言①) | `thinning/`(まとめは `summary.md`)、図 `4_compare/thinning_*` |
 | `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
 | `make_slide_reliability.py` | 助言①②の説明スライド用の図 | (スライドに直接入れる。保存しない) |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
-| `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、226事例との重なり | `cad_ohara_*` |
+| `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、180事例との重なり | `cad_ohara_*` |
 
 目視のラベルは `data/front_event_labels.csv`(条件の調整には使わない)。
 
 ### 4. どこに・いつ多いか
 | スクリプト | 結果 |
 |---|---|
-| `kanto_grid_cells_count.py` → `kanto_grid_cells_count_plot.py` | `grid_cell_count.npz`、図 `2_frequency/grid_cells_*`、`grid_front_monthly_bar.png` |
+| `kanto_event_freq.py` | `event_freq.md`、`event_freq_cells.csv`、図 `2_frequency/events_map.png`、`events_month_hour.png` |
 | `kanto_nm_run_other.py` | 4〜10月の事例 `nm_events_other.csv` |
-| `kanto_grid_detect.py`、`kanto_grid_cells.py`、`kanto_grid_cells_split.py`、`kanto_grid_cells_gsi.py` | 上のスクリプトが使う関数 |
+| `kanto_grid_detect.py`、`kanto_grid_cells.py`、`kanto_grid_cells_count.py`、`kanto_grid_cells_split.py`、`kanto_grid_cells_gsi.py` | 上のスクリプトが使う関数 |
 
 ### 5. 位置と移動速度
 | スクリプト | 役目 | 結果 |
 |---|---|---|
-| `kanto_speed.py` → `kanto_speed_summary.py` | 1時間ごとの位置と速さ、停滞と移動の比較 | `speed_spans.csv`、`speed_hourly.csv`、`speed_events.csv`、`speed_summary.md` |
+| `kanto_speed.py`(226事例、`*_all.csv`)→ `kanto_event_select.py`(46事例を外す)→ `kanto_speed_summary.py` | 1時間ごとの位置と速さ、停滞と移動の比較 | `event_exclusions.csv`、`speed_spans.csv`、`speed_hourly.csv`、`speed_events.csv`、`speed_summary.md` |
 | `kanto_speed_arrows.py` → `kanto_speed_cells.py`(分け方) → `kanto_speed_map_bytype.py` | その格子にいた前線が次の1時間にどちらへ何km動くかを、格子ごと・事例ごとに計算。2 km/h 未満は停滞、以上は暖気移流・寒気移流。矢印の図と色の地図 | `speed_cell_events.csv.gz`、`speed_map_bytype.*`、図 `3_speed/arrows_cells.png`、`speed_map_bytype_relief.png` |
 | `kanto_speed_map.py` | 線の点ごとの速度(1時間・3時間、移動の真ん中の位置)。八溝山地の解析で使う | `speed_points_w*.csv.gz`、図 `3_speed/speed_map.png` |
 | `explain_speed_cell.py` | 1つの格子の速度と分類の決め方の説明図(実例) | 図 `1_method/explain_speed_cell.png` |
@@ -101,7 +104,7 @@
 | `synoptic_judged_kumagaya.py` → `synoptic_judged_kumagaya_plot.py` | 熊谷・水戸・勝浦のプロファイラを高さごとに、ユーザーの判定と比べる | `synoptic_judged_profiles.csv.gz`、図 `5_windprofiler/judged_kumagaya.png` |
 
 ### 7. 事例ビューア(`viewer/`)
-`make_viewer_data.py`(226事例)→ `make_viewer_cad_ohara.py`(CAD の印)→ `make_viewer_cad_ohara_events.sh`(論文の方法の CAD 85事例。中で `make_viewer_ewwarm.py` を使う)→ `make_viewer_add_slp.py`(等圧線)。
+`make_viewer_data.py`(226事例)→ `make_viewer_cad_ohara.py`(CAD の印)→ `make_viewer_cad_ohara_events.sh`(論文の方法の CAD 85事例。中で `make_viewer_ewwarm.py` を使う)→ `make_viewer_add_slp.py`(等圧線)→ `make_viewer_exclusions.py`(外した46事例の印と、180事例での分類)。
 背景は `make_viewer_relief.py`、上空の風の入れ直しは `make_viewer_add_wp.py`。`ev_*.json` などは大きいので、リポジトリには入れていない。
 
 ## 動かし方

@@ -9,7 +9,8 @@
 【時刻ごとの動き】 ならした速度を、日本時の時刻ごとに集める(しきい値なし)。進む(正)・戻る(負)が何時に多いかを見る。
 【比べる量】 kanto_speed.py の docstring を参照。内陸の冷え込みは、北緯36°以北の地点の平均気温の、事例開始の6時間前から開始までの変化。
         検定は事例を単位にする(同じ事例の時刻どうしは独立でないため)。
-使い方: python3 kanto_speed_summary.py <hourly.pkl> <stations.csv> <data> <figures>
+使い方: python3 kanto_speed_summary.py <hourly.pkl> <stations.csv> <data> <figures> [all]
+  all をつけると、外す前の226事例(speed_*_all.csv)について speed_events_all.csv だけを作る(総観規模の前線の確認用)。
 """
 import sys, pickle
 import numpy as np, pandas as pd
@@ -19,10 +20,10 @@ from kanto_common import load_stations
 import os
 K_THR = int(os.environ.get("SPEED_K", 1))   # kanto_speed.py と同じ(題の表記だけに使う)
 
-A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]
+A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]; SX = '_all' if sys.argv[5:] == ['all'] else ''
 inland = [n for n in S if n in A and S[n][0] >= 36.0]
 Tin = pd.DataFrame({n: A[n].temp for n in inland}).mean(1)
-H = pd.read_csv(f'{D}/speed_hourly.csv', parse_dates=['t']); SP = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
+H = pd.read_csv(f'{D}/speed_hourly{SX}.csv', parse_dates=['t']); SP = pd.read_csv(f'{D}/speed_spans{SX}.csv', parse_dates=['start', 'end'])
 sp = H[H.speed.notna()][['event', 't', 'speed', 'ns_speed']].sort_values(['event', 't'])
 sp['v3'] = sp.groupby('event').speed.transform(lambda x: x.rolling(3, center=True, min_periods=2).mean())
 st = H[H.get('state') == True]
@@ -40,7 +41,8 @@ for r in SP.itertuples():
 Ev = pd.DataFrame(E); Ev = Ev[Ev.n_speed >= 3].copy()
 q = Ev.activity.quantile([1 / 3, 2 / 3]).values
 Ev['class'] = np.where(Ev.activity <= q[0], 'stationary', np.where(Ev.activity >= q[1], 'moving', 'middle'))
-Ev.assign(start=Ev.start.dt.strftime('%Y-%m-%d %H'), end=Ev.end.dt.strftime('%Y-%m-%d %H')).round(3).to_csv(f'{D}/speed_events.csv', index=False)
+Ev.assign(start=Ev.start.dt.strftime('%Y-%m-%d %H'), end=Ev.end.dt.strftime('%Y-%m-%d %H')).round(3).to_csv(f'{D}/speed_events{SX}.csv', index=False)
+if SX: sys.exit()
 sp['hour'] = sp.t.dt.hour
 hod = sp.groupby('hour').v3.agg(['median', lambda x: x.quantile(.25), lambda x: x.quantile(.75), 'size']); hod.columns = ['med', 'q25', 'q75', 'n']
 
@@ -50,7 +52,7 @@ FAC = [('dT', '前線の両側の気温差 (℃、30 km)'), ('inland_cooling', '
        ('depth_kumagaya', '熊谷の冷たい空気の層の厚さ (m、2020年以降)')]
 s_, m_ = Ev[Ev['class'] == 'stationary'], Ev[Ev['class'] == 'moving']
 L = ['# 明瞭な前線の移動速度と停滞の条件(11〜3月、2009/10〜2024/25)', '',
-     f'事例: 上位{[10, 5, 3][K_THR]}%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上 {len(SP)} 事例。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
+     f'事例: 上位{[10, 5, 3][K_THR]}%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上の226事例から46事例を外した(kanto_event_select.py) {len(SP)} 事例。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
      '速度は前線に直角、正 = 冷たい側へ進む(暖かい空気が押し込む)、負 = 暖かい側へ戻る。3時間の移動平均。', '',
      '## 速度の分布', '',
      f'- 1時間ごと(3時間平均): 中央値 {sp.v3.median():+.1f} km/h、絶対値の中央値 {sp.v3.abs().median():.1f} km/h、'
