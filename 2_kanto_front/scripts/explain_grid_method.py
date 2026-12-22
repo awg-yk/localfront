@@ -1,23 +1,25 @@
 """格子法の計算の流れを1枚で説明する図(2023-12-15 21時JST)。
 (a) 観測点の気温 → (b) 0.05°格子に補間した気温 → (c) 温度傾度 G としきい値 → (d) 拡大: 格子点と前線ラインの位置
 (e) 南北の断面(東経140.0°): 気温、G、TFP。前線ラインは G が最大になる所(TFP = 0)に引かれる。
-使い方: python3 explain_grid_method.py <hourly.pkl> <stations.csv> <nm_runs.npz> <出力png>
+使い方: python3 explain_grid_method.py <hourly.pkl> <stations.csv> <data> <出力png>
 """
 import sys, pickle, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 import kanto_grid as K
+from kanto_profile_runs import threshold
+from kanto_profile_events import is_boso
 from kanto_common import load_stations
 
 A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2])
-THR = float(np.load(sys.argv[3])['thrs'][2])                    # 上位3%(明瞭な事例・ビューアの黒線と同じ)
+THR = threshold(sys.argv[3])                    # 上位20%(採用した条件)
 names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
 t = pd.Timestamp('2023-12-15 21:00')
 T = np.array([A[n].temp.get(t, np.nan) for n in names])
 ws = np.array([A[n].ws.get(t, np.nan) for n in names]); wd = np.array([A[n].wd.get(t, np.nan) for n in names])
 V = -ws * np.cos(np.radians(wd)); V[ws == 0] = 0
-F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); Vg = K.interp(xy, V, mask)
-runs = [r for r in K.front_runs(G, TFP, nx, ny, Vg, THR, 50) if r['dv'] >= 2]
+F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); Vg = K.interp(xy, V, mask); U = -ws * np.sin(np.radians(wd)); U[ws == 0] = 0; Ug = K.interp(xy, U, mask)
+runs = [r for r in K.front_runs(G, TFP, nx, ny, Vg, THR, 50, U=Ug) if K.wind_ok(r) and not is_boso(r['xy'])]
 lon = lambda x: x / K.KX + 140; lat = lambda y: y / K.KY + 36
 slon = np.array([S[n][1] for n in names]); slat = np.array([S[n][0] for n in names])
 vmin, vmax = np.nanpercentile(T, 2), np.nanpercentile(T, 98)
@@ -42,7 +44,7 @@ ax.pcolormesh(K.LON, K.LAT, F, cmap='RdYlBu_r', vmin=vmin, vmax=vmax, shading='n
 ax.contour(K.LON, K.LAT, F, levels=np.arange(-10, 30, 1), colors='k', linewidths=.4)
 ax.scatter(slon, slat, s=8, c='k')
 
-ax = fig.add_subplot(gs[0, 2]); base(ax, f'(c) Temperature gradient G (C/100 km)\n    hatched: G >= {THR:.1f} (top 3%)')
+ax = fig.add_subplot(gs[0, 2]); base(ax, f'(c) Temperature gradient G (C/100 km)\n    hatched: G >= {THR:.1f} (top 20%)')
 pm = ax.pcolormesh(K.LON, K.LAT, G, cmap='Greys', vmin=0, vmax=50, shading='nearest')
 ax.contourf(K.LON, K.LAT, np.where(np.isfinite(G), G, 0), levels=[THR, 999], colors='none', hatches=['////'])
 ax.contour(K.LON, K.LAT, np.where(np.isfinite(G), G, 0), levels=[THR], colors='C3', linewidths=1)
@@ -83,6 +85,7 @@ ax2.axhline(THR, color='C3', ls=':', lw=1.3); ax2.text(la[0], THR + 1, f'thresho
 tf = TFP[ok, j]; cross = [k for k in range(len(la) - 1) if np.sign(tf[k]) != np.sign(tf[k + 1]) and max(G[ok, j][k], G[ok, j][k + 1]) >= THR and np.isfinite(tf[k] * tf[k + 1])]
 for k in cross:
     y0 = la[k] + (la[k + 1] - la[k]) * tf[k] / (tf[k] - tf[k + 1])        # 2つの格子の値の比で、0になる位置を直線で求める
+    if min(np.hypot(r['xy'][:, 0] / K.KX + 140 - K.LON[j], r['xy'][:, 1] / K.KY + 36 - y0).min() for r in runs) >= .05: continue      # 条件を満たした線だけ
     ax1.axvline(y0, color='k', lw=3, alpha=.6)
     ax2.annotate(f'front line here: {y0:.3f} N\n(between grid points {la[k]:.2f} and {la[k+1]:.2f} N;\n position from TFP values {tf[k]*1e3:+.2f} and {tf[k+1]*1e3:+.2f})',
                  (y0, np.nanmax(G[ok, j])), (y0 + .1, np.nanmax(G[ok, j]) * .72), fontsize=8.5, arrowprops=dict(arrowstyle='->'))

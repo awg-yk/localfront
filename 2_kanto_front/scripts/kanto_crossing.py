@@ -1,7 +1,7 @@
 """延ばした前線ライン(海岸から海岸までの線)が地点を横切った時刻と、藤部 (1992) の条件で「通過」と判定した時刻を比べる。
 
 【線が地点を横切った時刻】
-  - 明瞭な前線の180事例(kanto_speed.py と同じ: 11〜3月、上位5%・50 km・風の差(南風成分か東風成分)2 m/s・6時間以上)について、
+  - 明瞭な前線の259事例(speed_spans.csv、kanto_speed.py と同じ条件: 11〜3月、上位20%・50 km・風の差 2 m/s・上下の風の形・6時間以上)について、
     事例の3時間前から3時間後まで、毎時の延ばした線を求める。
   - 各地点について、一番近い延ばした線までの距離と、線のどちら側(暖かい側か冷たい側か)にいるかを求める。
     線の端より外側にある地点と、線から D_LIM(30 km)より遠い地点は「判定なし」とする。
@@ -23,8 +23,10 @@ from multiprocessing import Pool
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 import kanto_grid as K
 from kanto_common import load_stations
+from kanto_profile_runs import threshold
+from kanto_profile_events import is_boso
 from kanto_extend import extend
-from kanto_speed import resample, L_MIN, DV_MIN
+from kanto_speed import resample, L_MIN
 
 D_LIM = 30.0
 PAD = 3
@@ -33,7 +35,7 @@ PAD = 3
 def init(a, s, d):
     global A, S, names, xy, mask, THR
     A, S = a, s; names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
-    THR = float(np.load(f'{d}/nm_runs.npz')['thrs'][1])
+    THR = threshold(d)
 
 
 def sides(t):
@@ -44,7 +46,7 @@ def sides(t):
     out_s = np.zeros(len(names), int); out_d = np.full(len(names), np.nan)
     if np.isfinite(T).sum() < 30: return out_s, out_d
     F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r)]
+    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r) and not is_boso(r['xy'])]
     if not runs: return out_s, out_d
     ax = (K.GY[:, 0], K.GX[0])
     NX = RegularGridInterpolator(ax, nx, bounds_error=False, fill_value=np.nan)

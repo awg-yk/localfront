@@ -1,30 +1,32 @@
 """格子法の説明スライド用の図を、手順ごとに1枚ずつ作る(2023-12-15 21時JST、日本語ラベル)。
   p1_stations.png  観測点の気温(60地点)
   p2_interp.png    0.05°格子に補間した気温と等温線
-  p3_gradient.png  温度傾度と、しきい値(上位5% = 21.6 ℃/100 km)以上の所、前線ライン
+  p3_gradient.png  温度傾度と、しきい値(上位20% = 13.0 ℃/100 km)以上の所、前線ライン
   p4_zoom.png      拡大: 格子点と、線を引く位置
   p5_section.png   南北の断面: 気温と温度傾度、線を引く位置
 背景は viewer/map.jpg(地理院タイル・淡色地図、ズーム10)。
-使い方: python3 explain_grid_panels.py <hourly.pkl> <stations.csv> <nm_runs.npz> <viewer フォルダ> <出力フォルダ>
+使い方: python3 explain_grid_panels.py <hourly.pkl> <stations.csv> <data> <viewer フォルダ> <出力フォルダ>
 """
 import sys, pickle, numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 plt.rcParams['font.family'] = 'IPAGothic'
 from PIL import Image
 import kanto_grid as K
+from kanto_profile_runs import threshold
+from kanto_profile_events import is_boso
 from kanto_common import load_stations
 from kanto_grid_cells_gsi import merc, tile_xy, LON0, LAT1
 
 A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2])
-THR = float(np.load(sys.argv[3])['thrs'][1])                    # 上位5%(事例数・場所・月・時刻の検出と同じ)
+THR = threshold(sys.argv[3])                    # 上位20%(採用した条件)
 VW, O = sys.argv[4], sys.argv[5]
 names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
 t = pd.Timestamp('2023-12-15 21:00')
 T = np.array([A[n].temp.get(t, np.nan) for n in names])
 ws = np.array([A[n].ws.get(t, np.nan) for n in names]); wd = np.array([A[n].wd.get(t, np.nan) for n in names])
 V = -ws * np.cos(np.radians(wd)); V[ws == 0] = 0
-F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); Vg = K.interp(xy, V, mask)
-runs = [r for r in K.front_runs(G, TFP, nx, ny, Vg, THR, 50) if r['dv'] >= 2]
+F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); Vg = K.interp(xy, V, mask); U = -ws * np.sin(np.radians(wd)); U[ws == 0] = 0; Ug = K.interp(xy, U, mask)
+runs = [r for r in K.front_runs(G, TFP, nx, ny, Vg, THR, 50, U=Ug) if K.wind_ok(r) and not is_boso(r['xy'])]
 lonf = lambda x: x / K.KX + 140; latf = lambda y: y / K.KY + 36
 slon = np.array([S[n][1] for n in names]); slat = np.array([S[n][0] for n in names])
 vmin, vmax = 6, 22
@@ -94,7 +96,8 @@ ax2.axhline(THR, color='#B9471A', ls=':', lw=1.6)
 tf = TFP[ok, j]
 for k in range(len(la) - 1):
     if np.isfinite(tf[k] * tf[k + 1]) and np.sign(tf[k]) != np.sign(tf[k + 1]) and max(G[ok, j][k], G[ok, j][k + 1]) >= THR:
-        y0_ = la[k] + (la[k + 1] - la[k]) * tf[k] / (tf[k] - tf[k + 1]); ax1.axvline(y0_, color='k', lw=4, alpha=.55)
+        y0_ = la[k] + (la[k + 1] - la[k]) * tf[k] / (tf[k] - tf[k + 1])
+        if min(np.hypot(lonf(q[:, 0]) - K.LON[j], latf(q[:, 1]) - y0_).min() for q in (r['xy'] for r in runs)) < .05: ax1.axvline(y0_, color='k', lw=4, alpha=.55)     # 条件を満たした線だけ
         print('cross', la[k], la[k + 1], tf[k], tf[k + 1], y0_)
 ax1.set_xlabel(f'緯度(東経{K.LON[j]:.2f}°に沿って、左が南・右が北)', fontsize=12); ax1.grid(alpha=.3)
 ax1.tick_params(labelsize=11); ax2.tick_params(labelsize=11)
