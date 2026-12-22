@@ -7,7 +7,7 @@
 3. 6時間以上続く
 
 - CAD は分けない(226事例のうち9事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
-- 次にやること(先生の助言): ① 観測点を5〜6か所抜いて結果が変わらないか、② ブートストラップでばらつきを確かめる、④ 天気図で総観規模の前線を見分ける。
+- 次にやること(先生の助言): ④ 天気図で総観規模の前線を見分ける。① 観測点を抜く試しと ② ブートストラップは済み(2026-12-22、`data/thinning/summary.md`、`data/bootstrap/summary.md`)。
 - 位置・移動速度・空港・上空の風・天気図の一覧表は、すべてこの226事例で作ってある(2026-12-22)。
 
 ## フォルダ
@@ -56,6 +56,7 @@
 | `kanto_nm_compare.py` | 条件を変えて比べる。**226事例の一覧も作る** | `nm_events_base.csv`、`nm_compare.md`、図 `2_frequency/nm_*` |
 | `kanto_grid_thresholds.py`、`kanto_grid_thresholds_plot.py` | しきい値の根拠の図 △ | 図 `1_method/thr_*` |
 | `kanto_thinning.py`、`kanto_thinning_summary.py` | 観測点を6地点抜いて検出し直す試し、1地点ずつ隠した気温の誤差(助言①) | `thinning/`(まとめは `summary.md`)、図 `4_compare/thinning_*` |
+| `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
 | `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、226事例との重なり | `cad_ohara_*` |
 
