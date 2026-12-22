@@ -41,7 +41,8 @@
      (`kanto_grid.wind_ok`)。関東では南と東が海なので「暖かい側で海から吹き込む風が強い」という意味。東風成分を加えたのは、暖かい側が東風の CAD の前線も拾うため
 3. 16冬(2009/10〜2024/25、11〜3月)の温度傾度の分布としきい値(上位10・5・3%): `kanto_nm_run.py` → `data/nm_grad_hist.npz`。
    候補ライン(南風成分の差 dv と東風成分の差 de つき): `kanto_nm_run_wind.py` → `data/nm_runs.npz`、`data/nm_runs_wind.npz`
-4. 明瞭な前線の事例(上位3% = 24.5 ℃/100 km 以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上・6時間以上)と速さ: `kanto_speed.py` → `data/speed_spans.csv`、`speed_hourly.csv`
+4. 前線の事例(上位5% = 21.6 ℃/100 km 以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上・6時間以上、226事例)と速さ: `kanto_speed.py` → `data/speed_spans.csv`、`speed_hourly.csv`
+   - 2026-12-22 にこの条件で確定。CAD は分けない(226事例のうち9事例が CAD の期間と重なる)
 5. 統計と図: 上の表の各図を作るスクリプト(図の名前と同じ名前のスクリプト。出力先は `figures/` を渡すと、その中のフォルダに書く)
 - 共通の関数: `kanto_common.py`(地点リストの読み込み)、`kanto_extend.py`(線を海岸まで延ばす)、`kanto_dem.py`(標高)
 - 検証: 目視のラベル `data/front_event_labels.csv`(条件の調整には使わない)
