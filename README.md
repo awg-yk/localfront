@@ -8,7 +8,7 @@
 
 - CAD は分けない(226事例のうち9事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
 - 次にやること(先生の助言): ① 観測点を5〜6か所抜いて結果が変わらないか、② ブートストラップでばらつきを確かめる、④ 天気図で総観規模の前線を見分ける。
-- **まだ以前の145事例(上位3%)のままの結果**: 下の表で ▲ をつけたもの。使う前に226事例で作り直す。
+- 位置・移動速度・空港・上空の風・天気図の一覧表は、すべてこの226事例で作ってある(2026-12-22)。
 
 ## フォルダ
 | フォルダ | 中身 |
@@ -32,7 +32,7 @@
 | 226事例の一覧と速さ | `data/speed_spans.csv`(全226事例の期間)、`data/speed_events.csv`(速さが求まった214事例) |
 
 ## スクリプト・結果・図の対応(`2_kanto_front/`)
-▲ = まだ145事例(上位3%)のまま。△ = 以前の条件での確認(根拠の記録で、作り直しは不要)。
+△ = 以前の条件での確認(根拠の記録で、作り直しは不要)。
 
 ### 1. データを読む
 | スクリプト | 役目 |
@@ -75,10 +75,10 @@
 | `kanto_yamizo_drainage.py` | 八溝山地の冷気流 | `yamizo_drainage.md` |
 | `kanto_stall_terrain.py` | 停滞しやすい所と地形 | `stall_terrain_*` |
 | `kanto_onset.py` | 動き出す前の様子 | `onset_*` |
-| `kanto_ew_motion.py`、`kanto_ew_passage.py` | 西側と東側の動き方 ▲ | `ew_*` |
-| `kanto_passage_speed_hourly.py`、`kanto_speed_hist.py`、`kanto_speed_compare.py` | 地点を通った時刻から出す速さ(方法2)と、分布の比べ ▲ | `passage*_hourly.csv`、`speed_hist.csv` |
+| `kanto_ew_motion.py`、`kanto_ew_passage.py` | 西側と東側の動き方 | `ew_*` |
+| `kanto_passage_speed_hourly.py`、`kanto_speed_hist.py`、`kanto_speed_compare.py` | 地点を通った時刻から出す速さ(方法2)と、分布の比べ | `passage*_hourly.csv`、`speed_hist.csv` |
 | `kanto_speed_10min.py` | 10分値と時別値の速さの比べ | `speed_10min*` |
-| `kanto_speed_drivers.py` | 前線を動かす風 ▲ | `speed_drivers_hourly.csv` |
+| `kanto_speed_drivers.py` | 前線を動かす風 | `speed_drivers_hourly.csv` |
 
 ### 6. 空港・藤部の方法・上空の風・天気図
 | スクリプト | 役目 | 結果 |
