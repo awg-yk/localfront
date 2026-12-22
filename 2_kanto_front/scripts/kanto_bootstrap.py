@@ -3,7 +3,7 @@
 【ブートストラップ】 手元の標本から、重複を許して同じ数だけ選び直すことをくり返し、結果のばらつきを見る方法(Efron 1979)。
   ここでは 16冬から重複ありで 16冬を選び直し、選ばれた冬の事例をまとめて使う(同じ冬の事例は似やすいので、冬ごとにまとめて選ぶ)。
   2000回くり返し、下から 2.5% と 97.5% の値を 95% の幅とする。比べるため、226事例を1つずつ選び直す場合も計算する。
-【対象】 (1) 0.05°セルごとの事例数 (2) 月・開始時刻の割合 (3) 3時間の区切りの動き方の割合 (4) 地域ごとの速さ (5) セルごとの速さ・停滞の地図
+【対象】 (1) 0.05°セルごとの事例数 (2) 月・開始時刻の割合 (3) 格子 × 事例の動き方の割合 (4) 地域ごとの速さ (5) セルごとの速さ・停滞の地図
 【観測点の抜き方との比較】 kanto_thinning.py の無作為20通りの幅と、同じ 10〜90% の幅で比べる。
 分かるのは「どの冬・どの事例が入ったか」による幅だけで、しきい値や補間の仕方による違いは入らない。
 出力: <data>/bootstrap/summary.md、cells.csv、speed_cells.csv、bars.csv、<figures>/4_compare/bootstrap_maps.png、bootstrap_bars.png、bootstrap_speed.png
@@ -14,6 +14,7 @@ import numpy as np, pandas as pd
 import kanto_grid as K
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from kanto_dem import load_dem
+from kanto_speed_cells import cell_events, REG, TYPES, JP
 plt.rcParams['font.family'] = 'IPAGothic'
 D, Fg, VW, DEM = sys.argv[1:5]; O = f'{D}/bootstrap'; os.makedirs(O, exist_ok=True)
 NB = 2000; rng = np.random.default_rng(20261222); NY, NX = len(K.LAT), len(K.LON)
@@ -64,30 +65,33 @@ def tab(ttl, labs, v, b):
     return ['', f'## {ttl}', '', '| | 割合 | 95%の幅 | 一番多くなる割合 |', '|---|---|---|---|'] + [f'| {x} | {a:.0f}% | {p:.0f}〜{q:.0f}% | {g:.0f}% |' for x, a, p, q, g in zip(labs, v, l, h, f)]
 md += tab('月(事例の開始)', [f'{m}月' for m in MO], mv, mb) + tab('開始時刻', HL, hv, hbs)
 
-# (3)(4) 動き方と地域ごとの速さ。分け方は kanto_speed_map_bytype.py と同じ
-P = pd.read_csv(f'{D}/speed_points_w3.csv.gz', parse_dates=['t']); ei = {e: i for i, e in enumerate(SP.event)}; P['ei'] = P.event.map(ei)
-P = P.join(P.groupby(['event', 't']).v.median().rename('vs'), on=['event', 't']); P['type'] = np.where(P.vs >= 2, 'adv', np.where(P.vs <= -2, 'ret', 'stall'))
+# (3)(4) 格子ごとの分類と地域ごとの速さ(分け方は kanto_speed_cells.py)
+ei = {e: i for i, e in enumerate(SP.event)}; P = cell_events(D); P['ei'] = P.event.map(ei); TY = TYPES
 P['iy'] = np.round((P.lat - K.LAT[0]) / 0.05).astype(int); P['ix'] = np.round((P.lon - K.LON[0]) / 0.05).astype(int)
-TY = ('adv', 'stall', 'ret'); JP = dict(adv='前進(暖かい側→冷たい側)', stall='停滞(2 km/h 未満)', ret='後退(冷たい側→暖かい側)')
-s = P.drop_duplicates(['event', 't']); C = np.stack([np.bincount(s.ei[s.type == ty], minlength=N) for ty in TY], 1).astype(float); q = W @ C; q = q / q.sum(1, keepdims=True) * 100
-md += ['', '## 動き方(3時間の区切りの割合)', '', '| | 割合 | 95%の幅 |', '|---|---|---|'] + [f'| {JP[ty]} | {C[:, i].sum() / C.sum() * 100:.0f}% | {ci(q[:, i])[0]:.0f}〜{ci(q[:, i])[1]:.0f}% |' for i, ty in enumerate(TY)]
+C = np.stack([np.bincount(P.ei[P.type == ty], minlength=N) for ty in TY], 1).astype(float); q = W @ C; q = q / q.sum(1, keepdims=True) * 100
+md += ['', '## 動き方(格子 × 事例の割合)', '', '| | 割合 | 95%の幅 |', '|---|---|---|'] + [f'| {JP[ty]} | {C[:, i].sum() / C.sum() * 100:.0f}% | {ci(q[:, i])[0]:.0f}〜{ci(q[:, i])[1]:.0f}% |' for i, ty in enumerate(TY)]
 
 def wmed(v, w):
     """重みつきの中央値。v [n]、w [回, n] → [回](重みがすべて0なら NaN)"""
     o = np.argsort(v); v, c = v[o], np.cumsum(w[:, o], 1); T = c[:, -1]
     a = v[np.minimum((c < T[:, None] / 2 + 1e-9).sum(1), len(v) - 1)]; b = v[np.minimum((c < T[:, None] / 2 - 1e-9).sum(1), len(v) - 1)]
     return np.where(T > 0, (a + b) / 2, np.nan)
-REG = {'関東全体': lambda d: d.lat > 0, '茨城の内陸など(36.0°N以北)': lambda d: d.lat >= 36.0, '埼玉・東京の北部': lambda d: (d.lat >= 35.75) & (d.lat < 36.0) & (d.lon < 140.0),
-       '東京湾の北岸〜千葉県北西部': lambda d: (d.lat >= 35.55) & (d.lat < 35.75) & (d.lon >= 139.75) & (d.lon < 140.2), '東京・神奈川': lambda d: (d.lat >= 35.3) & (d.lat < 35.75) & (d.lon < 139.75),
-       '千葉県東部・九十九里': lambda d: (d.lat >= 35.3) & (d.lat < 35.9) & (d.lon >= 140.2), '房総半島の南部': lambda d: d.lat < 35.3}
 RS = {}
-md += ['', '## 地域ごとの速さ(km/h、事例ごとの中央値の中央値)', '', '| 地域 | 前進 | 後退 | 前進 − 後退 |', '|---|---|---|---|']
+md += ['', '## 地域ごとの速さ(km/h、事例ごとの中央値の中央値)', '', '| 地域 | 暖気移流 | 寒気移流 | 暖気 − 寒気 |', '|---|---|---|---|']
 for nm, f in REG.items():
     r = {}
     for ty in ('adv', 'ret'):
         e = P[(P.type == ty) & f(P)].groupby('ei').v.median().abs(); b = wmed(e.values, W[:, e.index]); r[ty] = (float(e.median()), *ci(b), len(e), b)
     RS[nm] = r; d = ci(r['adv'][4] - r['ret'][4]); g = lambda x: f'{x[0]:.1f}({x[1]:.1f}〜{x[2]:.1f})、{x[3]}事例'
     md.append(f"| {nm} | {g(r['adv'])} | {g(r['ret'])} | {r['adv'][0] - r['ret'][0]:+.1f}({d[0]:+.1f}〜{d[1]:+.1f}) |")
+
+# 海岸からの距離ごとの、停滞の割合(格子 × 事例をまとめた割合。距離は kanto_stall_terrain.py の結果)
+T = pd.read_csv(f'{D}/stall_terrain_cells.csv'); P = P.merge(T[['clat', 'clon', 'coast_km']].rename(columns=dict(clat='lat', clon='lon')), on=['lat', 'lon'], how='left')
+BD = [(0, 5), (5, 10), (10, 20), (20, 30), (30, 50), (50, 999)]; X = []
+for a, b in BD:
+    m = (P.coast_km >= a) & (P.coast_km < b); n, k = (np.bincount(P.ei[m & c], minlength=N).astype(float) for c in (True, P.type == 'stall')); X.append((k.sum() / n.sum() * 100, (W @ k) / (W @ n) * 100, int(n.sum())))
+md += ['', '## 海岸からの距離と停滞の割合(格子 × 事例)', '', '| 距離 | 停滞の割合 | 95%の幅 | 格子 × 事例 |', '|---|---|---|---|'] + [f'| {a}〜{b if b < 999 else ""} km | {v:.0f}% | {ci(w)[0]:.0f}〜{ci(w)[1]:.0f}% | {n} |' for (a, b), (v, w, n) in zip(BD, X)]
+o = np.max([X[i][1] for i in (0, 2, 3, 4, 5)], 0); md.append(f'\n5〜10 km の割合が一番高くなる回: {(X[1][1] > o).mean() * 100:.0f}%')
 
 bars = [(k, l, a, *c) for k, labs, v, b in (('month', MO, mv, mb), ('hour', HL, hv, hbs)) for l, a, *c in zip(labs, v, *ci(b))]
 bars += [(ty, nm, *RS[nm][ty][:3]) for ty in ('adv', 'ret') for nm in REG]

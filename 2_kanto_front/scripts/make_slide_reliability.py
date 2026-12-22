@@ -33,11 +33,11 @@ for a, k, t, hot in ((ax[0], 'month', '月ごとの割合 (%)', []), (ax[1], 'ho
     a.errorbar(x, b.value, [(b.value - b.lo95).clip(0), (b.hi95 - b.value).clip(0)], fmt='none', ecolor='#14213D', capsize=6, lw=2.2, capthick=2.2)
     a.set_xticks(x, [f'{l}月' for l in b.label] if k == 'month' else [l.replace('時', '').split('〜')[0] + '〜' for l in b.label], fontsize=14); a.tick_params(axis='y', labelsize=14); a.set_ylim(0); a.set_title(t, fontsize=16, fontweight='bold')
 ax[1].set_xlabel('時から3時間ごと', fontsize=14)
-R = [('関東全体', '関東全体'), ('茨城の内陸など(36.0°N以北)', '36.0°N以北'), ('埼玉・東京の北部', '埼玉・東京北部'), ('東京湾の北岸〜千葉県北西部', '東京湾北岸〜千葉北西部'), ('東京・神奈川', '東京・神奈川'), ('千葉県東部・九十九里', '千葉東部・九十九里'), ('房総半島の南部', '房総南部')]
-for j, (ty, c, l) in enumerate((('adv', '#B9471A', '進む(冷たい側へ)'), ('ret', '#2F5D8A', '戻る(暖かい側へ)'))):
+R = [('関東全体', '関東全体'), ('36.0°N以北', '36.0°N以北'), ('埼玉・東京の北部', '埼玉・東京北部'), ('東京湾の北岸〜千葉県北西部', '東京湾北岸〜千葉北西部'), ('東京・神奈川', '東京・神奈川'), ('千葉県東部・九十九里', '千葉東部・九十九里'), ('房総半島の南部', '房総南部')]
+for j, (ty, c, l) in enumerate((('adv', '#B9471A', '暖気移流(冷たい側へ)'), ('ret', '#2F5D8A', '寒気移流(暖かい側へ)'))):
     b = B[B.kind == ty].set_index('label').loc[[r[0] for r in R]]; y = -np.arange(len(R)) - (j - .5) * .34
     ax[2].errorbar(b.value, y, xerr=[(b.value - b.lo95).clip(0), (b.hi95 - b.value).clip(0)], fmt='os'[j], ms=9, color=c, capsize=5, lw=2.4, capthick=2.2, label=l)
-ax[2].set_yticks(-np.arange(len(R)), [r[1] for r in R], fontsize=14); ax[2].set_xlim(0, 9.5); ax[2].set_ylim(-len(R) + .4, 1.35); ax[2].tick_params(axis='x', labelsize=14); ax[2].set_title('地域ごとの速さ (km/h)', fontsize=16, fontweight='bold')
+ax[2].set_yticks(-np.arange(len(R)), [r[1] for r in R], fontsize=14); ax[2].set_xlim(0, 15.5); ax[2].set_ylim(-len(R) + .4, 1.35); ax[2].tick_params(axis='x', labelsize=14); ax[2].set_title('地域ごとの速さ (km/h)', fontsize=16, fontweight='bold')
 ax[2].legend(frameon=False, loc='upper right', ncol=2, fontsize=13.5, borderpad=0, handletextpad=.3, columnspacing=1)
 for a in ax: a.spines[['top', 'right']].set_visible(False)
 fig.savefig(f'{OUT}/slide_bootstrap.png', dpi=208, facecolor='white')

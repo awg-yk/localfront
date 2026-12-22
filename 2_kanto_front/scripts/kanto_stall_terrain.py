@@ -1,9 +1,9 @@
-"""停滞の帯と地形・海岸線の関係(226事例、時別値、3時間の区切り)。
+"""停滞の帯と地形・海岸線の関係(226事例、時別値、3時間の移動)。
 
 標高: 国土地理院の標高タイル(DEM10B、ズーム10、約120 m間隔)。海 = 値のない画素のうち、画像の端につながるもの(湖沼は陸とする)。
 セル(0.05°)ごとに: 平均標高、セルの中心から最も近い海までの距離、その海の区分(東京湾 / 相模湾 / 太平洋(九十九里・鹿島灘))。
-前線: kanto_speed_map_bytype.py と同じ分け方(3時間の区切りを線全体の速度の中央値で 前進・停滞・後退)。
-  通った事例 = そのセルを前線の線が通った事例の数(動き方を問わない)、停滞の事例 = 停滞した区切りの線が通った事例の数、
+前線: kanto_speed_cells.py の分け方(格子ごとに各事例の移動速度を出し、2 km/h 未満を停滞とする)。
+  通った事例 = そのセルを前線の線が通った事例の数(動き方を問わない)、停滞の事例 = その格子で停滞に分類した事例の数、
   停滞の割合 = 停滞の事例 ÷ 通った事例(5事例以上通ったセル)。
 出力: <data>/stall_terrain_cells.csv、<data>/stall_terrain_summary.md、<figures>/stall_terrain.png
 使い方: python3 kanto_stall_terrain.py <data> <figures> <viewer> <標高タイルのフォルダ>
@@ -38,11 +38,10 @@ def coast_name(la, lo):
     if 139.6 <= lo <= 140.15 and 35.0 <= la <= 35.72: return '東京湾'
     return '太平洋'
 
-P = pd.read_csv(f'{D}/speed_points_w3.csv.gz', parse_dates=['t'])
-P = P.join(P.groupby(['event', 't']).v.median().rename('vs'), on=['event', 't'])
-P['clat'] = (np.round(P.lat / 0.05) * 0.05).round(2); P['clon'] = (np.round(P.lon / 0.05) * 0.05).round(2)
+from kanto_speed_cells import cell_events
+P = cell_events(D).rename(columns=dict(lat='clat', lon='clon'))
 allc = P.groupby(['clat', 'clon']).event.nunique().rename('n_pass')
-stc = P[P.vs.abs() < 2].groupby(['clat', 'clon']).event.nunique().rename('n_stall')
+stc = P[P.type == 'stall'].groupby(['clat', 'clon']).event.nunique().rename('n_stall')
 C = pd.concat([allc, stc], axis=1).fillna(0).reset_index()
 rows = []
 for r in C.itertuples():
@@ -56,7 +55,7 @@ C = pd.concat([C, pd.DataFrame(rows)], axis=1)
 C['stall_share'] = np.where(C.n_pass >= 5, C.n_stall / C.n_pass * 100, np.nan)
 C.round(3).to_csv(f'{D}/stall_terrain_cells.csv', index=False)
 
-L = ['# 停滞の帯と地形・海岸線(226事例、3時間の区切り)', '', 'セルは前線の線が5事例以上通った0.05°セル。値は中央値。', '']
+L = ['# 停滞の帯と地形・海岸線(226事例、格子ごとに各事例を分類)', '', 'セルは前線の線が5事例以上通った0.05°セル。値は中央値。', '']
 V = C[C.n_pass >= 5].copy()
 V['距離'] = pd.cut(V.coast_km, [-0.1, 5, 10, 20, 30, 50, 200], labels=['0〜5 km', '5〜10', '10〜20', '20〜30', '30〜50', '50 km以上'])
 V['標高'] = pd.cut(V.elev, [-50, 10, 30, 60, 100, 2000], labels=['10 m未満', '10〜30', '30〜60', '60〜100', '100 m以上'])
