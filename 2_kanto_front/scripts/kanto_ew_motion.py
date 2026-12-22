@@ -1,4 +1,4 @@
-"""前線の西側と東側で動き方が違う場面を数える(局地前線259事例、16冬、時別値)。
+"""前線の西側と東側で動き方が違う場面を数える(局地前線234事例、16冬、時別値)。
 
 【前線の位置】 kanto_speed.py と同じ(上位20%の前線ラインを延ばした線、2 kmおきの点、点ごとの「暖かい側」の向き)。
 【点ごとの動き】 時刻 t の線の各点から、3時間前の線の最も近い点を探し(60 km以内)、前線に直角な向きの移動を3で割る(km/h)。
@@ -55,7 +55,7 @@ JP = dict(advance='前進', retreat='後退', stall='停滞')
 order = [('advance', 'advance'), ('retreat', 'retreat'), ('stall', 'stall'),
          ('stall', 'advance'), ('advance', 'stall'), ('stall', 'retreat'), ('retreat', 'stall'),
          ('retreat', 'advance'), ('advance', 'retreat')]
-L = ['# 前線の西側と東側の動き方(局地前線259事例、16冬、時別値、3時間の区切り)', '',
+L = ['# 前線の西側と東側の動き方(局地前線234事例、16冬、時別値、3時間の区切り)', '',
      f'使えた時間 {len(R)}(事例 {R.event.nunique()})。西と東の分け目の経度の中央値 {R.split_lon.median():.2f}°E(25〜75%: '
      f'{R.split_lon.quantile(.25):.2f}〜{R.split_lon.quantile(.75):.2f}°E)。', '',
      '| 西側 | 東側 | 時間 | 割合 | その組み合わせがあった事例 | 前線全体(中央値)での判定 |', '|---|---|---|---|---|---|']
@@ -91,5 +91,5 @@ for (w_, e_), (xx, yy) in {('retreat', 'advance'): (-9, 12), ('advance', 'retrea
 ax.set_xlim(-15, 15); ax.set_ylim(-15, 15)
 ax.set_xlabel('west half speed (km/h)   - : cold air pushes back | + : warm air pushes in')
 ax.set_ylabel('east half speed (km/h)')
-ax.set_title(f'Movement of the west and east halves of the front\n(3-hour windows, n={len(R)} hours, 259 events)', fontsize=10)
+ax.set_title(f'Movement of the west and east halves of the front\n(3-hour windows, n={len(R)} hours, 234 events)', fontsize=10)
 ax.spines[['top', 'right']].set_visible(False); fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/ew_motion.png', dpi=110)

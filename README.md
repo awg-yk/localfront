@@ -1,17 +1,17 @@
 # localfront: 関東地方の局地前線の解析
 
 ## 今の状態(2026-12-22)
-**局地前線の条件(2026-12-22 に採用)**: 11〜3月、2009/10〜2024/25 の16冬で、毎時の条件 1〜3 をすべて満たす時刻が6時間以上続くもの(1時間の途切れは可)を検出し(271事例)、総観規模の前線と判定した12事例を外す → **259事例(暫定)**
+**局地前線の条件(2026-12-22 に採用)**: 11〜3月、2009/10〜2024/25 の16冬で、毎時の条件 1〜3 をすべて満たす時刻が6時間以上続くもの(1時間の途切れは可)を検出し(246事例)、総観規模の前線と判定した12事例を外す → **234事例(暫定)**
 1. 温度傾度が上位20%(13.0 ℃/100 km)以上の線が 50 km 以上続く(半分より多くが房総半島南部にある線は使わない)
 2. 線の暖かい側の南風成分か東風成分が、冷たい側より 2 m/s 以上強い
-3. 上下の風の形: ① 勝浦の高さ600〜1500 m のどこかで南風 3 m/s 以上 ② 熊谷の地上の南風成分が 1 m/s 未満 ③ 熊谷の高さ900〜2700 m のどこかで南風 1 m/s 以上(観測がない地点の条件は、その時刻だけ調べない)
+3. 上下の風の形: ① 勝浦の高さ600〜1500 m の南風が平均で 2 m/s 以上 ② 熊谷の地上の南風成分が 1 m/s 未満 ③ 熊谷の高さ900〜2700 m のどこかで南風 1 m/s 以上(観測がない地点の条件は、その時刻だけ調べない)
 4. 使わないもの: 上空の観測の欠測が事例の平均で40%を超える事例、上空の観測がない 2014-01-10 10時〜03-27 16時
 
 - 答え合わせ(天気図の判定): 局地前線 19/20、局地前線ではない 0/10、総観規模の前線 12/14(→ 手で外す)。条件の値はこの判定に合わせて決めたので、別の事例での確かめが必要。
-- CAD は分けない(259事例のうち22事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
-- 位置・月と時刻・移動速度・停滞・空港・ブートストラップ・藤部の方法との比べは、すべて259事例で作ってある。
+- CAD は分けない(234事例のうち18事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
+- 位置・月と時刻・移動速度・停滞・空港・ブートストラップ・藤部の方法との比べは、すべて234事例で作ってある。
 - **以前の条件(上位5%、226事例)のまま**のもの: 観測点を抜く試し(助言①)、上空の風との比べ(今は検出に使うので独立した確かめにならない)、風の条件の比べ、しきい値の比べ、条件を切り替えるページ(`3_explorer/`)。以前の180事例の結果は `archive/5_top5pct_180events/`。
-- 残る課題: 259事例のうち237事例は目で未確認(2022年10月以降の46事例は天気図も手元にない)。**55事例は前線の線がほぼ鹿島灘の海岸だけ**で、局地前線と言えるか未確認。観測点を抜く試しを今の条件でやり直していない。
+- 残る課題: 234事例のうち205事例は目で未確認(2022年10月以降の42事例は天気図も手元にない)。**34事例は前線の線がほぼ鹿島灘の海岸だけ**で、局地前線と言えるか未確認。観測点を抜く試しを今の条件でやり直していない。
 
 ## フォルダ
 | フォルダ | 中身 |
@@ -32,8 +32,8 @@
 | どこに多いか | `figures/2_frequency/events_map.png` |
 | 何月・何時に多いか | `figures/2_frequency/events_month_hour.png`、`data/event_freq.md` |
 | どこで速いか・止まるか、どちらへ進むか | `figures/3_speed/arrows_cells.png` |
-| 259事例の一覧と速さ | `data/speed_spans.csv`(259事例の期間)、`data/speed_events.csv`(分類と速さ) |
-| 検出した271事例と、外した12事例 | `data/event_exclusions.csv`(以前の226事例の判定は `events_226_judged.csv`) |
+| 234事例の一覧と速さ | `data/speed_spans.csv`(234事例の期間)、`data/speed_events.csv`(分類と速さ) |
+| 検出した246事例と、外した12事例(番号は `event_numbers.csv` から引き継ぐ。10事例の目視の判定は `events_judged_new.csv`) | `data/event_exclusions.csv`(以前の226事例の判定は `events_226_judged.csv`) |
 
 ## スクリプト・結果・図の対応(`2_kanto_front/`)
 △ = 以前の条件での確認(根拠の記録で、作り直しは不要)。
@@ -54,17 +54,15 @@
 | `kanto_nm_run_wind.py` | 候補の線(風の差つき) | `nm_runs.npz`、`nm_runs_wind.npz` |
 | `explain_grid_method.py`、`explain_grid_panels.py` | 方法の説明図 | 図 `1_method/` |
 
-### 3. 検出(259事例)
+### 3. 検出(234事例)
 | スクリプト | 役目 | 結果 |
 |---|---|---|
 | `kanto_profile_hourly.py` → `kanto_profile_runs.py` | 毎時の勝浦・熊谷の風の形と、その時刻の線の候補 | `profile_hourly.csv.gz`、`profile_runs.csv.gz` |
-| `kanto_profile_events.py`(`kanto_profile_eval.py` で答え合わせ) | 条件を当てはめて271事例を作る | `profile_events.csv` |
+| `kanto_profile_events.py`(`kanto_profile_eval.py` で答え合わせ) | 条件を当てはめて246事例を作る | `profile_events.csv` |
 | `kanto_event_select.py` | 総観規模の前線と判定した12事例を外す | `event_exclusions.csv`、`speed_spans.csv` |
 | `kanto_profile_other.py` | 同じ条件を4〜10月に当てはめる(220事例) | `events_other.csv` |
-| `check_kashima_events.py` | 線がほぼ鹿島灘の海岸だけの55事例を、銚子の風で型に分ける(目視の準備) | `kashima_events.csv` |
-| `kanto_profile_tune.py` | 条件①(勝浦の上空の南風)の決め方を変えた場合の比べ(試し) | `profile_tune.csv` |
-| `kanto_warm_split.py`、`kanto_profile_tune2.py` | 高温域が銚子側と東京湾側に分かれる度合い(間の冷え込み)と、①との組み合わせの比べ(試し) | `warm_split.csv`、`profile_tune2.csv` |
 | `kanto_line_continuity.py` | 線の飛び飛びの度合い | `line_continuity.csv` |
+| `archive/4_condition_tests/scripts/` の `check_kashima_events.py`、`kanto_profile_tune.py`、`kanto_profile_tune2.py`、`kanto_warm_split.py` | 条件①の決め方の比べと、高温域が2つに分かれる度合い(前の271事例での試し) | `archive/4_condition_tests/data/katsuura_wind/` |
 
 ### 3b. 条件の根拠(以前の条件での試しを含む)
 | スクリプト | 役目 | 結果 |
@@ -75,7 +73,7 @@
 | `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
 | `make_slide_reliability.py` | 助言①②の説明スライド用の図 | (スライドに直接入れる。保存しない) |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
-| `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、259事例との重なり | `cad_ohara_*` |
+| `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、234事例との重なり | `cad_ohara_*` |
 
 目視のラベルは `data/front_event_labels.csv`(条件の調整には使わない)。
 
@@ -116,7 +114,7 @@
 | `synoptic_judged_kumagaya.py` → `synoptic_judged_kumagaya_plot.py` | 熊谷・水戸・勝浦のプロファイラを高さごとに、ユーザーの判定と比べる | `synoptic_judged_profiles.csv.gz`、図 `5_windprofiler/judged_kumagaya.png` |
 
 ### 7. 事例ビューア(`viewer/`)
-`make_viewer_events.py`(271事例と論文の方法の CAD 85事例、分類と印。中で `make_viewer_data.py` を使う)→ `make_viewer_add_slp.py`(等圧線)。
+`make_viewer_events.py`(246事例と論文の方法の CAD 85事例、分類と印。中で `make_viewer_data.py` を使う)→ `make_viewer_add_slp.py`(等圧線)。
 背景は `make_viewer_relief.py`、上空の風の入れ直しは `make_viewer_add_wp.py`。`ev_*.json` などは大きいので、リポジトリには入れていない。
 
 ## 動かし方

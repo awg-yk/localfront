@@ -1,6 +1,6 @@
 """上下の風の形(①②③)を満たす時刻だけ、温度傾度のしきい値を緩めて前線の線を引き直す。
-  ① 勝浦の上空600〜1500 m のどこかで南風 ≥ 3 m/s  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s 
-  計算する時刻は、強さを後で変えられるように広めにとる(① ≥ 2、② < 2、③ ≥ 0。上空の観測がない時刻も入れる)
+  ① 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s 
+  計算する時刻は、強さを後で変えられるように広めにとる(① どこかで ≥ 2、② < 2、③ ≥ 0。上空の観測がない時刻も入れる)
 しきい値 = 11〜3月の全格子・全時刻の上位 10・20・30・40%。30 km 以上の線を残す。
 出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、長さ、傾度、dv、de、位置)、profile_runs_cells.npz
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
@@ -22,7 +22,7 @@ def flags(D): return flags_of(pd.read_csv(f'{D}/profile_hourly.csv.gz', index_co
 
 def flags_of(P):
     mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
-    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v))
+    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v))
 
 
 def one(i):

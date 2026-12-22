@@ -1,6 +1,6 @@
 """地点を通った時刻から出す前線の速さ(方法2)を、時別値で16冬分求める。
 
-【事例】 局地前線259事例(kanto_speed.py と同じ。speed_spans.csv)。各事例の3時間前から3時間後まで。
+【事例】 局地前線234事例(kanto_speed.py と同じ。speed_spans.csv)。各事例の3時間前から3時間後まで。
 【前線の位置】 kanto_speed.py と同じ(上位20%の前線ラインを延ばした線)。
 【地点を通った時刻】 kanto_airport_arrival.py と同じ。1時間ごとに地点と前線の距離 s(前線に直角、暖かい側が正)を測り、
         となり合う正時で符号が変わったら、その1時間に通ったとする。通った時刻 = s を直線でつないで0になる時刻。
@@ -61,7 +61,7 @@ ax.axvline(O.speed.median(), color='#191919', lw=1, ls='--')
 ax.text(O.speed.median() + .4, ax.get_ylim()[1] * .95, f'median {O.speed.median():.1f} km/h', fontsize=9, va='top')
 ax.set_xlim(0, 40); ax.set_xticks(np.arange(0, 41, 5)); ax.set_xlabel('front speed when passing a station (km/h)   (last bar: 40 km/h or more)')
 ax.set_ylabel('passages'); ax.legend(frameon=False, fontsize=9)
-ax.set_title(f'Front speed from hourly passage times at nearby stations, 259 events, 16 winters (n={len(O)})', fontsize=10)
+ax.set_title(f'Front speed from hourly passage times at nearby stations, 234 events, 16 winters (n={len(O)})', fontsize=10)
 ax.spines[['top', 'right']].set_visible(False); fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/passage_speed_hist.png', dpi=110)
 s = O.speed
 print(len(P), len(O), 'median', round(s.median(), 1), 'warm', round(s[O.warm].median(), 1), 'cold', round(s[~O.warm].median(), 1))
