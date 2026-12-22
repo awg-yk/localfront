@@ -1,20 +1,35 @@
 """上下の風の形と、緩めた温度傾度で、局地前線の候補の事例を作る(案。まだ採用していない)。
 時刻ごとの条件(すべて): 温度傾度 上位20%以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上の線がある / ①勝浦の上空600〜1500 m のどこかで南風 ≥ 3 m/s
   ②熊谷の地上の南風成分 < 1 m/s / ③熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s。上空の観測がない時刻は、①③のうち観測がない方を問わない。
-事例: 条件を満たす時刻が6時間以上続く(1時間の途切れは可)。
+  房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
+事例: 条件を満たす時刻が6時間以上続く(1時間の途切れは可)。さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
+  抜け = 空気が乾いているなどで風を測れない高さ。前後12時間に1つも観測がなければ装置の停止とみなし、抜けに数えない。
 除く期間: 2014-01-10 10時〜03-27 16時(熊谷と勝浦の両方の上空の観測がない。ユーザー判断 2026-12-22)。
 出力: <data>/profile_events.csv(old = 重なる今の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、nokat/nokum = 上空の観測がない時刻の割合)
 使い方: python3 kanto_profile_events.py <data>"""
 import sys
 import numpy as np, pandas as pd
+import kanto_grid as K
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
+
+def missing(D):
+    P = pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True); o = {}
+    for k in ('kat', 'kum'): ok = P[[f'{k}_v{z}' for z in range(300, 3001, 300)]].notna(); o[k] = (1 - ok.mean(axis=1)).where(ok.any(axis=1).rolling(25, center=True, min_periods=1).max() > 0)
+    return pd.DataFrame(o).mean(axis=1)
+
+
+def boso_share(D):
+    z = np.load(f'{D}/profile_runs_cells.npz'); i = np.repeat(np.arange(len(z['n'])), z['n']); iy, ix = np.divmod(z['cells'], K.GX.shape[1]); inb = (K.LAT[iy] < 35.55) & (K.LON[ix] > 139.8); return np.bincount(i, inb, len(z['n'])) / z['n']
+
+
 if __name__ == '__main__':
-    D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R = R[(R.pct == 20) & (R.len >= 50) & ((R.dv >= 2) | (R.de >= 2))]
+    D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R['boso'] = boso_share(D); R = R[(R.boso <= .5) & (R.pct == 20) & (R.len >= 50) & ((R.dv >= 2) | (R.de >= 2))]
     ge = lambda s, a: (s >= a) | s.isna(); out = (f.index >= GAP[0]) & (f.index <= GAP[1])
     E = events((ge(f.kat, 3) & ge(f.kum, 1) & ~(f.sfc >= 1)).values & np.asarray(f.index.isin(R.t)) & ~out, f.index, 6)
+    m = missing(D); E['miss'] = [round(m[a:b].mean(), 2) for a, b in zip(E.start, E.end)]; print('抜けの条件の前', len(E)); E = E[~(E.miss > .4)].reset_index(drop=True)
     X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int)
