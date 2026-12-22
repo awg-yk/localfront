@@ -62,6 +62,7 @@
 | `kanto_event_select.py` | 総観規模の前線と判定した12事例を外す | `event_exclusions.csv`、`speed_spans.csv` |
 | `kanto_profile_other.py` | 同じ条件を4〜10月に当てはめる(220事例) | `events_other.csv` |
 | `check_kashima_events.py` | 線がほぼ鹿島灘の海岸だけの55事例を、銚子の風で型に分ける(目視の準備) | `kashima_events.csv` |
+| `kanto_profile_tune.py` | 条件①(勝浦の上空の南風)の決め方を変えた場合の比べ(試し) | `profile_tune.csv` |
 | `kanto_line_continuity.py` | 線の飛び飛びの度合い | `line_continuity.csv` |
 
 ### 3b. 条件の根拠(以前の条件での試しを含む)
