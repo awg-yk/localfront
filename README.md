@@ -63,6 +63,7 @@
 | `kanto_profile_other.py` | 同じ条件を4〜10月に当てはめる(220事例) | `events_other.csv` |
 | `check_kashima_events.py` | 線がほぼ鹿島灘の海岸だけの55事例を、銚子の風で型に分ける(目視の準備) | `kashima_events.csv` |
 | `kanto_profile_tune.py` | 条件①(勝浦の上空の南風)の決め方を変えた場合の比べ(試し) | `profile_tune.csv` |
+| `kanto_warm_split.py`、`kanto_profile_tune2.py` | 高温域が銚子側と東京湾側に分かれる度合い(間の冷え込み)と、①との組み合わせの比べ(試し) | `warm_split.csv`、`profile_tune2.csv` |
 | `kanto_line_continuity.py` | 線の飛び飛びの度合い | `line_continuity.csv` |
 
 ### 3b. 条件の根拠(以前の条件での試しを含む)
