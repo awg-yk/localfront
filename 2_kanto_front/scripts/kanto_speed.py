@@ -1,8 +1,7 @@
-"""明瞭な前線(11〜3月の上位5%の温度傾度・50 km以上・風の差2 m/s以上・6時間以上続く。風の差は南風成分か東風成分、2026-12-21 から)の位置と移動速度を求め、
+"""局地前線の事例(kanto_event_select.py の259事例。条件は kanto_profile_events.py)の位置と移動速度を求め、
 動いた前線と止まった前線で、Yoshikado (1998) が挙げた停滞の条件にあたる量を比べる。
 
-【事例】 kanto_nm_run.py の候補ラインから、上位5%(21.6 ℃/100 km)・長さ50 km以上・風の差(南風成分か東風成分)2 m/s以上のラインがある時刻が
-        6時間以上続く区間(1時間の途切れは可)。16冬(2009/10〜2024/25)の11〜3月。
+【事例】 speed_spans.csv。線は、温度傾度が上位20%(13.0 ℃/100 km)以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上で、房総だけの線ではないもの。
 【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ライン(黒線)を、kanto_extend.py の方法で延ばした線
         (黒線の気温の等温線を、温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、データのある範囲の端までたどった線)を
         前線の位置とし、2 kmおきの点にする(黒線だけより長く、しきい値の前後での伸び縮みに左右されにくい)。
@@ -18,14 +17,15 @@
   - 前線の両側の気温差: 前線ラインから暖かい側・冷たい側へ15 kmの点の気温差(事例の平均)。冷たい空気の強さ
   - 内陸の冷え込み: 北緯36°以北の地点の平均気温の、事例開始の6時間前から開始までの変化(条件1: 前夜の放射冷却)
   - 暖かい南風の強さ: 大島の地上の南風成分(事例の平均。岡 2026 と同じ地点)、暖かい側の南風成分(格子、15 km)
-    勝浦のウィンドプロファイラの1000 m以下の平均の南北成分(2020年以降の事例だけ)(条件3)
+    勝浦のウィンドプロファイラの1000 m以下の平均の南北成分(条件3)
   - 冷たい空気の層の厚さ: 熊谷のウィンドプロファイラで、地上が北寄り(-1 m/s以下)の時刻に、南風(+1 m/s以上)が最初に
-    現れる高さ(2020年以降の事例だけ)。一番低い高さ(約300 m)で既に南風なら「300 m未満」
+    現れる高さ。一番低い高さ(約300 m)で既に南風なら「300 m未満」
   - 朝の日射(条件2)と寒冷前線の接近(条件4)は、時別値に日照時間・気圧がないため扱えない。
-出力: <data>/speed_hourly_all.csv(事例×時刻の速度と各量)、<data>/speed_spans_all.csv(事例の開始・終了)
+出力: <data>/speed_hourly.csv(事例×時刻の速度と各量)
 使い方: python3 kanto_speed.py <hourly.pkl> <stations.csv> <data> <figures>   (<figures> は使わないが、引数の並びをそろえるため残す)
 """
 import sys, pickle, glob
+from multiprocessing import get_context
 import numpy as np, pandas as pd
 from scipy.interpolate import RegularGridInterpolator
 from scipy.spatial import cKDTree
@@ -36,9 +36,9 @@ from kanto_grid_cells import event_spans
 from kanto_common import load_stations
 from kanto_extend import extend
 
-import os
-# 温度傾度のしきい値: 0 = 上位10%、1 = 上位5%(既定、2026-12-21 から。以前は 2 = 上位3%、145事例)。環境変数 SPEED_K で変えられる
-K_THR, L_MIN, DV_MIN, DUR = int(os.environ.get('SPEED_K', 1)), 50, 2, 6
+from kanto_profile_events import is_boso
+from kanto_profile_runs import threshold     # 上位20%の温度傾度(13.0 ℃/100 km)
+L_MIN = 50
 DMAX, NMIN, STEP = 40.0, 10, 2.0
 
 
@@ -53,7 +53,7 @@ def hour_state(t):
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r)]
+    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r) and not is_boso(r['xy'])]
     if not runs: return None
     ax = (K.GY[:, 0], K.GX[0])
     I = {k: RegularGridInterpolator(ax, np.nan_to_num(a, nan=np.nan), bounds_error=False, fill_value=np.nan)
@@ -94,19 +94,13 @@ def profiler_hourly(files):
 
 if __name__ == '__main__':
     A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]
-    names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
-    R = np.load(f'{D}/nm_runs.npz'); THR = float(R['thrs'][K_THR])
-    runs = pd.DataFrame({k: R[k] for k in ('t', 'k', 'len', 'dv', 'de')}); runs['t'] = pd.to_datetime(runs.t)
-    r = runs[(runs.k == K_THR) & (runs.len >= L_MIN) & ((runs.dv >= DV_MIN) | (runs.de >= DV_MIN))]
-    IDX = pd.date_range('2009-11-01 01:00', '2025-04-01 00:00', freq='h')
-    front = pd.Series(IDX.isin(r.t.unique()) & IDX.month.isin([11, 12, 1, 2, 3]), index=IDX)
-    spans = event_spans(front, DUR, 1)
-    print('事例', len(spans), ' しきい値', THR, flush=True)
+    names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy); THR = threshold(D)
+    E_ = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']); spans = list(zip(E_.event, E_.start, E_.end)); print('事例', len(spans), ' しきい値', THR, flush=True)
 
     inland = [n for n in names if S[n][0] >= 36.0]
     Tin = pd.DataFrame({n: A[n].temp for n in inland}).mean(1)
     osh = A['大島']; Vosh = -osh.ws * np.cos(np.radians(osh.wd)); Vosh[osh.ws == 0] = 0.0
-    WP = profiler_hourly(sorted(glob.glob(f'{D}/windprofiler/wp_20[2][0-9].csv.gz')))
+    WP = profiler_hourly(sorted(glob.glob(f'{D}/windprofiler/wp_20*.csv.gz')))
 
     def katsuura_v(t):
         try: x = WP.loc[(t, 'katsuura')]; x = x[x.index <= 1000]; return x.mean() if len(x) else np.nan
@@ -121,9 +115,8 @@ if __name__ == '__main__':
         s = x[x >= 1]
         return float(s.index[0]) if len(s) else np.nan
 
-    H = []
-    for e, (a, b) in enumerate(spans):
-        hrs = pd.date_range(a, b, freq='h'); st = {t: hour_state(t) for t in hrs}
+    def one(k):
+        e, a, b = spans[k]; H = []; hrs = pd.date_range(a, b, freq='h'); st = {t: hour_state(t) for t in hrs}
         for t0, t1 in zip(hrs[:-1], hrs[1:]):
             s0, s1 = st[t0], st[t1]
             v, nm = step_speed(s0, s1) if (s0 and s1) else (np.nan, 0)
@@ -133,8 +126,7 @@ if __name__ == '__main__':
             s = st[t]
             if s: H.append(dict(event=e, t=t, lat=s['lat'], dT=s['dT'], Vw=s['Vw'], Vc=s['Vc'], G=s['G'], len=s['len'], len_core=s['len_core'],
                                  Voshima=Vosh.get(t, np.nan), v_katsuura=katsuura_v(t), depth_kumagaya=kumagaya_depth(t), state=True))
-        print(f'{e + 1}/{len(spans)}', flush=True)
-    Hd = pd.DataFrame(H)
-    Hd.to_csv(f'{D}/speed_hourly_all.csv', index=False)
-    pd.DataFrame([dict(event=e, start=a, end=b) for e, (a, b) in enumerate(spans)]).to_csv(f'{D}/speed_spans_all.csv', index=False)
-    print('保存: speed_hourly_all.csv, speed_spans_all.csv(次は kanto_event_select.py → kanto_speed_summary.py)')
+        return H
+
+    with get_context('fork').Pool(4) as p: Hd = pd.DataFrame([h for x in p.imap(one, range(len(spans)), chunksize=4) for h in x])
+    Hd.to_csv(f'{D}/speed_hourly.csv', index=False); print('保存: speed_hourly.csv(次は kanto_speed_summary.py)')

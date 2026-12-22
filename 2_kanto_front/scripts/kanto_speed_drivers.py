@@ -1,4 +1,4 @@
-"""前線を動かす(止める)ものは何か: 前線の両側の風の「前線に直角な成分」と、前線の移動を点ごとに比べる(180事例、時別値)。
+"""前線を動かす(止める)ものは何か: 前線の両側の風の「前線に直角な成分」と、前線の移動を点ごとに比べる(259事例、時別値)。
 
 kanto_speed_map.py と同じ点ごとの移動(3時間)に加えて、前の時刻(t−3)の線の各点で次を測る(前後の時刻の平均)。
   - 暖かい側の押し: 前線から暖かい側へ15 kmの点の風の、冷たい側へ向かう成分(m/s)。正 = 暖かい空気が前線へ吹き込む
@@ -31,7 +31,7 @@ REG = [('茨城の内陸', lambda la, lo: la >= 36.0),
 def init(hp, sp, dp):
     KS.A = pickle.load(open(hp, 'rb')); S = load_stations(sp)
     KS.names = [n for n in S if n in KS.A]; KS.xy = K.station_xy(S, KS.names); KS.mask = K.make_mask(KS.xy)
-    KS.THR = float(np.load(f'{dp}/nm_runs.npz')['thrs'][KS.K_THR])
+    KS.THR = KS.threshold(dp)
 
 
 def wind_grids(t):

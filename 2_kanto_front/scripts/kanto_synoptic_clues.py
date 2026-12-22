@@ -38,7 +38,7 @@ RISE = round(float(r6[win].quantile(.95)), 1)
 
 o = A['大島']; VO = (-o.ws * np.cos(np.radians(o.wd))).where(o.ws > 0, 0.0)
 
-sp = pd.read_csv(f'{D}/speed_spans_all.csv', parse_dates=['start', 'end'])
+sp = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end'])
 hours = set()
 for r in sp.itertuples(): hours |= set(pd.date_range(r.start, r.end, freq='h'))
 WP = load_wp(D, hours)

@@ -1,60 +1,41 @@
-"""解析に使う事例(kanto_event_select.py で外した後の180事例)が、どこに・何月に・何時に多いか。
+"""解析に使う事例(kanto_event_select.py の259事例)が、どこに・何月に・何時に多いか。
 
-【場所】 0.05°セルごとに、期間中に一度でも前線の線(上位5%・50 km以上・風の差2 m/s以上)が通った事例の数。
-【月・時刻】 事例の開始の月と時刻。4〜10月(2010〜2025年の16年、nm_events_other.csv の6時間以上の事例)にも、同じ勝浦の上空の南風の条件(1.5 m/s 以上、観測なしは残す)を当てはめて比べる。
-  4〜10月は天気図での確認をしていないので、総観規模の前線を外していない。
-出力: <data>/event_freq.md、event_freq_cells.csv、nm_events_other_wp.csv(4〜10月の6時間以上の事例と勝浦の南風)、
+【場所】 0.05°セルごとに、期間中に一度でも前線の線(上位20%・50 km以上・風の差2 m/s以上、房総だけの線は除く)が通った事例の数。
+【月・時刻】 事例の開始の月と時刻。4〜10月(2010〜2025年の16年)は、同じ条件で検出した events_other.csv(kanto_profile_other.py)。総観規模の前線は外していない。
+出力: <data>/event_freq.md、event_freq_cells.csv、
       <figures>/2_frequency/events_map.png(地図)、events_month_hour.png(月・時刻)
 使い方: python3 kanto_event_freq.py <data> <figures> <viewer> <標高タイルのフォルダ>
 """
 import sys
-from multiprocessing import Pool
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 import kanto_grid as K
 from kanto_dem import load_dem
-V_MIN = 1.5      # kanto_event_select.py と同じ
+from kanto_profile_events import front_lines
 plt.rcParams['font.family'] = 'IPAGothic'
 D, Fg, VW, DEM = sys.argv[1:5]; NY, NX = len(K.LAT), len(K.LON)
 
 
-def wp(y):
-    w = pd.read_csv(f'{D}/windprofiler/wp_{y}.csv.gz', parse_dates=['time'], usecols=['time', 'station', 'height_m', 'v'])
-    w = w[(w.station == 'katsuura') & w.height_m.between(300, 1100)]; return w.assign(h=w.time.dt.round('h')).groupby('h').v.mean()
-
-
-SA = pd.read_csv(f'{D}/speed_spans_all.csv', parse_dates=['start', 'end']); SP = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']); keep = SA.event.isin(SP.event).values; N = len(SP)
-z = dict(np.load(f'{D}/nm_runs.npz')); off = np.r_[0, np.cumsum(z['ncell'])]
-sel = np.flatnonzero((z['k'] == 1) & (z['len'] >= 50) & ((z['dv'] >= K.WIND_MIN) | (z['de'] >= K.WIND_MIN))); t = z['t'][sel]
-M = np.zeros((len(SA), NY * NX), np.int16)
-for i, (s, e) in enumerate(zip(SA.start, SA.end)):
-    for q in sel[(t >= s.value) & (t <= e.value)]: M[i, z['cells'][off[q]:off[q + 1]]] = 1
-cA, c = M.sum(0), M[keep].sum(0); la, lo = np.repeat(K.LAT, NX), np.tile(K.LON, NY); on = cA > 0
-pd.DataFrame(dict(lat=la, lon=lo, n=c, n_all=cA))[on].round(2).to_csv(f'{D}/event_freq_cells.csv', index=False)
-south = la <= 35.8 + 1e-6; b = c.argmax()
-
-O = pd.read_csv(f'{D}/nm_events_other.csv'); O = O[O.dur >= 6].copy()
-for k in ('start', 'end'): O[k] = pd.to_datetime(O[k], format='%Y-%m-%d %H')
-with Pool(4) as p: v = pd.concat(p.map(wp, sorted(set(O.start.dt.year)), chunksize=1)).groupby(level=0).mean()
-O['v_katsuura'] = [v.reindex(pd.date_range(a, b_, freq='h')).median() for a, b_ in zip(O.start, O.end)]
-O['keep'] = ~(O.v_katsuura < V_MIN); O.round(2).to_csv(f'{D}/nm_events_other_wp.csv', index=False); OK = O[O.keep]
-MO = SP.start.dt.month.value_counts().add(OK.start.dt.month.value_counts(), fill_value=0).reindex(range(1, 13), fill_value=0).astype(int)
-MA_ = SA.start.dt.month.value_counts().add(O.start.dt.month.value_counts(), fill_value=0).reindex(range(1, 13), fill_value=0).astype(int)
-h3 = lambda x: np.bincount(x.start.dt.hour // 3, minlength=8)
-dur = ((SP.end - SP.start) / pd.Timedelta('1h')).astype(int) + 1
-hw, ho, ha = h3(SP), h3(OK), h3(SA)
-md = [f'# 事例の場所・月・時刻({N}事例。外す前 {len(SA)}事例)', '',
+SP = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']); N = len(SP); t, off, cells, sel = front_lines(D); M = np.zeros((N, NY * NX), np.int16)
+for i, (s, e) in enumerate(zip(SP.start, SP.end)):
+    for q in sel[(t >= s.value) & (t <= e.value)]: M[i, cells[off[q]:off[q + 1]]] = 1
+c = M.sum(0); la, lo = np.repeat(K.LAT, NX), np.tile(K.LON, NY); on = c > 0
+pd.DataFrame(dict(lat=la, lon=lo, n=c))[on].round(2).to_csv(f'{D}/event_freq_cells.csv', index=False); south = la <= 35.8 + 1e-6; b = c.argmax()
+OK = pd.read_csv(f'{D}/events_other.csv', parse_dates=['start', 'end'])
+MO = SP.start.dt.month.value_counts().add(OK.start.dt.month.value_counts(), fill_value=0).reindex(range(1, 13), fill_value=0).astype(int); h3 = lambda x: np.bincount(x.start.dt.hour // 3, minlength=8)
+dur = ((SP.end - SP.start) / pd.Timedelta('1h')).astype(int) + 1; hw, ho = h3(SP), h3(OK); old = pd.read_csv(f'{D}/../../archive/5_top5pct_180events/data/event_freq_cells.csv').set_index(['lat', 'lon']).n; q = pd.Series(c, index=pd.MultiIndex.from_arrays([la.round(2), lo.round(2)])); j = pd.concat([q, old], axis=1).fillna(0); j = j[(j > 0).any(axis=1)]
+md = [f'# 事例の場所・月・時刻({N}事例)', '',
       f'- 1冬あたり {N / 16:.1f} 事例、継続時間の中央値 {dur.median():.0f} 時間',
-      f'- 一番多い格子: {la[b]:.2f}°N {lo[b]:.2f}°E、{c[b]} 事例(外す前の一番多い格子: {la[cA.argmax()]:.2f}°N {lo[cA.argmax()]:.2f}°E、{cA.max()} 事例)',
-      f'- 北緯35.8°以南の割合: {c[south].sum() / c.sum() * 100:.0f}%(外す前 {cA[south].sum() / cA.sum() * 100:.0f}%)',
-      f'- 外す前の地図との相関: {np.corrcoef(c[on], cA[on])[0, 1]:.3f}', '',
-      '## 月(1年あたり。4〜10月は同じ上空の南風の条件だけを当てはめ、天気図での確認はしていない)', '',
+      f'- 一番多い格子: {la[b]:.2f}°N {lo[b]:.2f}°E、{c[b]} 事例',
+      f'- 北緯35.8°以南の割合: {c[south].sum() / c.sum() * 100:.0f}%',
+      f'- 以前の180事例(上位5%)の地図との相関: {np.corrcoef(j.values.T)[0, 1]:.3f}', '',
+      '## 月(1年あたり。4〜10月も同じ条件。天気図での確認はしていない)', '',
       '| 月 | ' + ' | '.join(map(str, MO.index)) + ' |', '|---' * 13 + '|',
-      '| 事例数(16年) | ' + ' | '.join(map(str, MO)) + ' |', '| 1年あたり | ' + ' | '.join(f'{x / 16:.1f}' for x in MO) + ' |', '| 外す前(16年) | ' + ' | '.join(map(str, MA_)) + ' |', '',
-      f'4〜10月: {len(O)} 事例のうち {len(OK)} 事例が残る(勝浦の観測なし {int(O.v_katsuura.isna().sum())})。', '',
+      '| 事例数(16年) | ' + ' | '.join(map(str, MO)) + ' |', '| 1年あたり | ' + ' | '.join(f'{x / 16:.1f}' for x in MO) + ' |', '',
+      f'4〜10月は {len(OK)} 事例(1年あたり {len(OK) / 16:.1f})。11〜3月の {N} 事例は、総観規模の前線と判定した12事例を外した数で、2014-01-10〜03-27 は上空の観測がなく対象外。', '',
       '## 開始時刻(3時間ごと、%)', '', '| | ' + ' | '.join(f'{3 * i}〜{3 * i + 3}時' for i in range(8)) + ' |', '|---' * 9 + '|']
-for l, x in ((f'11〜3月({N})', hw), (f'11〜3月 外す前({len(SA)})', ha), (f'4〜10月({len(OK)})', ho)): md.append(f'| {l} | ' + ' | '.join(f'{q / x.sum() * 100:.0f}' for q in x) + ' |')
+for l, x in ((f'11〜3月({N})', hw), (f'4〜10月({len(OK)})', ho)): md.append(f'| {l} | ' + ' | '.join(f'{q / x.sum() * 100:.0f}' for q in x) + ' |')
 open(f'{D}/event_freq.md', 'w').write('\n'.join(md) + '\n'); print('\n'.join(md))
 
 E, sea, px, py = load_dem(VW, DEM); C = c.reshape(NY, NX)

@@ -3,7 +3,7 @@
 【事例】 格子法の基本の条件(上位5%・50 km以上・風の差2 m/s以上・6時間以上)の事例のうち、2023/24冬(11〜3月)の事例。
         各事例の3時間前から3時間後まで、1時間ごとに前線の位置を求める。
 【前線の位置】 kanto_speed.py と同じ(条件を満たす前線ラインを、kanto_extend.py の方法で延ばした線。2 kmおきの点)。
-        しきい値だけ基本の条件(上位5%、21.6 ℃/100 km)にする。
+        しきい値は採用した条件(上位20%、13.0 ℃/100 km)。
 【地点と前線の距離 s】 地点から一番近い前線の点までの、前線に直角な向きの距離(km)。暖かい側が正、冷たい側が負。
         地点が前線の端より先にある(直角でない)ときは使わない(直角の向きとのずれ = 前線に沿った向きの距離が10 km以上)。
         |s| が60 km を超えるときも使わない(前線が遠い)。
@@ -60,8 +60,7 @@ if __name__ == '__main__':
     S = load_stations(sys.argv[3]); D, Fg = sys.argv[4], sys.argv[5]
     T10['つくば（館野）'] = T10.pop('つくば')
     names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
-    R = np.load(f'{D}/nm_runs.npz')
-    KS.A, KS.names, KS.xy, KS.mask, KS.THR = A, names, xy, mask, float(R['thrs'][1])
+    KS.A, KS.names, KS.xy, KS.mask, KS.THR = A, names, xy, mask, KS.threshold(D)
     XY = dict(zip(names, xy))
     E = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']).set_index('event')
     E = E[(E.start >= '2023-11-01') & (E.start < '2024-04-01')].reset_index(drop=True)

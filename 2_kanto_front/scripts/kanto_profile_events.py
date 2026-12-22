@@ -1,4 +1,4 @@
-"""上下の風の形と、緩めた温度傾度で、局地前線の候補の事例を作る(案。まだ採用していない)。
+"""上下の風の形と、緩めた温度傾度で、局地前線の候補の事例を作る(2026-12-22 ユーザーが採用)。
 時刻ごとの条件(すべて): 温度傾度 上位20%以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上の線がある / ①勝浦の上空600〜1500 m のどこかで南風 ≥ 3 m/s
   ②熊谷の地上の南風成分 < 1 m/s / ③熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s。上空の観測がない時刻は、①③のうち観測がない方を問わない。
   房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
@@ -12,25 +12,46 @@ import numpy as np, pandas as pd
 import kanto_grid as K
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
+PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
 GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
 
-def missing(D):
-    P = pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True); o = {}
+def shape_ok(f):
+    """上下の風の形①②③を満たす時刻(観測がない方は問わない)"""
+    ge = lambda s, a: (s >= a) | s.isna(); return ge(f.kat, 3) & ge(f.kum, 1) & ~(f.sfc >= 1)
+
+
+def in_boso(la, lo): return (la < 35.55) & (lo > 139.8)
+
+
+def is_boso(xy): return in_boso(xy[:, 1] / K.KY + 36, xy[:, 0] / K.KX + 140).mean() > .5
+
+
+def missing(D): return missing_of(pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True))
+
+
+def missing_of(P):
+    o = {}
     for k in ('kat', 'kum'): ok = P[[f'{k}_v{z}' for z in range(300, 3001, 300)]].notna(); o[k] = (1 - ok.mean(axis=1)).where(ok.any(axis=1).rolling(25, center=True, min_periods=1).max() > 0)
     return pd.DataFrame(o).mean(axis=1)
 
 
 def boso_share(D):
-    z = np.load(f'{D}/profile_runs_cells.npz'); i = np.repeat(np.arange(len(z['n'])), z['n']); iy, ix = np.divmod(z['cells'], K.GX.shape[1]); inb = (K.LAT[iy] < 35.55) & (K.LON[ix] > 139.8); return np.bincount(i, inb, len(z['n'])) / z['n']
+    z = np.load(f'{D}/profile_runs_cells.npz'); i = np.repeat(np.arange(len(z['n'])), z['n']); iy, ix = np.divmod(z['cells'], K.GX.shape[1]); inb = in_boso(K.LAT[iy], K.LON[ix]); return np.bincount(i, inb, len(z['n'])) / z['n']
+
+
+def front_lines(D):
+    """採用した条件(上下の風の形を除く)の線。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
+    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); z = np.load(f'{D}/profile_runs_cells.npz'); off = np.r_[0, np.cumsum(z['n'])]
+    sel = np.flatnonzero(((R.pct == PCT) & (R.len >= L_MIN) & ((R.dv >= K.WIND_MIN) | (R.de >= K.WIND_MIN)) & (boso_share(D) <= .5)).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
 
 
 if __name__ == '__main__':
     D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R['boso'] = boso_share(D); R = R[(R.boso <= .5) & (R.pct == 20) & (R.len >= 50) & ((R.dv >= 2) | (R.de >= 2))]
-    ge = lambda s, a: (s >= a) | s.isna(); out = (f.index >= GAP[0]) & (f.index <= GAP[1])
-    E = events((ge(f.kat, 3) & ge(f.kum, 1) & ~(f.sfc >= 1)).values & np.asarray(f.index.isin(R.t)) & ~out, f.index, 6)
-    m = missing(D); E['miss'] = [round(m[a:b].mean(), 2) for a, b in zip(E.start, E.end)]; print('抜けの条件の前', len(E)); E = E[~(E.miss > .4)].reset_index(drop=True)
-    X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
+    out = (f.index >= GAP[0]) & (f.index <= GAP[1])
+    E = events(shape_ok(f).values & np.asarray(f.index.isin(R.t)) & ~out, f.index, 6)
+    m = missing(D); E['miss'] = [round(m[a:b].mean(), 2) for a, b in zip(E.start, E.end)]; print('抜けの条件の前', len(E)); E = E[~(E.miss > MISS_MAX)].reset_index(drop=True)
+    X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int)
     for k in ('kat', 'kum', 'sfc'): E[k] = [round(f[k][a:b].median(), 1) for a, b in span]

@@ -12,8 +12,16 @@ from kanto_common import load_stations
 PCT = (10, 20, 30, 40)
 
 
-def flags(D):
-    P = pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True); mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
+def threshold(D, pct=20):
+    """11〜3月の全格子・全時刻の温度傾度の上位 pct% の値(℃/100 km)"""
+    h = np.load(f'{D}/nm_grad_hist.npz'); a, b = h['hist'], h['bins']; a = a.sum(0) if a.ndim > 1 else a; return float(b[np.searchsorted(np.cumsum(a) / a.sum(), 1 - pct / 100)])
+
+
+def flags(D): return flags_of(pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True))
+
+
+def flags_of(P):
+    mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
     return pd.DataFrame(dict(kat=mx('kat', 600, 1500), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v))
 
 
@@ -29,6 +37,6 @@ if __name__ == '__main__':
     HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index[((f.kat >= 2) | f.kat.isna()) & ((f.kum >= 0) | f.kum.isna()) & ~(f.sfc >= 2)]; print('風の形を満たす時刻', len(H), '/', len(f))
     A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd'))
     Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A
-    h = np.load(f'{D}/nm_grad_hist.npz'); a, b = h['hist'], h['bins']; a = a.sum(0) if a.ndim > 1 else a; c = np.cumsum(a) / a.sum(); THR = [float(b[np.searchsorted(c, 1 - p / 100)]) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))
+    THR = [threshold(D, p) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))
     with Pool(4) as p: R = [x for r in p.imap(one, range(len(H)), chunksize=32) for x in r]
     d = pd.DataFrame([x[:9] for x in R], columns=['t', 'pct', 'len', 'G', 'dv', 'de', 'conv', 'lat', 'lon']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(x[9]) for x in R], cells=np.concatenate([x[9] for x in R]).astype(np.int32)); print(len(d), d.groupby('pct').size().to_dict())

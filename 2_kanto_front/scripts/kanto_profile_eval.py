@@ -8,7 +8,7 @@ from kanto_profile_runs import flags
 
 
 def truth(D):
-    X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); g = X.label.map({'局地前線だけ': '局地', '総観規模の前線の影響を受けた局地前線': '局地', '総観規模の前線': '総観', '局地前線ではない': '違う'}); L = pd.read_csv(f'{D}/front_event_labels.csv')
+    X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); g = X.label.map({'局地前線だけ': '局地', '総観規模の前線の影響を受けた局地前線': '局地', '総観規模の前線': '総観', '局地前線ではない': '違う'}); L = pd.read_csv(f'{D}/front_event_labels.csv')
     C = pd.read_csv(f'{D}/cad_ohara_events.csv'); C = C.assign(start=pd.to_datetime(C.start, format='%Y-%m-%d %H'), end=pd.to_datetime(C.end, format='%Y-%m-%d %H')); d = pd.to_datetime(L.date.str[:10]); day = pd.DataFrame(dict(start=d, end=d + pd.Timedelta('23h'), g=L.label)); day = day[~L.date.str.contains('night')]
     return {'局地20': X[g == '局地'], '違う10': X[g == '違う'], '総観15': X[g == '総観'], '日:前線': day[day.g == 'front'], '日:違う': day[day.g == 'not_front'], 'CADよい5': C.iloc[[n - 1001 for n in (1023, 1028, 1039, 1079, 1084)]], 'CAD85': C, '今の180': X[X.excluded.isna()]}
 

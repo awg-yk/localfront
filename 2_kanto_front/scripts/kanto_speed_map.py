@@ -1,4 +1,4 @@
-"""場所ごとの前線の移動速度の地図(明瞭な前線の事例(180事例)、時別値)。
+"""場所ごとの前線の移動速度の地図(局地前線の259事例、時別値)。
 
 kanto_speed.py と同じ事例・同じ前線の位置(延ばした線、2 kmおきの点)を使う。
 【点ごとの速度】 時刻 t の線の各点から、t − W 時間の線の最も近い点を探し(W = 1 時間なら40 km以内、3 時間なら60 km以内)、
@@ -26,7 +26,7 @@ WINS = {1: 40.0, 3: 60.0}; NMIN_EV = 5; STOP = 2.0
 def init(hp, sp, dp):
     KS.A = pickle.load(open(hp, 'rb')); S = load_stations(sp)
     KS.names = [n for n in S if n in KS.A]; KS.xy = K.station_xy(S, KS.names); KS.mask = K.make_mask(KS.xy)
-    KS.THR = float(np.load(f'{dp}/nm_runs.npz')['thrs'][KS.K_THR])
+    KS.THR = KS.threshold(dp)
 
 
 def pts(a, b, dmax):

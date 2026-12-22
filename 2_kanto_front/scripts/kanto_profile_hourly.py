@@ -9,14 +9,18 @@ import numpy as np, pandas as pd
 
 def rd(f):
     w = pd.read_csv(f, usecols=['time', 'station', 'height_m', 'u', 'v', 'qc']); w = w[(w.qc == 128) & w.station.isin(['kumagaya', 'katsuura']) & (w.height_m < 4650)]
-    t = pd.to_datetime(w.time); k = t.dt.month.isin([11, 12, 1, 2, 3]); w = w[k]; w = w.assign(h=t[k].dt.round('h'), z=(w.height_m / 300).round().astype(int) * 300)
+    t = pd.to_datetime(w.time); w = w.assign(h=t.dt.round('h'), z=(w.height_m / 300).round().astype(int) * 300)
     return w.groupby(['h', 'station', 'z'])[['u', 'v']].mean()
 
 
-if __name__ == '__main__':
-    HP, D = sys.argv[1:3]
-    with Pool(4) as p: P = pd.concat(p.map(rd, sorted(glob.glob(f'{D}/windprofiler/wp_*.csv.gz')), chunksize=1)).groupby(level=[0, 1, 2]).mean()
+def table(a, files, i):
+    """a = 熊谷のアメダス、files = プロファイラの年ごとのファイル、i = 出力する時刻"""
+    with Pool(4) as p: P = pd.concat(p.map(rd, files, chunksize=1)).groupby(level=[0, 1, 2]).mean()
     T = P.unstack([1, 2]); T.columns = [f'{"kat" if s == "katsuura" else "kum"}_{c}{z}' for c, s, z in T.columns]
-    a = pickle.load(open(HP, 'rb'))['熊谷']; a = a[~a.index.duplicated()]; o = np.radians(a.wd); g = pd.DataFrame(dict(sfc_u=(-a.ws * np.sin(o)).where(a.ws != 0, 0), sfc_v=(-a.ws * np.cos(o)).where(a.ws != 0, 0), sfc_T=a.temp))
-    i = pd.date_range('2009-11-01', '2025-03-31 23:00', freq='h'); i = i[i.month.isin([11, 12, 1, 2, 3])]
-    T = g.reindex(i).join(T); T.index.name = 't'; T.round(2).to_csv(f'{D}/profile_hourly.csv.gz'); print(T.shape); print(T.notna().mean().round(2).to_dict())
+    a = a[~a.index.duplicated()]; o = np.radians(a.wd); g = pd.DataFrame(dict(sfc_u=(-a.ws * np.sin(o)).where(a.ws != 0, 0), sfc_v=(-a.ws * np.cos(o)).where(a.ws != 0, 0), sfc_T=a.temp))
+    T = g.reindex(i).join(T); T.index.name = 't'; return T.round(2)
+
+
+if __name__ == '__main__':
+    HP, D = sys.argv[1:3]; i = pd.date_range('2009-11-01', '2025-03-31 23:00', freq='h'); i = i[i.month.isin([11, 12, 1, 2, 3])]
+    T = table(pickle.load(open(HP, 'rb'))['熊谷'], sorted(glob.glob(f'{D}/windprofiler/wp_*.csv.gz')), i); T.to_csv(f'{D}/profile_hourly.csv.gz'); print(T.shape); print(T.notna().mean().round(2).to_dict())

@@ -3,7 +3,7 @@
 速度の解析の事例(kanto_speed.py の speed_spans.csv、180事例)について、事例の3時間前から3時間後までの1時間ごとに
   - 格子(0.05°)の気温(格子法と同じ薄板スプライン補間。観測点から遠い格子は空)
   - 60地点の気温・風向・風速
-  - 前線ライン: 温度傾度が上位5%(21.6 ℃/100 km)以上で 20 km 以上続く線。
+  - 前線ライン: 温度傾度が上位20%(13.0 ℃/100 km)以上で 20 km 以上続く線。
     事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
   - 前線ラインを海岸の方向へ延ばした線(iso): kanto_extend.py の方法(黒線の気温の等温線を、温度傾度が冬の中央値
     6.8 ℃/100 km を下回るところか、補間した範囲の端(ほぼ海岸)までたどる)
@@ -21,6 +21,7 @@ import sys, os, json, pickle, glob
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 from PIL import Image
+from kanto_profile_events import is_boso
 import kanto_grid as K
 from kanto_extend import extend
 from kanto_common import load_stations
@@ -71,14 +72,14 @@ def frame(t):
     lines = []
     for r in K.front_runs(G, TFP, nx, ny, V, THR, 20, U=U):
         p = r['xy']; lon = p[:, 0] / K.KX + 140; lat = p[:, 1] / K.KY + 36
-        ok = int(r['len_km'] >= 50 and K.wind_ok(r))
+        ok = int(r['len_km'] >= 50 and K.wind_ok(r) and not is_boso(p))
         lines.append(dict(ok=ok, len=round(r['len_km']), dv=round(r['dv'], 1), de=round(r['de'], 1), G=round(r['G_mean']),
                           p=[[round(a, 3), round(b, 3)] for a, b in zip(lon[::2], lat[::2])] + [[round(lon[-1], 3), round(lat[-1], 3)]]))
     weak = [[[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
             for p in (r['xy'] for r in K.front_runs(G, TFP, nx, ny, V, THRW, 20))]
     iso = []
     for r in K.front_runs(G, TFP, nx, ny, V, THR, 50, U=U):
-        if not K.wind_ok(r): continue
+        if not K.wind_ok(r) or is_boso(r['xy']): continue
         q_ = extend(F, G, r)
         if q_ is not None and len(q_) >= 2:
             iso.append([[round(a, 3), round(b, 3)] for a, b in zip(q_[::2, 0] / K.KX + 140, q_[::2, 1] / K.KY + 36)]

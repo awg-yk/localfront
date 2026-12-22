@@ -1,38 +1,21 @@
-"""検出した226事例(候補)から、局地前線ではない事例を外して、解析に使う事例を決める(先生の助言④)。
+"""検出した271事例(kanto_profile_events.py)から、局地前線ではないと判定済みの事例を外して、解析に使う事例を決める(2026-12-22 採用)。
 
-外す理由(上から順に当てはめる。事例の番号は変えない):
-  1. 総観規模の前線   … 天気図と上空の風を見たユーザーの判定(synoptic_judged.csv)
-  2. 局地前線ではない … 同じ判定(放射冷却だけで、上空に暖気移流がないもの)
-  3. 上空に南風なし   … まだ目で確かめていない事例のうち、勝浦のウィンドプロファイラ(394〜985 m)の南風成分の、事例の期間の中央値が 1.5 m/s 未満。
-                        Ohara and Yamazaki (2024) の方法の CAD の期間と重なる事例は残す。勝浦の観測がない事例も残す。
-1.5 m/s は、判定した事例(局地前線はすべて 1.9 以上、局地前線ではない事例はすべて 1.1 以下)と全事例の分布の谷から決めた。
-入力: <data>/speed_spans_all.csv、speed_hourly_all.csv(kanto_speed.py)、synoptic_judged.csv、synoptic_judged_features.csv(v_kat)、cad_ohara_events.csv
-出力: <data>/event_exclusions.csv(全226事例の一覧と、外した理由)、<data>/speed_spans.csv、speed_hourly.csv(残した事例だけ。以後の解析はこれを読む)
+外すもの: 天気図と上空の風を見たユーザーの判定(以前の226事例の番号で記録。events_226_judged.csv の label)で「総観規模の前線」「局地前線ではない」とした事例に重なる事例。
+  ただし、外さないと判定・分類した以前の事例にも重なるときは残す(2つの事例が1つにつながったもの)。
+  勝浦の南風が弱い事例を外す以前の条件(上空に南風なし)は、検出の条件①③に入ったので使わない。
+入力: <data>/profile_events.csv、events_226_judged.csv
+出力: <data>/event_exclusions.csv(全271事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no(日付順)。
 使い方: python3 kanto_event_select.py <data>
 """
 import sys
 import pandas as pd
-V_MIN = 1.5
-D = sys.argv[1]
-S = pd.read_csv(f'{D}/speed_spans_all.csv', parse_dates=['start', 'end'])
-J = pd.read_csv(f'{D}/synoptic_judged.csv').set_index('event').label
-v = pd.read_csv(f'{D}/synoptic_judged_features.csv').set_index('event').v_kat
-C = pd.read_csv(f'{D}/cad_ohara_events.csv'); C = C.assign(start=pd.to_datetime(C.start, format='%Y-%m-%d %H'), end=pd.to_datetime(C.end, format='%Y-%m-%d %H'))
-S['label'] = S.event.map(J); S['v_katsuura'] = S.event.map(v)
-S['cad'] = [bool(((C.start <= b) & (C.end >= a)).any()) for a, b in zip(S.start, S.end)]
+BAD = ('総観規模の前線', '局地前線ではない')
 
-
-def reason(r):
-    if r.label in ('総観規模の前線', '局地前線ではない'): return r.label
-    if pd.isna(r.label) and r.v_katsuura < V_MIN and not r.cad: return '上空に南風なし'
-    return ''
-
-
-S['excluded'] = [reason(r) for r in S.itertuples()]
-S.to_csv(f'{D}/event_exclusions.csv', index=False)
-keep = S[S.excluded == '']
-keep[['event', 'start', 'end']].to_csv(f'{D}/speed_spans.csv', index=False)
-H = pd.read_csv(f'{D}/speed_hourly_all.csv'); H[H.event.isin(keep.event)].to_csv(f'{D}/speed_hourly.csv', index=False)
-print('候補', len(S), ' 外した', S.excluded[S.excluded != ''].value_counts().to_dict(), ' 残り', len(keep))
-print('残した事例: 目で確かめた', int(keep.label.notna().sum()), ' 未確認', int(keep.label.isna().sum()), '(うち勝浦の観測なし', int((keep.label.isna() & keep.v_katsuura.isna()).sum()), ') CAD と重なる', int(keep.cad.sum()))
-print('南風なしで残した CAD', keep.event[(keep.v_katsuura < V_MIN) & keep.cad].tolist(), ' 2022-10以降の未確認', int((keep.label.isna() & (keep.start >= '2022-10-01')).sum()))
+if __name__ == '__main__':
+    D = sys.argv[1]; E = pd.read_csv(f'{D}/profile_events.csv', parse_dates=['start', 'end']).rename(columns=dict(no='event')); J = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); lab, exc = [], []
+    for r in E.itertuples():
+        q = J[(J.start <= r.end) & (J.end >= r.start)]; b = q[q.label.isin(BAD)]; ok = q[q.excluded.isna()]
+        lab.append(';'.join(dict.fromkeys(q.label.dropna()))); exc.append(b.label.iloc[0] if len(b) and not len(ok) else '')
+        if len(b) and len(ok): print('残す(以前の外した事例と残した事例の両方に重なる):', r.event, r.start, q[['event', 'label', 'excluded']].values.tolist())
+    E['label'], E['excluded'] = lab, exc; E.to_csv(f'{D}/event_exclusions.csv', index=False); k = E[E.excluded == '']; k[['event', 'start', 'end']].to_csv(f'{D}/speed_spans.csv', index=False)
+    print('検出', len(E), ' 外した', E.excluded[E.excluded != ''].value_counts().to_dict(), ' 残り', len(k)); print('残した事例: 目で確かめた', int((k.label != '').sum()), ' 未確認', int((k.label == '').sum()), ' 以前の226事例に重なる', int((~k.new).sum()), ' 新しい', int(k.new.sum()), ' CAD(論文)と重なる', int(k.cad.sum()), ' 2022-10以降の未確認', int(((k.label == '') & (k.start >= '2022-10-01')).sum()))

@@ -1,10 +1,9 @@
-"""先生の助言②: ブートストラップで、180事例の結果(場所・月・時刻・動き方・速さ)に幅をつける。
+"""先生の助言②: ブートストラップで、259事例の結果(場所・月・時刻・動き方・速さ)に幅をつける。
 
 【ブートストラップ】 手元の標本から、重複を許して同じ数だけ選び直すことをくり返し、結果のばらつきを見る方法(Efron 1979)。
   ここでは 16冬から重複ありで 16冬を選び直し、選ばれた冬の事例をまとめて使う(同じ冬の事例は似やすいので、冬ごとにまとめて選ぶ)。
-  2000回くり返し、下から 2.5% と 97.5% の値を 95% の幅とする。比べるため、180事例を1つずつ選び直す場合も計算する。
+  2000回くり返し、下から 2.5% と 97.5% の値を 95% の幅とする。比べるため、259事例を1つずつ選び直す場合も計算する。
 【対象】 (1) 0.05°セルごとの事例数 (2) 月・開始時刻の割合 (3) 格子 × 事例の動き方の割合 (4) 地域ごとの速さ (5) セルごとの速さ・停滞の地図
-【観測点の抜き方との比較】 kanto_thinning.py の無作為20通りの幅と、同じ 10〜90% の幅で比べる。
 分かるのは「どの冬・どの事例が入ったか」による幅だけで、しきい値や補間の仕方による違いは入らない。
 出力: <data>/bootstrap/summary.md、cells.csv、speed_cells.csv、bars.csv、<figures>/4_compare/bootstrap_maps.png、bootstrap_bars.png、bootstrap_speed.png
 使い方: python3 kanto_bootstrap.py <data> <figures> <viewer> <標高タイルのフォルダ>
@@ -14,34 +13,27 @@ import numpy as np, pandas as pd
 import kanto_grid as K
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from kanto_dem import load_dem
+from kanto_profile_events import front_lines
 from kanto_speed_cells import cell_events, REG, TYPES, JP
 plt.rcParams['font.family'] = 'IPAGothic'
 D, Fg, VW, DEM = sys.argv[1:5]; O = f'{D}/bootstrap'; os.makedirs(O, exist_ok=True)
 NB = 2000; rng = np.random.default_rng(20261222); NY, NX = len(K.LAT), len(K.LON)
-SA = pd.read_csv(f'{D}/speed_spans_all.csv', parse_dates=['start', 'end']); keep = SA.event.isin(pd.read_csv(f'{D}/speed_spans.csv').event).values      # SA = 外す前の226事例
-SP = SA[keep].reset_index(drop=True); N = len(SP); NA = len(SA)
+SP = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']); N = len(SP)
 yr = np.where(SP.start.dt.month >= 11, SP.start.dt.year, SP.start.dt.year - 1); Y = np.arange(2009, 2025); wi = yr - 2009
 WW = rng.multinomial(16, np.ones(16) / 16, size=NB)              # [回, 冬] その冬が選ばれた回数
 W = WW[:, wi].astype(float)                                       # [回, 事例] 事例の重み(冬ごと)
 ci = lambda a, lo=2.5, hi=97.5: (np.nanpercentile(a, lo, 0), np.nanpercentile(a, hi, 0))
 
 # (1) セルごとの事例数
-z = dict(np.load(f'{D}/nm_runs.npz')); off = np.r_[0, np.cumsum(z['ncell'])]
-sel = np.flatnonzero((z['k'] == 1) & (z['len'] >= 50) & ((z['dv'] >= K.WIND_MIN) | (z['de'] >= K.WIND_MIN))); t = z['t'][sel]
-MA = np.zeros((NA, NY * NX), np.float32)
-for i, (s, e) in enumerate(zip(SA.start, SA.end)):
-    for q in sel[(t >= s.value) & (t <= e.value)]: MA[i, z['cells'][off[q]:off[q + 1]]] = 1
-M = MA[keep]; cnt = M.sum(0); cntA = MA.sum(0); TH = np.load(f'{D}/thinning/maps.npz'); mask = TH['base|mask'].ravel()
-df = np.abs(cntA.reshape(NY, NX) - TH['base|fixed']); assert df.max() <= 1 and (df > 0).sum() <= 10, '今の地図と一致しない'   # 線を2 km刻みの点にするときの端数で、数セルだけ1事例違う
+t, off, cells, sel = front_lines(D); M = np.zeros((N, NY * NX), np.float32)
+for i, (s, e) in enumerate(zip(SP.start, SP.end)):
+    for q in sel[(t >= s.value) & (t <= e.value)]: M[i, cells[off[q]:off[q + 1]]] = 1
+cnt = M.sum(0); mask = np.load(f'{D}/thinning/maps.npz')['base|mask'].ravel()
 B = W @ M; lo, hi = ci(B)
 tot = W.sum(1); top = lambda a: a >= np.sort(a[..., mask], -1)[..., -int(mask.sum() * 0.1)][..., None]     # 上位10%のセル
 ptop = top(B).mean(0); now = top(cnt[None])[0]
 rel = (hi - lo) / 2 / np.where(cnt > 0, cnt, np.nan) * 100
-KT = [k for k in TH.files if k.startswith('random') and k.endswith('|fixed')]; R20 = np.stack([TH[k].ravel() for k in KT])
-w10 = lambda a: np.percentile(a, 90, 0) - np.percentile(a, 10, 0); big = mask & (cnt >= 20)
-# 観測点の抜き方との比較は、抜いた試しと同じく外す前の226事例で行う
-yA = np.where(SA.start.dt.month >= 11, SA.start.dt.year, SA.start.dt.year - 1) - 2009; bigA = mask & (cntA >= 20)
-sta_w, win_w, ev_w = w10(R20)[bigA], w10(WW[:, yA].astype(float) @ MA)[bigA], w10(rng.multinomial(NA, np.ones(NA) / NA, size=NB).astype(float) @ MA)[bigA]
+big = mask & (cnt >= 20)
 south = np.repeat(K.LAT <= 35.8 + 1e-6, NX); sb = B[:, south].sum(1) / B.sum(1) * 100
 imx = B.argmax(1); mxla, mxlo = K.LAT[imx // NX], K.LON[imx % NX]
 la, lo_ = np.repeat(K.LAT, NX), np.tile(K.LON, NY)
@@ -53,10 +45,7 @@ md = [f'# ブートストラップで見た幅(先生の助言②、{N}事例、
       f'- 北緯35.8°以南のセルの割合: {cnt[south].sum() / cnt.sum() * 100:.0f}%({ci(sb)[0]:.0f}〜{ci(sb)[1]:.0f}%)',
       f'- 一番多いセルが北緯35.55〜35.85°・東経139.7〜140.25°に入る割合: {((mxla > 35.54) & (mxla < 35.86) & (mxlo > 139.69) & (mxlo < 140.26)).mean() * 100:.0f}%',
       f'- 今「上位10%」に入る {int((now & mask).sum())}セルのうち、選び直しの95%以上で上位10%に入る {int((now & mask & (ptop >= .95)).sum())}セル、80%以上 {int((now & mask & (ptop >= .8)).sum())}セル',
-      f'- 事例数20以上の {int(big.sum())}セルの、95%の幅の半分 ÷ 事例数: 中央値 {np.nanmedian(rel[big]):.0f}%(100事例以上のセルでは {np.nanmedian(rel[mask & (cnt >= 100)]):.0f}%)', '',
-      '### 観測点の抜き方による幅との比較(外す前の226事例、事例数20以上のセル、10〜90%の幅の中央値)', '', '| 変えたもの | 幅(事例) |', '|---|---|',
-      f'| 冬を選び直す | {np.median(win_w):.0f} |', f'| 事例を1つずつ選び直す | {np.median(ev_w):.0f} |', f'| 観測点を無作為に6つ抜く(20通り) | {np.median(sta_w):.0f} |',
-      '', f'選び直しでは平均が今の数と同じだが、観測点を抜くと事例数そのものが減る(20通りの平均 ÷ 今 = {np.median(R20.mean(0)[bigA] / cntA[bigA]):.2f}、セルの中央値)。']
+      f'- 事例数20以上の {int(big.sum())}セルの、95%の幅の半分 ÷ 事例数: 中央値 {np.nanmedian(rel[big]):.0f}%(100事例以上のセルでは {np.nanmedian(rel[mask & (cnt >= 100)]):.0f}%)', '',]
 
 # (2) 月・開始時刻
 def share(lab, order):
