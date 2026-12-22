@@ -1,5 +1,6 @@
 """上下の風の形(①②③)を満たす時刻だけ、温度傾度のしきい値を緩めて前線の線を引き直す。
-  ① 勝浦の上空600〜1500 m のどこかで南風 ≥ 3 m/s  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s (強さは後で変えられるように、弱い方で計算)
+  ① 勝浦の上空600〜1500 m のどこかで南風 ≥ 3 m/s  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s 
+  計算する時刻は、強さを後で変えられるように広めにとる(① ≥ 2、② < 2、③ ≥ 0。上空の観測がない時刻も入れる)
 しきい値 = 11〜3月の全格子・全時刻の上位 10・20・30・40%。30 km 以上の線を残す。
 出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、長さ、傾度、dv、de、位置)、profile_runs_cells.npz
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
@@ -25,7 +26,7 @@ def one(i):
 
 
 if __name__ == '__main__':
-    HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index[(f.kat >= 3) & (f.kum >= 1) & (f.sfc < 1)]; print('風の形を満たす時刻', len(H), '/', len(f))
+    HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index[((f.kat >= 2) | f.kat.isna()) & ((f.kum >= 0) | f.kum.isna()) & ~(f.sfc >= 2)]; print('風の形を満たす時刻', len(H), '/', len(f))
     A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd'))
     Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A
     h = np.load(f'{D}/nm_grad_hist.npz'); a, b = h['hist'], h['bins']; a = a.sum(0) if a.ndim > 1 else a; c = np.cumsum(a) / a.sum(); THR = [float(b[np.searchsorted(c, 1 - p / 100)]) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))

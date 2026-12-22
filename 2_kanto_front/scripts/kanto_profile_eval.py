@@ -22,9 +22,9 @@ def events(on, idx, dur):
 
 if __name__ == '__main__':
     D = sys.argv[1]; T = truth(D); f = flags(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); print({k: len(v) for k, v in T.items()}); rows = []
-    full = f.index.union(f.index); PC = {'基本(①3 ②1 ③1)': (f.kat >= 3) & (f.kum >= 1) & (f.sfc < 1), '強め(①5 ②0.5 ③3)': (f.kat >= 5) & (f.kum >= 3) & (f.sfc < .5), '強め+熊谷300-600m北風': (f.kat >= 5) & (f.kum >= 3) & (f.sfc < .5) & (f.kum_low < 0)}
+    R50 = {p: R[(R.pct == p) & (R.len >= 50)] for p in (10, 20, 30, 40)}; PC = {'基本(①3 ②1 ③1)': (f.kat >= 3) & (f.kum >= 1) & (f.sfc < 1), '強め(①5 ②0.5 ③3)': (f.kat >= 5) & (f.kum >= 3) & (f.sfc < .5), '強め+熊谷300-600m北風': (f.kat >= 5) & (f.kum >= 3) & (f.sfc < .5) & (f.kum_low < 0)}
     for (pn, pc), p, w, dur in itertools.product(PC.items(), (10, 20, 30, 40), (None, 0, 1, 2), (3, 6)):
-        r = R[(R.pct == p) & (R.len >= 50)]
+        r = R50[p]
         if w is not None: r = r[(r.dv >= w) | (r.de >= w)] if w > 0 else r[r.conv > 0]
         on = pc.values & f.index.isin(r.t); E = events(on, f.index, dur); rows.append(dict(風=pn, 傾度=f'上位{p}%', 風差={None: 'なし', 0: '収束>0'}.get(w, f'>={w}'), 時間=dur, 事例=len(E), **{k: hit(E, v) for k, v in T.items()}))
     O = pd.DataFrame(rows); O.to_csv(f'{D}/profile_eval.csv', index=False); pd.set_option('display.width', 250); print(O[O.時間 == 6].to_string(index=False)); print(O[O.時間 == 3].to_string(index=False))
