@@ -2,7 +2,7 @@
 使い方: PYTHONPATH=.:<このフォルダ> python3 kanto_weak_wind_fig.py <hourly.pkl> <stations.csv> <data> <出力 png>"""
 import sys
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL, kanto_middle_line as MD, kanto_wind_level_test as WL
+import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD, kanto_wind_level_test as WL
 from kanto_line_weight_test import raw
 from kanto_profile_events import is_boso
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; from matplotlib.lines import Line2D; plt.rcParams['font.family'] = 'IPAGothic'

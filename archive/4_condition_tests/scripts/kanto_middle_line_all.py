@@ -5,7 +5,7 @@ import sys
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 from scipy.spatial import cKDTree
-import kanto_grid as K, kanto_front_line as FL, kanto_middle_line as MD
+import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
 def one(t):
     F, V, U = MD.grids(t); o = []
     if np.isnan(F).all() or not (K.gradients(F)[0] >= MD.THR).any(): return o

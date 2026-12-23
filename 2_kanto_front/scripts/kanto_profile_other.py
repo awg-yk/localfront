@@ -18,7 +18,7 @@ def one(i):
     F = K.interp(xy, T[i], mask)
     if not (K.gradients(F)[0] >= THR).any(): return []
     V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask)
-    return sorted({r['ty'] for r in FL.lines(F, V, U, THR) if not is_boso(r['xy'])})
+    return sorted({t for r in FL.lines(F, V, U, THR) if not is_boso(r['xy']) for t in r['ty']})
 
 
 if __name__ == '__main__':

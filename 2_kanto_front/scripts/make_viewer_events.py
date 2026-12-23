@@ -1,5 +1,5 @@
 """ビューアの事例を、採用した条件の事例(event_exclusions.csv。解析に使う事例 + 総観規模の前線として外した事例)と、論文の方法の CAD(85事例、番号1001〜)で作り直す。
-毎時のコマは make_viewer_data.py の frame(黒い太線 = 等温線と、海からの風の成分 +1.0 m/s の等値線の、真ん中を通る線のうち、温度傾度 上位20%以上・50 km以上・房総だけではない部分)。型のある事例には、その型の線だけを入れる。背景の地図・地点・格子は今の events.json のものを使う。
+毎時のコマは make_viewer_data.py の frame(黒い太線 = 前線形成の帯の真ん中を通る線のうち、温度傾度 上位20%以上・50 km以上・房総だけではない部分)。型のある事例には、その型の線だけを入れる。背景の地図・地点・格子は今の events.json のものを使う。
 印: cls = 停滞・中間・移動(speed_events.csv)、分類外(速度が3時間分ない)、ex(外した。理由 ex)、cadoh(論文の CAD)。cad・cadp = CAD と重なる。nw = 以前の180事例(外したものを含む226)に重ならない。
   ks = 前線がほぼ鹿島灘の海岸だけにある(線のある時刻の半分以上で、どの線も半分より多くが 35.8°N 以北・140.35°E 以東)。
   ty = 型(南・東・南東)。
@@ -37,14 +37,14 @@ if __name__ == '__main__':
         for e in J:
             if e['cls'] != 'ex' and not ((B.start <= e['end']) & (B.end >= e['start'])).any(): e['ad'] = 1
         K_ = X[X.excluded.isna()]; B = B[~B.event.isin(X.event) & B.excluded.isna()]; B = B[[not ((K_.start <= r.end) & (K_.end >= r.start)).any() for r in B.itertuples()]]
-        for r in B.itertuples(): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='前線ラインを滑らかに引くと6時間続かない'))
+        for r in B.itertuples(): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='前線形成の帯から前線ラインを引くと6時間続かない'))
     F = X[X.excluded.isna()]
     for i, r in enumerate(C.itertuples()): J.append(dict(id=1001 + i, start=r.start, end=r.end, cls='cadoh', act=None, fr=F.event[(F.start <= r.end) & (F.end >= r.start)].tolist()))
     H = [pd.date_range(e['start'] - MV.PAD * one, e['end'] + MV.PAD * one, freq='h') for e in J]; allh = sorted({t for x in H for t in x}); print('事例', len(J), '時刻', len(allh), flush=True)
     with Pool(4, initializer=MV.init, initargs=(PK, SC, THR, THR)) as p: fr = dict(zip(allh, p.map(MV.frame, allh, chunksize=8)))
     WP = MV.load_wp(D, allh); wu, wv = WP.u.to_dict(), WP.v.to_dict(); M = json.load(open(f'{O}/events.json')); idx = {s['n']: i for i, s in enumerate(M['st'])}
     for e, hrs in zip(J, H):
-        fs = [dict(fr[t], **{k: [x for x in fr[t][k] if x['ty'] in e.get('ty', '南東')] for k in ('lines', 'iso')}, v=sp.get((e['id'], t)), **{'in': int(e['start'] <= t <= e['end'])}) for t in hrs]; prof = {}
+        fs = [dict(fr[t], **{k: [x for x in fr[t][k] if set(x['ty']) & set(e.get('ty', '南東'))] for k in ('lines', 'iso')}, v=sp.get((e['id'], t)), **{'in': int(e['start'] <= t <= e['end'])}) for t in hrs]; prof = {}
         for code, jp in MV.WPST:
             g = lambda w: [[int(round(w[(code, z, t)] * 10)) if (code, z, t) in w else None for z in MV.WPH] for t in hrs]
             U, V_ = g(wu), g(wv)

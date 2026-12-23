@@ -21,7 +21,9 @@ if __name__ == '__main__':
         if len(b) and len(ok): print('残す(以前の外した事例と残した事例の両方に重なる):', r.event, r.start, q[['event', 'label', 'excluded']].values.tolist())
     U = pd.read_csv(f'{D}/events_judged_new.csv').set_index('event').label; lab = [U.get(e, '') or l for l, e in zip(lab, E.event)]; exc = [x or ('総観規模の前線' if '天気図で確認' in U.get(e, '') and U.get(e, '').startswith('総観規模の前線') and '局地前線' not in U.get(e, '') else '') for x, e in zip(exc, E.event)]; E['label'], E['excluded'] = lab, exc; 
     for r in pd.read_csv(f'{D}/event_front_passage.csv', parse_dates=['front_in']).itertuples():
-        i = E.index[E.event == r.event][0]; e = r.front_in - pd.Timedelta('1h'); n = int((e - E.start[i]) / pd.Timedelta('1h')) + 1; assert E.start[i] <= e < E.end[i], r
+        i = E.index[E.event == r.event]; e = r.front_in - pd.Timedelta('1h')
+        if not len(i) or E.end[i[0]] <= e: print('前線が入る前に終わっている(切らない)か、事例がない:', r.event); continue
+        i = i[0]; n = int((e - E.start[i]) / pd.Timedelta('1h')) + 1; assert E.start[i] <= e, r
         if n < MIN_H: E.loc[i, 'excluded'] = '寒冷前線が入る前が6時間未満'
         else: E.loc[i, ['end', 'hours']] = [e, n]
     E.to_csv(f'{D}/event_exclusions.csv', index=False); k = E[E.excluded == '']; k[['event', 'start', 'end', 'ty']].to_csv(f'{D}/speed_spans.csv', index=False)

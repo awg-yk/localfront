@@ -8,7 +8,7 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-import kanto_grid as K, kanto_front_line as FL, kanto_middle_line as MD, kanto_wind_level_test as WL
+import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD, kanto_wind_level_test as WL
 from kanto_line_weight_test import raw
 from kanto_profile_events import is_boso
 fi = lambda Z: FL.RI(FL.AX, Z, bounds_error=False); gr = lambda Z: np.gradient(Z, K.DY, K.DX)

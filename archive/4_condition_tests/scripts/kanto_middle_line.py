@@ -9,7 +9,7 @@ import numpy as np, pandas as pd, contourpy
 from multiprocessing import Pool
 from scipy.interpolate import RegularGridInterpolator as RI
 from scipy.spatial import cKDTree
-import kanto_grid as K, kanto_front_line as FL
+import kanto_grid as K, kanto_front_line_mid as FL
 from kanto_common import load_stations
 from kanto_profile_events import is_boso
 NEAR = 30
