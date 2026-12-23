@@ -1,8 +1,8 @@
 """上下の風の形と、緩めた温度傾度で、局地前線の候補の事例を作る(2026-12-22 ユーザーが採用)。
 条件の全体を2つの型に分ける(2026-12-23 ユーザーの提案)。同じ型の条件を満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とし、2つの型の期間が重なるか続くときは1つにまとめる(ty = 南・東・南東)。
-  共通(毎時): 温度傾度 上位20%以上・50 km以上の線 / 熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s
-  南の型: 線の暖気側(15 km)の南風成分 ≥ 1.5 m/s / 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s / 館山か勝浦の風速 ≥ 3 m/s で北寄りでない(事例の半分以上の時刻)
-  東の型(CAD など): 線の暖気側(15 km)の東風成分 ≥ 1.5 m/s、暖気側が東(勝浦の上空は問わない。勝浦も寒気に入るため。銚子の風は、線の条件でほぼ東寄りに決まるので使わない = 2026-12-23 ユーザーの提案)
+  共通(毎時): 線 = 海からの風の成分 +1.0 m/s の等値線のうち、温度傾度 上位20%以上で風の強い側が暖かい部分が50 km以上続くところ(kanto_front_line.py。2026-12-23 ユーザーの提案) / 熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s
+  南の型: 南風成分の等値線 / 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s / 館山か勝浦の風速 ≥ 3 m/s で北寄りでない(事例の半分以上の時刻)
+  東の型(CAD など): 東風成分の等値線で、暖気側が東(勝浦の上空は問わない。勝浦も寒気に入るため。銚子の風は、線の条件でほぼ東寄りに決まるので使わない = 2026-12-23 ユーザーの提案)
   上空の観測がない時刻は、その地点の上空の条件を問わない。
   房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
 事例: さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
@@ -13,13 +13,13 @@
 使い方: python3 kanto_profile_events.py <data>"""
 import sys
 import numpy as np, pandas as pd
-import kanto_grid as K
+import kanto_grid as K, kanto_front_line as FL
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
 COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 熊谷の寒気の層が厚い事例の型分け(cold_types)。総観規模の前線型だけを外す
 SEA_SHARE = .5   # 南の型の海岸の風を満たす時刻の割合
-LINE = {'南': K.south_line, '東': K.east_line}
+LINE = {k: (lambda R, k=k: (R['ty'] == k) & FL.is_line(R)) for k in '南東'}
 GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
 
@@ -44,8 +44,8 @@ def union(q):
 
 def cold_types(D, f, E, ty=None):
     """熊谷の寒気の層が厚い事例(COLD_H m 以上の時刻が COLD_SHARE 以上。観測がない時刻は数えない)を分ける。
-    1 = CAD型(前線の両側の地上風の差が、南北より東西で大きい) / 2 = 総観規模の前線型(300〜3000 m の風向が反時計回りに TURN° 以上) / 3 = 冬型など(どちらでもない) / 0 = 厚くない
-    戻り値: 型、厚い時刻の割合、風向の回り(°、時計回りが正)、風の差の南風成分 dv と東風成分 de(毎時の一番長い線の、事例の中央値)。ty = 使う線の型(省くと両方)"""
+    1 = CAD型(前線を越えるときの地上風の変わり方が、南北より東西で大きい) / 2 = 総観規模の前線型(300〜3000 m の風向が反時計回りに TURN° 以上) / 3 = 冬型など(どちらでもない) / 0 = 厚くない
+    戻り値: 型、厚い時刻の割合、風向の回り(°、時計回りが正)、風の変わり方の南風成分 dv と東風成分 de(毎時の一番長い線の、事例の中央値)。ty = 使う線の型(省くと両方)"""
     g = (f.dep >= COLD_H).astype(float).where(f.dep.notna()); q = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D, ty)[3]].sort_values('len').groupby('t')[['dv', 'de']].last().reindex(f.index); o = []
     for a, b in zip(E.start, E.end):
         sh, tn, dv, de = g[a:b].mean(), f.turn[a:b].mean(), q.dv[a:b].median(), q.de[a:b].median(); o.append((0 if not sh >= COLD_SHARE else 1 if de > dv else 2 if tn <= -TURN else 3, round(sh, 2), round(tn), round(dv, 1), round(de, 1)))

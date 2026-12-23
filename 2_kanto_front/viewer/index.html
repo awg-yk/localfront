@@ -51,7 +51,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>局地前線の232事例(11〜3月、2009/10〜2024/25。検出した207事例から、総観規模の前線などと判定した17事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
+<p>局地前線の221事例(11〜3月、2009/10〜2024/25。検出した207事例から、総観規模の前線などと判定した13事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
 </header>
 <main>
 <div>
@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(232事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="前線の型"><option value="tyS">南の型(153事例)</option><option value="tyE">東の型(84事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ad">今回の条件で加わった事例(33事例)</option><option value="nw">以前の226事例にない事例(118事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(40事例)</option><option value="ct3">冬型など(23事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(33事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(17事例)</option><option value="ex">人の判定で外した事例(17事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(221事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="前線の型"><option value="tyS">南の型(158事例)</option><option value="tyE">東の型(70事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ad">今回の条件で加わった事例(37事例)</option><option value="nw">以前の226事例にない事例(106事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(39事例)</option><option value="ct3">冬型など(26事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(21事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(47事例)</option><option value="ex">人の判定で外した事例(13事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -106,9 +106,9 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-g" checked> 格子法の前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
-<div class="key"><i></i>前線ライン(温度傾度 上位20% = 13.0 ℃/100 km以上・50 km以上・暖気側の海からの風 1.5 m/s以上。房総だけの線は除く)</div>
-<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が条件の1.5 m/s、細い実線が1.0 m/s、点線が0.5 m/s、破線が3・5 m/s。前線ラインの暖気側15 kmの風が、平均で1.5 m/s以上なら条件を満たす</div>
-<div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、前線ラインの上の平均気温と同じ気温の等温線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
+<div class="key"><i></i>前線ライン(海からの風 1.0 m/sの等値線のうち、温度傾度 上位20% = 13.0 ℃/100 km以上で風の強い側が暖かい部分が、50 km以上続くところ。房総だけの線は除く)</div>
+<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が前線ラインのもとになる1.0 m/s、細い実線が1.5 m/s、点線が0.5 m/s、破線が3・5 m/s</div>
+<div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、同じ風の等値線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイルと淡色地図)。気温・風: 気象庁アメダス時別値。</p>
@@ -153,8 +153,8 @@ function col(u) {
 $('cbar').style.background = `linear-gradient(90deg,${STOPS.map(([u, c]) => `rgb(${c}) ${u * 100}%`).join(',')})`;
 
 // ---- 海からの風の等値線。地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間して線を引く(scripts/kanto_grid.py の interp と同じ)
-const WLEV = [.5, 1, 1.5, 3, 5];                       // 引く値(m/s)。1.5 が前線ラインの条件
-const WSTY = {.5: [1.2, [1.5, 3], 1], 1: [1.3, [], .8], 1.5: [2.6, [], 1], 3: [1.2, [6, 4], 1], 5: [1.2, [6, 4], 1]};   // 太さ、破線、濃さ
+const WLEV = [.5, 1, 1.5, 3, 5];                       // 引く値(m/s)。1.0 が前線ラインになる値
+const WSTY = {.5: [1.2, [1.5, 3], 1], 1: [2.6, [], 1], 1.5: [1.3, [], .8], 3: [1.2, [6, 4], 1], 5: [1.2, [6, 4], 1]};   // 太さ、破線、濃さ
 const LABP = {.5: .5, 1: .2, 1.5: .35, 3: .5, 5: .5};    // 数字を置く位置(線の長さに対する割合)
 const WKX = 111.2 * Math.cos(36 * Math.PI / 180), WKY = 111.2, tps = q => q > 0 ? .5 * q * Math.log(q) : 0;   // q = 距離の2乗
 function windGrid(f, comp) {
@@ -265,49 +265,11 @@ function draw() {
     cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.95)';
     cx.strokeText(t_, x - 46 * d, y + 12 * d); cx.fillStyle = '#6a3d9a'; cx.fillText(t_, x - 46 * d, y + 12 * d);
   });
-  // 前線ラインの両端から、海岸の方向へ延ばした部分(前線ラインの気温の等温線)
-  const okL = f.lines.filter(l => l.ok), KX = 111.2 * Math.cos(36 * Math.PI / 180), KY = 111.2;
-  const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
-  const near = (W_, q) => W_.reduce((m, w, i) => (dist(w, q) < m[0] ? [dist(w, q), i] : m), [Infinity, -1]);
-  const stroke = pts => {
-    if (pts.length < 2) return;
-    cx.beginPath();
-    pts.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+  // 前線ラインを、同じ等値線に沿って海岸の方向へ延ばした線(前線ラインはこの上に太く重ねる)
+  if ($('c-g').checked && $('c-i').checked) for (const L of f.iso) {
+    cx.beginPath(); L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
     cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 5 * d; cx.stroke();
     cx.strokeStyle = '#3a3d42'; cx.lineWidth = 2.5 * d; cx.stroke();
-  };
-  // 前線ラインが2本以上あると、それぞれの等温線が重なって二重に見える。そこで、
-  // 等温線1本ごとに「沿っている前線ライン」(点の近さの平均が10 km未満)を数え、多くの前線ラインに沿う等温線から順に1本だけ使う。
-  // 使う等温線では、前線ラインのない部分(両端より外側と、前線ラインどうしの間)だけを描く。前線ラインどうしの間は、等温線でつなぐ。
-  const meanD = (W_, l) => l.p.reduce((t, q) => t + near(W_, q)[0], 0) / l.p.length;
-  if ($('c-g').checked && $('c-i').checked && f.iso && okL.length) {
-    let rest = okL.slice(), isos = f.iso.slice();
-    while (rest.length && isos.length) {
-      let pick = null;
-      for (const W_ of isos) {
-        const S = rest.map(l => [meanD(W_, l), l]).filter(x => x[0] < 10);
-        if (!S.length) continue;
-        const sc = [S.length, -S.reduce((t, x) => t + x[0], 0) / S.length];
-        if (!pick || sc[0] > pick.sc[0] || (sc[0] === pick.sc[0] && sc[1] > pick.sc[1])) pick = { W_, S: S.map(x => x[1]), sc };
-      }
-      if (!pick) break;
-      const W_ = pick.W_;
-      // 各前線ラインの両端を等温線の上の位置(番号)に置きかえ、等温線に沿った順に並べる
-      const segs = pick.S.map(l => {
-        let A = l.p[0], B = l.p[l.p.length - 1], [da, ia] = near(W_, A), [db, ib] = near(W_, B);
-        if (ia > ib) { [A, B] = [B, A]; [da, db] = [db, da]; [ia, ib] = [ib, ia]; }
-        return { A, B, da, db, ia, ib };
-      }).sort((x, y) => x.ia - y.ia);
-      const s0 = segs[0];
-      if (s0.da < 20 && s0.ia > 0) stroke([s0.A, ...W_.slice(0, s0.ia).reverse()]);
-      let end = s0;                                   // ここまでに前線ラインが覆っている一番先の端
-      for (const g of segs.slice(1)) {
-        if (g.ia > end.ib && end.db < 20 && g.da < 20) stroke([end.B, ...W_.slice(end.ib + 1, g.ia), g.A]);
-        if (g.ib > end.ib) end = g;
-      }
-      if (end.db < 20 && end.ib < W_.length - 1) stroke([end.B, ...W_.slice(end.ib + 1)]);
-      rest = rest.filter(l => !pick.S.includes(l)); isos = isos.filter(w => w !== W_);
-    }
   }
   // 前線ライン(条件を満たす線だけ)
   for (const L of f.lines) {
@@ -364,7 +326,7 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-c').textContent = `${CLS[e.cls]}${e.ty ? `・${e.ty === '南東' ? '南の型と東の型' : e.ty + 'の型'}` : ''}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(232事例の前線 No.${e.fr.join('・')} と重なる)` : '(232事例の前線とは重ならない)') : ''}`;
+  $('o-c').textContent = `${CLS[e.cls]}${e.ty ? `・${e.ty === '南東' ? '南の型と東の型' : e.ty + 'の型'}` : ''}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(221事例の前線 No.${e.fr.join('・')} と重なる)` : '(221事例の前線とは重ならない)') : ''}`;
   $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cls === 'rm' ? NOTE_RM : e.ex ? NOTE_EX : $('cls').value.startsWith('ct') ? NOTE_CT : $('cls').value.startsWith('ty') ? NOTE_TY : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'nw' ? NOTE_NW : e.cad ? NOTE_CAD : NOTE;
   $('sl').value = fi;
 }
@@ -513,15 +475,15 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の232事例。温度傾度が上位20%(13.0 ℃/100 km)以上の線が50 km以上続き、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風があり、さらに南の型か東の型の風の条件(分類の「前線の型」に説明)を満たす状態が、同じ型で6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
-const NOTE_TY = '南の型(153事例)= 前線の南側に海から南寄りの風が入る型。前線の暖気側(線から15 km)の南風成分が平均1.5 m/s以上で、勝浦の上空(600〜1500 m)の南風が2 m/s以上、館山か勝浦に3 m/s以上の北寄りでない風(半分以上の時刻)がある。東の型(84事例、CAD など)= 前線の東側に海から東寄りの風が入る型。前線の東側が暖かく、暖気側(線から15 km)の東風成分が平均1.5 m/s以上。勝浦の上空と海岸の風は問わない。両方の型に当てはまる事例は、どちらにも出る。';
-const NOTE_NW = '新しい条件で加わった118事例(以前の条件で見つかった226事例のどれとも重ならない)。大部分はまだ目で確認していない。総観規模の前線が混ざっている可能性がある。';
-const NOTE_AD = '風の条件を、両側の差から暖気側だけに変えて加わった33事例(前の一覧のどの事例とも重ならない)。まだ目で確認していない事例が多い。';
-const NOTE_RM = '風の条件を、両側の差から暖気側だけに変えて外れた17事例。前の一覧にあったもので、外してよいかを確かめるための一覧。局地前線の事例には入っていない。';
+const NOTE = '局地前線の221事例。海からの風1.0 m/sの等値線(南の型は南風成分、東の型は東風成分)のうち、温度傾度が上位20%(13.0 ℃/100 km)以上で風の強い側が暖かい部分が50 km以上続き、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風があり、さらに南の型か東の型の風の条件(分類の「前線の型」に説明)を満たす状態が、同じ型で6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
+const NOTE_TY = '南の型(158事例)= 前線の南側に海から南寄りの風が入る型。南風成分1.0 m/sの等値線を前線ラインとする。勝浦の上空(600〜1500 m)の南風が2 m/s以上、館山か勝浦に3 m/s以上の北寄りでない風(半分以上の時刻)がある。東の型(70事例、CAD など)= 前線の東側に海から東寄りの風が入る型。東風成分1.0 m/sの等値線のうち、東側が暖かい部分を前線ラインとする。勝浦の上空と海岸の風は問わない。両方の型に当てはまる事例は、どちらにも出る。';
+const NOTE_NW = '新しい条件で加わった106事例(以前の条件で見つかった226事例のどれとも重ならない)。大部分はまだ目で確認していない。総観規模の前線が混ざっている可能性がある。';
+const NOTE_AD = '風の等値線を前線ラインにする方法に変えて加わった37事例(前の一覧のどの事例とも重ならない)。まだ目で確認していない事例が多い。';
+const NOTE_RM = '風の等値線を前線ラインにする方法に変えて外れた47事例。前の一覧にあったもので、外してよいかを確かめるための一覧。局地前線の事例には入っていない。';
 const NOTE_CT = '熊谷の寒気の層(下から続く北風の層)が600 m以上ある時刻が半分以上の事例を、3つに分けたもの。CAD型 = 前線の両側の地上風の差が、南北より東西で大きい。総観規模の前線型 = 上空300〜3000 mの風向が、上へ向かって反時計回りに30°以上回る(外した)。冬型など = どちらでもない。冬型と確かめたわけではない。';
-const NOTE_EX = '外した17事例: 天気図や上空の風を見て、総観規模の前線か、局地前線ではないと判断したものと、寒冷前線が関東に入る前の期間が6時間未満のもの。解析には使っていない。';
-const NOTE_CAD = 'CAD(33事例): 232事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
-const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、232事例と同じ条件(上位20%・50 km以上・南の型か東の型の風の差)の線。番号は1001からで、232事例の番号とは別。';
+const NOTE_EX = '外した13事例: 天気図や上空の風を見て、総観規模の前線か、局地前線ではないと判断したものと、寒冷前線が関東に入る前の期間が6時間未満のもの。解析には使っていない。';
+const NOTE_CAD = 'CAD(21事例): 221事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
+const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、221事例と同じ条件(上位20%・50 km以上・南の型か東の型の風の差)の線。番号は1001からで、221事例の番号とは別。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }

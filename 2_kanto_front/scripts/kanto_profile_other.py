@@ -5,7 +5,7 @@
 import sys, glob, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K
+import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_profile_hourly import table, coast
 from kanto_profile_runs import flags_of, threshold
@@ -15,10 +15,10 @@ MONTHS = [4, 5, 6, 7, 8, 9, 10]
 
 
 def one(i):
-    F = K.interp(xy, T[i], mask); G, TFP, nx, ny = K.gradients(F); Z = np.zeros_like(F)
-    if not any(r['len_km'] >= 50 for r in K.front_runs(G, TFP, nx, ny, Z, THR, 50, U=Z)): return []
+    F = K.interp(xy, T[i], mask)
+    if not (K.gradients(F)[0] >= THR).any(): return []
     V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask)
-    rs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, 50, U=U) if not is_boso(r['xy'])]; return [k for k in LINE if any(LINE[k](r) for r in rs)]
+    return sorted({r['ty'] for r in FL.lines(F, V, U, THR) if not is_boso(r['xy'])})
 
 
 if __name__ == '__main__':

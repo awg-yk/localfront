@@ -3,12 +3,8 @@
 速度の解析の事例(kanto_speed.py の speed_spans.csv、234事例。事例の作成は make_viewer_events.py から呼ぶ)について、事例の3時間前から3時間後までの1時間ごとに
   - 格子(0.05°)の気温(格子法と同じ薄板スプライン補間。観測点から遠い格子は空)
   - 60地点の気温・風向・風速
-  - 前線ライン: 温度傾度が上位20%(13.0 ℃/100 km)以上で 20 km 以上続く線。
-    事例の条件(長さ50 km以上・暖気側の海からの風1.5 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
-  - 前線ラインを海岸の方向へ延ばした線(iso): kanto_extend.py の方法(黒線の気温の等温線を、温度傾度が冬の中央値
-    6.8 ℃/100 km を下回るところか、補間した範囲の端(ほぼ海岸)までたどる)
-  - 同じ線(TFP=0)のうち、温度傾度が上位10%(17.4 ℃/100 km)以上の部分(weak)。上位5%の線が途中で弱まって切れているところが
-    つながって見えるよう、ビューアで細い灰色の線として下に描く(検出の条件には使わない)
+  - 前線ライン(lines): 海からの風の成分 +1.0 m/s の等値線のうち、温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続き、房総だけではない線(kanto_front_line.py)。ty = 型(南・東)
+  - 前線ラインを同じ等値線に沿って延ばした線(iso): 温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、補間した範囲の端(ほぼ海岸)まで
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
   - 藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(kanto_fujibe.py の fujibe_passages.csv)。その時刻に通過した地点と、気温が上がったか下がったか
   - ウィンドプロファイラ(熊谷・水戸・勝浦)の高さ別の風(約300〜2900 m、291 m ごと)。正時までの20分間(3回)の平均で、
@@ -22,13 +18,11 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 from PIL import Image
 from kanto_profile_events import is_boso
-import kanto_grid as K
-from kanto_extend import extend
+import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_grid_cells_gsi import tile_xy, get_tile, Z, LON0, LON1, LAT0, LAT1
 
 PAD = 3
-L_OK = 50   # 黒い太線にする長さ(km)
 
 
 def clean(x):
@@ -70,25 +64,13 @@ def frame(t):
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
-    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    lines = []
-    for r in K.front_runs(G, TFP, nx, ny, V, THR, 20, U=U):
-        p = r['xy']; lon = p[:, 0] / K.KX + 140; lat = p[:, 1] / K.KY + 36
-        ok = int(r['len_km'] >= L_OK and K.wind_ok(r) and not is_boso(p))
-        lines.append(dict(ok=ok, len=round(r['len_km']), dv=round(r['dv'], 1), de=round(r['de'], 1), G=round(r['G_mean']),
-                          p=[[round(a, 3), round(b, 3)] for a, b in zip(lon[::2], lat[::2])] + [[round(lon[-1], 3), round(lat[-1], 3)]]))
-    weak = [[[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
-            for p in (r['xy'] for r in K.front_runs(G, TFP, nx, ny, V, THRW, 20))]
-    iso = []
-    for r in K.front_runs(G, TFP, nx, ny, V, THR, L_OK, U=U):
-        if not K.wind_ok(r) or is_boso(r['xy']): continue
-        q_ = extend(F, G, r)
-        if q_ is not None and len(q_) >= 2:
-            iso.append([[round(a, 3), round(b, 3)] for a, b in zip(q_[::2, 0] / K.KX + 140, q_[::2, 1] / K.KY + 36)]
-                       + [[round(q_[-1, 0] / K.KX + 140, 3), round(q_[-1, 1] / K.KY + 36, 3)]])
+    F = K.interp(xy, T, mask); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
+    pt = lambda p: [[round(a, 3), round(b, 3)] for a, b in zip(p[:, 0] / K.KX + 140, p[:, 1] / K.KY + 36)]
+    L = [r for r in FL.lines(F, V, U, THR) if not is_boso(r['xy'])]
+    lines = [dict(ok=1, ty=r['ty'], len=round(r['len']), G=round(r['G']), p=pt(r['xy'])) for r in L]; iso = [dict(ty=ty, p=pt(q)) for ty, q, _ in FL.ext_lines(L)]
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]
-    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak, iso=iso)
+    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, iso=iso)
 
 
 def init(a, b, c, w):
