@@ -97,9 +97,10 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label style="display:block;margin-bottom:6px">背景 <select id="bg" style="margin-left:6px"><option value="relief" selected>標高</option><option value="std">地図(淡色地図)</option></select></label>
 <p class="note" style="margin:0 0 6px">標高: 灰色が濃いほど高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
 <label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
-<label><input type="checkbox" id="c-p" checked> 等圧線(海面気圧、1 hPa ごと)</label>
+<label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
+<label><input type="checkbox" id="c-tc" checked> 気温の等値線(1 ℃ ごと)</label>
 <label><input type="checkbox" id="c-wc" checked> 海からの風の等値線(0.5・1.0・1.5・3・5 m/s)</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
@@ -107,6 +108,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(海からの風 1.0 m/sの等値線のうち、温度傾度 上位20% = 13.0 ℃/100 km以上で風の強い側が暖かい部分が、50 km以上続くところ。房総だけの線は除く)</div>
+<div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が前線ラインのもとになる1.0 m/s、細い実線が1.5 m/s、点線が0.5 m/s、破線が3・5 m/s</div>
 <div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、同じ風の等値線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
@@ -180,10 +182,18 @@ function windGrid(f, comp) {
   }
   return Z;
 }
-function windLines(f, comp) {
-  const Z = windGrid(f, comp), out = []; if (!Z) return out;
+function windLines(f, comp) { return gridLines(windGrid(f, comp), WLEV); }
+// 気温の等値線(1 ℃ ごと)。地図の色と同じ格子の気温から引く
+function tempLines(f) {
+  const Z = M.lat.map(() => Array(M.lon.length).fill(null)); let a = Infinity, b = -Infinity;
+  M.cells.forEach(([i, j], k) => { const v = f.g[k]; if (v != null) { Z[i][j] = v / 10; a = Math.min(a, v / 10); b = Math.max(b, v / 10); } });
+  const L = []; for (let v = Math.ceil(a); v <= b; v++) L.push(v);
+  return gridLines(Z, L);
+}
+function gridLines(Z, LV) {
+  const out = []; if (!Z) return out;
   const nx = M.lon.length;
-  for (const v of WLEV) {
+  for (const v of LV) {
     const pt = new Map(), adj = new Map();            // 格子の辺の上の交点と、そのつながり
     const cross = (a, b) => {
       const za = Z[a[0]][a[1]], zb = Z[b[0]][b[1]]; if ((za >= v) === (zb >= v)) return null;
@@ -226,6 +236,18 @@ function draw() {
       ox.fillRect(Math.floor(ax), Math.floor(ay), Math.ceil(bx - ax) + 1, Math.ceil(by - ay) + 1);
     });
     cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
+  }
+  // 気温の等値線(1 ℃ ごと。5 ℃ ごとに太く、2 ℃ ごとに数字)
+  if ($('c-tc').checked) {
+    const labs = []; f.tc = f.tc || tempLines(f);
+    for (const L of f.tc) {
+      cx.beginPath(); L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+      cx.setLineDash([]); cx.strokeStyle = '#a34700'; cx.globalAlpha = .85; cx.lineWidth = (L.v % 5 ? 1 : 2) * d; cx.stroke(); cx.globalAlpha = 1;
+      if (L.p.length >= 10 && (L.v % 2 === 0 || L.v % 5 === 0)) labs.push([P(...L.p[Math.floor(L.p.length * .65)]), `${L.v}℃`]);
+    }
+    cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (const [[x, y], v] of labs) { cx.lineWidth = 3.5 * d; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(v, x, y); cx.fillStyle = '#a34700'; cx.fillText(v, x, y); }
+    cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
   }
   // 海からの風の成分の等値線。南の型は南風成分(緑)、東の型は東風成分(赤紫)、型のない事例は両方
   if ($('c-wc').checked) for (const [comp, ty, c] of [['v', '南', '#1b7a3d'], ['u', '東', '#c2185b']]) {
@@ -466,7 +488,7 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-p', 'c-ps', 'c-w', 'c-wc', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
+['c-f', 'c-tc', 'c-p', 'c-ps', 'c-w', 'c-wc', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }

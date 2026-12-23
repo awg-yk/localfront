@@ -1291,3 +1291,4 @@ matplotlib は pip で導入が必要だった。
   - 曲がりが300°/100 km を超える線は 5.0%→2.6%。中央値は変わらない。1時間の速度の大きさの中央値 1.7→2.2 km/h。
   - 切りかえたのは、検出・事例選び・速度・ビューア(kanto_profile_runs / events / other、kanto_speed、make_viewer_data / events)。**図をまとめて直すときに切りかえが必要**: kanto_crossing、kanto_grid_cells*、kanto_thinning、explain_*、kanto_event_freq(front_lines 経由なら自動)など、kanto_grid.front_runs / wind_ok をまだ使っているもの。kanto_profile_eval の主プログラムは conv 列がなくなったので動かない(truth・hit・events は使える)。
 - ビューアの反映のしかた(2026-12-23 から): `scripts/pack_viewer.py <viewer> <出力>` で事例のファイルを6事例ずつ pk_<番号>.json にまとめ、出力フォルダの全ファイル(65個)を mode = replace で1回で反映する。リポジトリの viewer/ は事例ごとの ev_*.json のまま。
+- ビューアに気温の等値線(1 ℃ ごと、初期はオン)を追加し、等圧線は初期オフにした(2026-12-23、ユーザー)。どちらもビューアの中で計算・表示を切り替え(index.html の tempLines)。
