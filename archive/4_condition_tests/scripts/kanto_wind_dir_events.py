@@ -17,6 +17,6 @@ def one(z):
     q = np.concatenate([m['xy'] for m in L]); w = np.concatenate([m['wn'] for m in L]); d, i = cKDTree(q).query(MD.xy); D = ((MD.xy - q[i]) * w[i]).sum(1); g = (d <= 40) & np.isfinite(U0); s = np.hypot(U0, V0); return e, t, C(U0, V0, g & (D > 5)), C(U0, V0, g & (D < -5)), np.nanmedian(s[g & (D > 5)]) if (g & (D > 5)).any() else np.nan, np.nanmedian(s[g & (D < -5)]) if (g & (D < -5)).any() else np.nan
 if __name__ == '__main__':
     MD.setup(*sys.argv[1:4]); X = pd.read_csv(sys.argv[4], parse_dates=['start', 'end']); H = [(e.event, t, e.ty) for e in X.itertuples() for t in pd.date_range(e.start, e.end, freq='h')][::2]
-    with Pool(2) as p: R = pd.DataFrame(p.map(one, H, chunksize=20), columns='event t Cw Cc sw sc'.split())
+    with Pool(4) as p: R = pd.DataFrame(p.map(one, H, chunksize=20), columns='event t Cw Cc sw sc'.split())
     g = R.groupby('event')[['Cw', 'Cc', 'sw', 'sc']].median(); X = X.set_index('event').join(g); X['dC'] = X.Cw - X.Cc; X.reset_index().round(3).to_csv(sys.argv[5], index=False)
     X['判定'] = np.where(X.excluded.notna(), '外した: ' + X.excluded.astype(str), np.where(X.label.notna(), '残した(確認済み)', '残した(未確認)')); print(X.groupby('判定')[['Cw', 'Cc', 'dC', 'sw', 'sc']].median().round(2).assign(n=X.groupby('判定').size()).to_string()); print(X[X.label.notna()][['ty', 'label', 'excluded', 'Cw', 'Cc', 'dC']].sort_values('Cw').round(2).to_string()); print('Cw の分布', X.Cw.quantile([0, .02, .05, .1, .25, .5]).round(2).to_dict()); print(X.sort_values('Cw').head(12)[['start', 'ty', 'label', 'Cw', 'Cc', 'sw']].round(2).to_string())

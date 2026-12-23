@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(263事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="前線の型"><option value="tyS">南の型(177事例)</option><option value="tyE">東の型(95事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ad">今回の条件で加わった事例(42事例)</option><option value="nw">以前の226事例にない事例(140事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(45事例)</option><option value="ct3">冬型など(32事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(29事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(27事例)</option><option value="ex">人の判定で外した事例(15事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(263事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="前線の型"><option value="tyS">南の型(177事例)</option><option value="tyE">東の型(95事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ad">今回の条件で加わった事例(42事例)</option><option value="nw">以前の226事例にない事例(140事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(45事例)</option><option value="ct3">冬型など(32事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(29事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(27事例)</option><option value="ex">人の判定で外した事例(15事例)</option></optgroup><optgroup label="確認用: 暖気側の風向"><option value="dw1">風向がそろわない(11事例)</option><option value="dw2">地点が足りない(39事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -349,7 +349,7 @@ function draw() {
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
   $('o-c').textContent = `${CLS[e.cls]}${e.ty ? `・${e.ty === '南東' ? '南の型と東の型' : e.ty + 'の型'}` : ''}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(263事例の前線 No.${e.fr.join('・')} と重なる)` : '(263事例の前線とは重ならない)') : ''}`;
-  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cls === 'rm' ? NOTE_RM : e.ex ? NOTE_EX : $('cls').value.startsWith('ct') ? NOTE_CT : $('cls').value.startsWith('ty') ? NOTE_TY : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'nw' ? NOTE_NW : e.cad ? NOTE_CAD : NOTE;
+  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cls === 'rm' ? NOTE_RM : e.ex ? NOTE_EX : $('cls').value.startsWith('ct') ? NOTE_CT : $('cls').value.startsWith('ty') ? NOTE_TY : $('cls').value.startsWith('dw') ? NOTE_DW : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'nw' ? NOTE_NW : e.cad ? NOTE_CAD : NOTE;
   $('sl').value = fi;
 }
 
@@ -428,10 +428,10 @@ function fill() {
   sel.innerHTML = '';
   const list = M.events;
   for (const e of list) {
-    if (c === 'front' ? !FRONT.has(e.cls) : c === 'ct1' || c === 'ct3' ? !(e.ct === +c[2] && FRONT.has(e.cls)) : c === 'tyS' || c === 'tyE' ? !(FRONT.has(e.cls) && (e.ty || '').includes(c === 'tyS' ? '南' : '東')) : c === 'cad' || c === 'nw' || c === 'ad' ? !(e[c] && FRONT.has(e.cls)) : e.cls !== c) continue;
+    if (c === 'front' ? !FRONT.has(e.cls) : c === 'dw1' || c === 'dw2' ? e.dw !== +c[2] : c === 'ct1' || c === 'ct3' ? !(e.ct === +c[2] && FRONT.has(e.cls)) : c === 'tyS' || c === 'tyE' ? !(FRONT.has(e.cls) && (e.ty || '').includes(c === 'tyS' ? '南' : '東')) : c === 'cad' || c === 'nw' || c === 'ad' ? !(e[c] && FRONT.has(e.cls)) : e.cls !== c) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
+    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${e.ex || CLS[e.cls]}${c === 'dw1' ? ` ・風向 ${e.cw}` : ''}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
     sel.append(o);
   }
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -502,6 +502,7 @@ window.addEventListener('hashchange', async () => {
 const NOTE = '局地前線の263事例。等温線と、海からの風1.0 m/sの等値線(南の型は南風成分、東の型は東風成分)の、真ん中を通る線を引き、そのうち温度傾度が上位20%(13.0 ℃/100 km)以上で風の強い側が暖かい部分が50 km以上続き、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風があり、さらに南の型か東の型の風の条件(分類の「前線の型」に説明)を満たす状態が、同じ型で6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
 const NOTE_TY = '南の型(177事例)= 前線の南側に海から南寄りの風が入る型。等温線と南風成分1.0 m/sの等値線の真ん中を、前線ラインとする。勝浦の上空(600〜1500 m)の南風が2 m/s以上、館山か勝浦に3 m/s以上の北寄りでない風(半分以上の時刻)がある。東の型(95事例、CAD など)= 前線の東側に海から東寄りの風が入る型。等温線と東風成分1.0 m/sの等値線の真ん中のうち、東側が暖かい部分を前線ラインとする。勝浦の上空と海岸の風は問わない。両方の型に当てはまる事例は、どちらにも出る。';
 const NOTE_NW = '新しい条件で加わった140事例(以前の条件で見つかった226事例のどれとも重ならない)。大部分はまだ目で確認していない。総観規模の前線が混ざっている可能性がある。';
+const NOTE_DW = '確認用。前線ラインの暖気側40 km以内の地点で、風向がどれだけそろっているかを見た(1 = 全部同じ向き、0 = ばらばら、マイナス = 向かい合う向き。事例の中央値)。「風向がそろわない」は0.5未満の事例、「地点が足りない」は暖気側に風向のある地点が3つなく、計算できない事例。どちらも局地前線の事例に入ったままで、外すかどうかを目で確かめるための一覧。';
 const NOTE_AD = '前線ラインを滑らかに引く方法に変えて加わった42事例(前の一覧のどの事例とも重ならない)。まだ目で確認していない事例が多い。';
 const NOTE_RM = '前線ラインを滑らかに引く方法に変えて外れた27事例。前の一覧にあったもので、外してよいかを確かめるための一覧。局地前線の事例には入っていない。';
 const NOTE_CT = '熊谷の寒気の層(下から続く北風の層)が600 m以上ある時刻が半分以上の事例を、3つに分けたもの。CAD型 = 前線の両側の地上風の差が、南北より東西で大きい。総観規模の前線型 = 上空300〜3000 mの風向が、上へ向かって反時計回りに30°以上回る(外した)。冬型など = どちらでもない。冬型と確かめたわけではない。';
