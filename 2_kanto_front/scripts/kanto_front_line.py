@@ -1,19 +1,20 @@
-"""前線ラインの引き方(2026-12-23 ユーザーが採用。「15 km先を見るのでなく、等値線に沿った形に。成分が似た者同士で線を引く」)。
+"""前線ラインの引き方(2026-12-23 ユーザーが採用)。等温線と、海からの風の等値線の、真ん中を通る線。
+ユーザーの考え: 「成分が似た者同士で線を引く」「等温線と風の等値線のどちらかを大きく横切るのは、前線の引き方として雑」。
 
-海からの風の成分の +1.0 m/s の等値線を前線とし(南の型 = 南風成分、東の型 = 東風成分)、そのうち
-  - 線の上の温度傾度がしきい値(上位20% = 13.0 ℃/100 km)以上
-  - 風の強い側が暖かい(∇T·∇W > 0。W = 風の成分)
-  - 東の型では、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)
-を満たす部分が L_MIN(50 km)以上続くところを前線ラインとする。
-南風成分 +1 m/s の等値線を使うのは岡 (2026) と同じ(0 m/s の線は領域内に多数できるため +1 とする)。岡は気温勾配のはっきりした線を目視で選ぶが、ここでは温度傾度で決まったとおりに残す。
-以前は、温度傾度の極大(TFP = 0)の線を引き、暖気側15 km の風で条件をかけていた(kanto_grid.front_runs)。
+1. 目印の線(wind_lines): 海からの風の成分 W(南の型 = 南風成分、東の型 = 東風成分)の +1.0 m/s の等値線のうち、温度傾度がしきい値(上位20% = 13.0 ℃/100 km)以上で、風の強い側が暖かい部分が L_BASE(30 km)以上続くところ。
+   南風成分 +1 m/s の等値線を使うのは岡 (2026) と同じ(0 m/s の線は領域内に多数できるため +1 とする)。
+2. 目印の線の上の平均気温 T0、気温の傾き gT、風の傾き gW を求め、Q = (T − T0)/gT + (W − 1.0)/gW とする。第1項は T0 の等温線からの距離、第2項は風の等値線からの距離(どちらも km、暖気側が正)なので、Q = 0 の線は2本の真ん中を通る。
+3. 前線ライン(lines) = Q = 0 の線のうち、温度傾度がしきい値以上、風の強い側が暖かい(∇T·∇W > 0)、目印の線(延ばした部分を含む)から NEAR(30 km)以内、の部分が L_MIN(50 km)以上続くところ。東の型では、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。
+   別の目印から引いた線と GAP(8 km)以内に並ぶ部分は、長いほうの線だけを残す。
+以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs。気温だけに沿い、風を横切る) → 風の +1.0 m/s の等値線(wind_lines の50 km 以上。風だけに沿い、気温を横切る) → 今の方法。
 
-延ばした線(ext): 前線ラインの両端から同じ等値線をたどり、温度傾度が G_STOP(11〜3月の中央値 6.8 ℃/100 km)を下回るか、風の強い側が暖かくなくなるところ、または補間した範囲の端(ほぼ海岸)で止める。温度傾度は5点(12.5 km)の中央値でならす。
+延ばした線(ext): 前線ラインの両端から同じ Q = 0 の線をたどり、温度傾度が G_STOP(11〜3月の中央値 6.8 ℃/100 km)を下回るか、風の強い側が暖かくなくなるか、目印の線から離れるところ、または補間した範囲の端(ほぼ海岸)で止める。温度傾度は5点(12.5 km)の中央値でならす。
 線は STEP(2.5 km)おきの点(km 座標、kanto_grid の GX・GY と同じ原点)。"""
 import numpy as np, contourpy
 from scipy.interpolate import RegularGridInterpolator as RI
+from scipy.spatial import cKDTree
 import kanto_grid as K
-LEV, L_MIN, STEP, G_STOP, SIDE = 1.0, 50, 2.5, 6.8, 30.0
+LEV, L_BASE, L_MIN, NEAR, GAP, STEP, G_STOP, SIDE = 1.0, 30, 50, 30, 8, 2.5, 6.8, 30.0
 AX = (K.GY[:, 0], K.GX[0])
 
 
@@ -30,46 +31,90 @@ def length(p): return float(np.hypot(*np.diff(p, axis=0).T).sum()) if len(p) > 1
 
 
 def is_line(r):
-    """型ごとの向きの条件(線の辞書か、列を持つ表)。南の型は等値線の条件だけ"""
+    """型ごとの向きの条件(線の辞書か、列を持つ表)。南の型は線の引き方の条件だけ"""
     return (r['ty'] == '南') | ((r['ty'] == '東') & (r['nx'] > abs(r['ny'])))
+
+
+class Field:
+    """気温 F と風の成分 W の格子から、点での値を取り出す"""
+    def __init__(o, F, W):
+        fi = lambda a: RI(AX, a, bounds_error=False); G, _, nx, ny = K.gradients(F); wy, wx = np.gradient(W, K.DY, K.DX); o.F, o.W, o.T, o.G, o.nx, o.ny, o.wx, o.wy = F, W, fi(F), fi(G), fi(nx), fi(ny), fi(wx), fi(wy)
+
+    def at(o, q):
+        """点ごとの: 温度傾度、ならした温度傾度、暖かい側への単位ベクトル x・y、風の傾き a・b、風の強い側が暖かいか"""
+        r = q[:, ::-1]; g, x, y, a, b = o.G(r), o.nx(r), o.ny(r), o.wx(r), o.wy(r); m = np.nan_to_num(g, nan=0.0); m = np.median(np.lib.stride_tricks.sliding_window_view(np.r_[[m[0]] * 2, m, [m[-1]] * 2], 5), axis=1); return g, m, x, y, a, b, x * a + y * b > 0
+
+
+def contour(Z, v, lmin, f):
+    """格子 Z の値 v の等値線(STEP おきの点)。閉じた線は、温度傾度が一番小さいところを端にする"""
+    for p in contourpy.contour_generator(K.GX[0], K.GY[:, 0], np.ma.masked_invalid(Z)).lines(v):
+        if length(p) < lmin: continue
+        q = resample(p)
+        if np.hypot(*(p[0] - p[-1])) < 1e-6: q = q[:-1]; i = int(np.argmin(np.nan_to_num(f.G(q[:, ::-1]), nan=-1))); q = np.r_[q[i:], q[:i]]
+        yield q
+
+
+def parts(q, on, loose, lmin):
+    """on が lmin km 以上続く部分 (i, j) と、loose の範囲で両端へ延ばした部分 (c, d)。延ばした部分がつながるものは1本にまとめる"""
+    R = [(i, j) for i, j in spans(on) if length(q[i:j]) >= lmin]; E = np.zeros(len(q), bool)
+    for i, j in R:
+        while i > 0 and loose[i - 1]: i -= 1
+        while j < len(q) and loose[j]: j += 1
+        E[i:j] = True
+    return [(i, j, *next(e for e in spans(E) if e[0] <= i and j <= e[1])) for i, j in R]
+
+
+def wind_lines(f, thr, lmin=L_BASE):
+    """目印の線: [(線の点, 延ばした線の点), …]"""
+    o = []
+    for q in contour(f.W, LEV, lmin, f):
+        g, gm, *_, up = f.at(q); o += [(q[i:j], q[c:d]) for i, j, c, d in parts(q, up & (g >= thr), up & (gm >= G_STOP), lmin)]
+    return o
+
+
+def middle(f, base, thr, lmin):
+    """目印の線 base から、等温線と風の等値線の真ん中の線: [(点, 延ばした点, 延ばした点での単位ベクトル), …]。単位ベクトルは線に直角で暖かく風の強い側を向く"""
+    q, ext = base; r = q[:, ::-1]; gT = np.nanmean(f.G(r)) / 100; gW = np.nanmean(np.hypot(f.wx(r), f.wy(r))); tr = cKDTree(ext); o = []
+    for p in contour((f.F - np.nanmean(f.T(r))) / gT + (f.W - LEV) / gW, 0.0, lmin, f):
+        g, gm, x, y, a, b, up = f.at(p); up &= tr.query(p)[0] <= NEAR; n = np.c_[x * g / 100 / gT + a / gW, y * g / 100 / gT + b / gW]; n /= np.hypot(*n.T)[:, None]
+        o += [(p[i:j], p[c:d], n[c:d], (i - c, j - c)) for i, j, c, d in parts(p, up & (g >= thr), up & (gm >= G_STOP), lmin)]
+    return o
+
+
+def apart(q, seen, lmin):
+    """線 q のうち、先に採った線 seen から GAP km 以上離れた部分(lmin km 以上)。採った部分は seen に加える"""
+    on = np.ones(len(q), bool)
+    for t in seen: on &= t.query(q)[0] >= GAP
+    R = [(a, b) for a, b in spans(on) if length(q[a:b]) >= lmin]; seen += [cKDTree(q[a:b]) for a, b in R]; return R
 
 
 def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
     """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ラインのリスト(長い順)。thr は数か、数のリスト(リストなら r['k'] に番号)
-      ty 型 / xy 線の点 / len 長さ km / G 温度傾度の平均 / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 線の点ごとの、風の強い側(= 暖かい側)を向く単位ベクトル
-      dv, de = 寒気側から暖気側へ SIDE km 進む間の、南風成分・東風成分の増え方(線の上の傾きから)[m/s] / ext 延ばした線(つながった前線ラインどうしは同じ線)、extn その単位ベクトル、ek 延ばした線の番号"""
+      ty 型 / xy 線の点 / len 長さ km / G 温度傾度の平均 / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 線の点ごとの、線に直角で暖かい側を向く単位ベクトル
+      dv, de = 寒気側から暖気側へ SIDE km 進む間の、南風成分・東風成分の増え方(線の上の傾きから)[m/s] / ext 延ばした線、extn その単位ベクトル"""
     o = []
     if np.isnan(F).all() or np.isnan(V).all(): return o
-    G, _, nx, ny = K.gradients(F); fi = lambda a: RI(AX, a, bounds_error=False); g, a, b = fi(G), fi(nx), fi(ny); vy, vx = np.gradient(V, K.DY, K.DX); uy, ux = np.gradient(-U, K.DY, K.DX); vx, vy, ux, uy = map(fi, (vx, vy, ux, uy)); ek = 0
+    fv, fu = Field(F, V), Field(F, -U)
     for ty in types:
-        W, wx, wy = (V, vx, vy) if ty == '南' else (-U, ux, uy)
-        for p in contourpy.contour_generator(K.GX[0], K.GY[:, 0], np.ma.masked_invalid(W)).lines(LEV):
-            if length(p) < lmin: continue
-            q = resample(p)
-            if np.hypot(*(p[0] - p[-1])) < 1e-6:                 # 閉じた線は、温度傾度が一番小さいところを端にする
-                q = q[:-1]; i = int(np.argmin(np.nan_to_num(g(q[:, ::-1]), nan=-1))); q = np.r_[q[i:], q[:i]]
-            r = q[:, ::-1]; gg, x, y, cx, cy = g(r), a(r), b(r), wx(r), wy(r); up = x * cx + y * cy > 0; h = np.hypot(cx, cy); wn = np.c_[cx / h, cy / h]
-            gm = np.nan_to_num(gg, nan=0.0); pad = np.r_[[gm[0]] * 2, gm, [gm[-1]] * 2]; gm = np.median(np.lib.stride_tricks.sliding_window_view(pad, 5), axis=1); loose = up & (gm >= G_STOP)
-            for k, th in enumerate(np.atleast_1d(thr)):
-                R = [(i, j) for i, j in spans(up & (gg >= th)) if length(q[i:j]) >= lmin]; E = np.zeros(len(q), bool)
-                for i, j in R:
-                    i0, j0 = i, j
-                    while i0 > 0 and loose[i0 - 1]: i0 -= 1
-                    while j0 < len(q) and loose[j0]: j0 += 1
-                    E[i0:j0] = True
-                es = spans(E)
-                for i, j in R:
-                    n = next(z for z, (c, d) in enumerate(es) if c <= i and j <= d); c, d = es[n]; s = slice(i, j); f_ = lambda z: float(np.mean(z[s]))
-                    m = dict(ty=ty, k=k, xy=q[s], len=length(q[s]), G=f_(gg), nx=f_(x), ny=f_(y), wn=wn[s], dv=float(np.nanmean(vx(r[s]) * x[s] + vy(r[s]) * y[s])) * SIDE, de=float(np.nanmean(ux(r[s]) * x[s] + uy(r[s]) * y[s])) * SIDE,
-                             lat=float(q[s, 1].mean() / K.KY + 36), lon=float(q[s, 0].mean() / K.KX + 140), ext=q[c:d], extn=wn[c:d], ek=(ek, k, n))
-                    if not check or is_line(m): o.append(m)
-            ek += 1
+        f = fv if ty == '南' else fu
+        for k, th in enumerate(np.atleast_1d(thr)):
+            C = sorted((c for b in wind_lines(f, th) for c in middle(f, b, th, lmin)), key=lambda c: -length(c[0])); seen = []
+            P = [(q0[a:b], ext, en, (i + a, i + b)) for q0, ext, en, (i, j) in C for a, b in apart(q0, seen, lmin)]
+            for q, ext, en, (i, j) in P:
+                r = q[:, ::-1]; x, y = f.nx(r), f.ny(r); up = lambda h: float(np.nanmean(h.wx(r) * x + h.wy(r) * y)) * SIDE
+                m = dict(ty=ty, k=k, xy=q, len=length(q), G=float(f.G(r).mean()), nx=float(x.mean()), ny=float(y.mean()), wn=en[i:j], dv=up(fv), de=up(fu), lat=float(q[:, 1].mean() / K.KY + 36), lon=float(q[:, 0].mean() / K.KX + 140), ext=ext, extn=en, core=(i, j))
+                if not check or is_line(m): o.append(m)
     return sorted(o, key=lambda m: -m['len'])
 
 
-def ext_lines(L):
-    """前線ラインのリストから、延ばした線を重なりなく取り出す: [(型, 点, 単位ベクトル), …]"""
-    return list({m['ek']: (m['ty'], m['ext'], m['extn']) for m in L}.values())
+def ext_lines(L, gap=GAP):
+    """前線ラインのリストから、延ばした線を重なりなく取り出す: [(型, 点, 単位ベクトル), …]。延ばした部分のうち、同じ型のほかの前線ラインか、先に取り出した線から gap km 以内のところは捨てる(二重に見えないように)"""
+    o = []
+    for m in L:
+        i, j = m['core']; on = np.ones(len(m['ext']), bool)
+        for q in [w['xy'] for w in L if w is not m and w['ty'] == m['ty']] + [q for ty, q, _ in o if ty == m['ty']]: on &= cKDTree(q).query(m['ext'])[0] >= gap
+        on[i:j] = True; c, d = next(e for e in spans(on) if e[0] <= i and j <= e[1]); o.append((m['ty'], m['ext'][c:d], m['extn'][c:d]))
+    return o
 
 
 def cells(p):

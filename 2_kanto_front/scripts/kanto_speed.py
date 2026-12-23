@@ -1,13 +1,13 @@
 """局地前線の事例(kanto_event_select.py の234事例。条件は kanto_profile_events.py)の位置と移動速度を求め、
 動いた前線と止まった前線で、Yoshikado (1998) が挙げた停滞の条件にあたる量を比べる。
 
-【事例】 speed_spans.csv。線は、事例の型(南 = 南風成分、東 = 東風成分)の +1.0 m/s の等値線のうち、温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続き、房総だけではないもの(kanto_front_line.py)。
-【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ライン(黒線)を、同じ等値線に沿って延ばした線
+【事例】 speed_spans.csv。線は、事例の型(南 = 南風成分、東 = 東風成分)の +1.0 m/s の等値線と等温線の真ん中を通る線のうち、温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続き、房総だけではないもの(kanto_front_line.py)。
+【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ライン(黒線)を、同じ線の続きに沿って延ばした線
         (温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、データのある範囲の端までたどった線)を
         前線の位置とし、2 kmおきの点にする(黒線だけより長く、しきい値の前後での伸び縮みに左右されにくい)。
         前線の両側の気温差・南風成分・温度傾度は、これまでどおり黒線の上で測る(前線の最もはっきりした部分の性質)。
 【速度】 隣り合う2時刻の前線ラインで、後の時刻の各点から前の時刻のラインの最も近い点を探し(40 km以内)、
-        その点での「冷たい側へ向かう向き」(等値線に直角で、風の弱い側)の成分を、その1時間の移動距離とする(前線に直角な速度)。
+        その点での「冷たい側へ向かう向き」(前線ラインに直角で、風の弱い側)の成分を、その1時間の移動距離とする(前線に直角な速度)。
         正 = 前線が冷たい側へ進んだ(暖かい空気が押し込んだ)、負 = 暖かい側へ戻った(冷たい空気が押し出した)。
         点の中央値をその1時間の速度とし、対応する点が10点(20 km)未満の時刻は使わない。
         南北の速度(岡 2026 と同じ見方)= 前線ラインの平均緯度(長さで重み付け)の1時間の変化。北向きが正。
@@ -61,7 +61,7 @@ def hour_state(t, types='南東'):
     w, c = Pc + 15 * nc, Pc - 15 * nc
     el = FL.ext_lines(runs); ext = [q for _, q, _ in el]
     P = np.concatenate([resample(q) for q in ext])                              # 延ばした線(位置と速度)
-    n = np.concatenate([w_[cKDTree(q).query(resample(q))[1]] for _, q, w_ in el])   # 等値線に直角で、風の強い側(暖かい側)を向く
+    n = np.concatenate([w_[cKDTree(q).query(resample(q))[1]] for _, q, w_ in el])   # 線に直角で、風の強い側(暖かい側)を向く
     L = np.array([np.sum(np.hypot(*np.diff(q, axis=0).T)) for q in ext]); la = np.array([q[:, 1].mean() / K.KY + 36 for q in ext])
     return dict(P=P, n=n, dT=np.nanmean(I['T'](w[:, ::-1]) - I['T'](c[:, ::-1])), Vw=np.nanmean(I['V'](w[:, ::-1])),
                 Vc=np.nanmean(I['V'](c[:, ::-1])), lat=np.average(la, weights=L), len=L.sum(), len_core=float(sum(r['len'] for r in runs)), G=np.average([r['G'] for r in runs], weights=[r['len'] for r in runs]))
