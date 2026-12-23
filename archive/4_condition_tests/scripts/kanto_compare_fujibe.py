@@ -1,4 +1,4 @@
-"""今の条件(275事例)と、藤部さんの条件(249事例。kanto_fujibe_event_list.py)を見比べる(試し。2026-12-23、ユーザーの希望)。
+"""今の条件(275事例)と、藤部さんの条件(316事例。1992年の海からの風に、1990年の北東の風を足したもの。kanto_fujibe_event_list.py)を見比べる(試し。2026-12-23、ユーザーの希望)。
 線の引き方は同じ(前線形成関数)。違うのは、どの時刻を局地前線とみなすか。
 出力 <out>: compare_events.csv(id = 試行ビューアの番号、a0・a1 = 今の条件の期間、b0・b1 = 藤部さんの条件の期間、why = 片方だけになる理由)、compare_hours.csv.gz(毎時の条件の○×。1/0、観測なしは空)、
       <図> compare_fujibe_maps.png、compare_fujibe_stats.png
@@ -17,7 +17,7 @@ from kanto_profile_eval import events
 plt.rcParams['font.family'] = 'IPAGothic'; PK, D, F, VW, DEM, LN, O, FG = sys.argv[1:9]; one = pd.Timedelta('1h')
 A = pickle.load(open(PK, 'rb')); f = flags(D); I = f.index; g = lambda n: A[n][~A[n].index.duplicated()].reindex(I); C, T = g('銚子'), g('館山'); rng = lambda w, a, b: ((w - a) % 360) <= ((b - a) % 360)
 R = pd.read_csv(LN, parse_dates=['t']); L = {k: I.isin(R.t[PE.LINE[k](R)]) for k in '南東'}
-dc, dt = rng(C.wd, 67.5, 225), rng(T.wd, 90, 247.5); cho, tat = (C.ws >= 5) & dc, (T.ws >= 5) & dt; b01 = lambda x, ok: x.astype(float).where(ok)
+dc, dt = rng(C.wd, 22.5, 225), rng(T.wd, 90, 247.5); cho, tat = (C.ws >= 5) & dc, (T.ws >= 5) & dt; b01 = lambda x, ok: x.astype(float).where(ok)
 H = pd.DataFrame(dict(line=(L['南'] | L['東']).astype(int), lineS=L['南'].astype(int), sfc=b01(~(f.sfc >= 1) & ~(f.sfcu <= -1), f.sfc.notna()), kum=b01(f.kum >= 1, f.kum.notna()), tat2=b01(f.sea_s, T.ws.notna()), cho5=b01(cho, C.ws.notna()), tat5=b01(tat, T.ws.notna())), index=I)
 X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); N = X[X.excluded.isna()]; E = pd.read_csv(f'{F}/fujibe_events.csv', parse_dates=['start', 'end']).fillna('')
 on = lambda G: np.logical_or.reduce([(I >= a) & (I <= b) for a, b in zip(G.start, G.end)]); a, b = on(N), on(E); H['now'] = a.astype(int); H['fuj'] = b.astype(int)
@@ -52,7 +52,7 @@ def why_fuj(s, e):
     z = H.loc[s:e]; w = (z.cho5 == 1) | (z.tat5 == 1)
     if len(events(((cho | tat).values & (H.line == 1).values)[I.slice_indexer(s, e)], I[I.slice_indexer(s, e)], 6)): return '総観規模の前線の形'
     d = (dc & (C.ws >= 1))[s:e] | (dt & (T.ws >= 1))[s:e]; n = (~w).sum(); weak = (~w & d).sum()   # 風がない時刻のうち、向きは合うが弱い / 向きが合わない
-    return '海からの風が5 m/sより弱い' if weak >= n / 2 else '銚子も館山も海からの風でない(北寄りなど)'
+    return '海からの風が5 m/sより弱い' if weak >= n / 2 else '銚子も館山も海からの風でない(北・西寄りなど)'
 
 
 J = []

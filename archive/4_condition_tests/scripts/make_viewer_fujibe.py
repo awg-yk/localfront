@@ -22,8 +22,8 @@ def page(V, O, n):
     rep('<dt>前線ライン</dt>', '<dt>海からの風</dt><dd id="o-sea">—</dd>\n<dt>前線ライン</dt>'); rep('placeholder="例 177"', 'placeholder="例 2001"')
     cut(r"const CLS = \{.*?\n", "const CLS = {new:'新しく加わる', same:'今の一覧と重なる', bad:'前に外した事例と重なる', lost:'今の一覧から消える'};\n"); cut(r'const FRONT = .*?\n', '')
     cut(r'const groupOf = .*?\n', """const groupOf = e => e.cls === 'lost' ? 'lost' : 'all';
-// 藤部 (1992) の海からの風: 銚子 東北東〜南西、館山 東〜西南西、どちらも 5 m/s 以上(風向は16方位を整数の度にしたもの)
-const D16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'], SEA = {'銚子':[67, 225], '館山':[90, 248]};
+// 藤部 (1992・1990) の海からの風: 銚子 北北東〜南西、館山 東〜西南西、どちらも 5 m/s 以上(風向は16方位を整数の度にしたもの)
+const D16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'], SEA = {'銚子':[22, 225], '館山':[90, 248]};
 const sea = f => Object.entries(SEA).map(([n, [a, b]]) => { const k = M.st.findIndex(s => s.n === n), ws = f.ws[k], wd = f.wd[k]; return {n, k, ws, wd, ok: ws != null && wd != null && ws >= 50 && wd >= a && wd <= b}; });
 """)
     rep('  // ウィンドプロファイラの地点\n', """  for (const q of sea(f)) {
