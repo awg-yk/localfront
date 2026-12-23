@@ -87,7 +87,7 @@ def lines(G, TFP, nx, ny, V, U, thr):
             if len(p) < 2 or np.hypot(*np.diff(p, axis=0).T).sum() < L_MIN: continue
             if rest is None: rest = [bil(V, np.nan), bil(U, np.nan), bil(np.nan_to_num(nx), 0), bil(np.nan_to_num(ny), 0)]
             vi, ui, nxi, nyi = rest; n = np.c_[nxi(p), nyi(p)]; a, b = p + 15 * n, p - 15 * n
-            if K.wind_ok(dict(dv=np.nanmean(vi(a) - vi(b)), de=np.nanmean(ui(b) - ui(a)))): c |= cells_of(p)
+            if K.wind_ok(dict(dv=np.nanmean(vi(a) - vi(b)), de=np.nanmean(ui(b) - ui(a)), wv=np.nanmean(vi(a)), nx=n[:, 0].mean(), ny=n[:, 1].mean())): c |= cells_of(p)
     return c
 
 

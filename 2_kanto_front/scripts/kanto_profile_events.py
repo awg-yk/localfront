@@ -1,9 +1,11 @@
 """上下の風の形と、緩めた温度傾度で、局地前線の候補の事例を作る(2026-12-22 ユーザーが採用)。
-時刻ごとの条件(すべて): 温度傾度 上位20%以上・50 km以上・風の差(南風成分か東風成分)2 m/s以上の線がある / ①勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s(2026-12-22 に「どこかで ≥ 3 m/s」から変更)。ただし、銚子の東風成分が 3 m/s 以上の時刻は問わない(CAD では勝浦も寒気に入るため。2026-12-23)
-  ②熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / ③熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s。上空の観測がない時刻は、①③のうち観測がない方を問わない。
+条件の全体を2つの型に分ける(2026-12-23 ユーザーの提案)。同じ型の条件を満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とし、2つの型の期間が重なるか続くときは1つにまとめる(ty = 南・東・南東)。
+  共通(毎時): 温度傾度 上位20%以上・50 km以上の線 / 熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s
+  南の型: 線の風の差が南風成分で ≥ 2 m/s、暖気側の風が南寄り / 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s / 館山か勝浦の風速 ≥ 3 m/s で北寄りでない(事例の半分以上の時刻)
+  東の型(CAD など): 線の風の差が東風成分で ≥ 2 m/s、暖気側が東 / 銚子の東風成分 ≥ 3 m/s(勝浦の上空は問わない。勝浦も寒気に入るため)
+  上空の観測がない時刻は、その地点の上空の条件を問わない。
   房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
-事例: 条件を満たす時刻が6時間以上続く(1時間の途切れは可)。さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
-  暖気側の海岸の風(2026-12-23 ユーザーの提案): 事例の半分以上の時刻で、南の型(館山か勝浦の風速が 3 m/s 以上で、南風成分 ≥ 0)か東の型(銚子の東風成分 ≥ 3 m/s)を満たす。
+事例: さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
   冷気層の型分け(2026-12-23 ユーザーの提案): 熊谷の寒気の層(下から続く北風の層)が600 m 以上ある時刻が半分以上の事例を、1 CAD型 / 2 総観規模の前線型 / 3 冬型など に分け、2 だけを外す(cold_types)。
   抜け = 空気が乾いているなどで風を測れない高さ。前後12時間に1つも観測がなければ装置の停止とみなし、抜けに数えない。
 除く期間: 2014-01-10 10時〜03-27 16時(熊谷と勝浦の両方の上空の観測がない。ユーザー判断 2026-12-22)。
@@ -16,25 +18,35 @@ from kanto_profile_runs import flags, SEA_E
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
 COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 熊谷の寒気の層が厚い事例の型分け(cold_types)。総観規模の前線型だけを外す
-SEA_SHARE = .5   # 暖気側の海岸の風を満たす時刻の割合
+SEA_SHARE = .5   # 南の型の海岸の風を満たす時刻の割合
+LINE = {'南': K.south_line, '東': K.east_line}
 GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
 
-def shape_ok(f):
-    """上下の風の形①②③を満たす時刻(観測がない方は問わない。銚子に東風がある時刻は①を問わない)"""
-    ge = lambda s, a: (s >= a) | s.isna(); return (ge(f.katm, 2) | (f.sea_e >= SEA_E)) & ge(f.kum, 1) & ~(f.sfc >= 1) & ~(f.sfcu <= -1)
+def shape_ok(f, ty):
+    """型 ty(南・東)の、線のほかの毎時の条件を満たす時刻(上空の観測がない方は問わない)"""
+    ge = lambda s, a: (s >= a) | s.isna(); return ge(f.kum, 1) & ~(f.sfc >= 1) & ~(f.sfcu <= -1) & (ge(f.katm, 2) if ty == '南' else f.sea_e >= SEA_E)
 
 
 def sea_wind(f, E):
-    """暖気側の海岸の風(南の型か東の型)を満たす時刻の割合"""
-    s = f.sea_s | (f.sea_e >= SEA_E); return np.array([s[a:b].mean() for a, b in zip(E.start, E.end)])
+    """南の型の海岸の風(館山か勝浦)を満たす時刻の割合"""
+    return np.array([f.sea_s[a:b].mean() for a, b in zip(E.start, E.end)])
 
 
-def cold_types(D, f, E):
+def union(q):
+    """型ごとの事例の表 {型: 表} を、期間が重なるか続くものをまとめて1つの表にする"""
+    o = []
+    for a, b, t in sorted((a, b, t) for t, E in q.items() for a, b in zip(E.start, E.end)):
+        if o and a <= o[-1][1] + pd.Timedelta('1h'): o[-1][1] = max(o[-1][1], b); o[-1][2] |= {t}
+        else: o.append([a, b, {t}])
+    return pd.DataFrame([(a, b, ''.join(t for t in LINE if t in s)) for a, b, s in o], columns=['start', 'end', 'ty'])
+
+
+def cold_types(D, f, E, ty=None):
     """熊谷の寒気の層が厚い事例(COLD_H m 以上の時刻が COLD_SHARE 以上。観測がない時刻は数えない)を分ける。
     1 = CAD型(前線の両側の地上風の差が、南北より東西で大きい) / 2 = 総観規模の前線型(300〜3000 m の風向が反時計回りに TURN° 以上) / 3 = 冬型など(どちらでもない) / 0 = 厚くない
-    戻り値: 型、厚い時刻の割合、風向の回り(°、時計回りが正)、風の差の南風成分 dv と東風成分 de(毎時の一番長い線の、事例の中央値)"""
-    g = (f.dep >= COLD_H).astype(float).where(f.dep.notna()); q = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]].sort_values('len').groupby('t')[['dv', 'de']].last().reindex(f.index); o = []
+    戻り値: 型、厚い時刻の割合、風向の回り(°、時計回りが正)、風の差の南風成分 dv と東風成分 de(毎時の一番長い線の、事例の中央値)。ty = 使う線の型(省くと両方)"""
+    g = (f.dep >= COLD_H).astype(float).where(f.dep.notna()); q = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D, ty)[3]].sort_values('len').groupby('t')[['dv', 'de']].last().reindex(f.index); o = []
     for a, b in zip(E.start, E.end):
         sh, tn, dv, de = g[a:b].mean(), f.turn[a:b].mean(), q.dv[a:b].median(), q.de[a:b].median(); o.append((0 if not sh >= COLD_SHARE else 1 if de > dv else 2 if tn <= -TURN else 3, round(sh, 2), round(tn), round(dv, 1), round(de, 1)))
     return pd.DataFrame(o, columns=['ctype', 'cold_share', 'turn', 'dv', 'de'], index=E.index)
@@ -70,18 +82,21 @@ def boso_share(D):
     z = np.load(f'{D}/profile_runs_cells.npz'); i = np.repeat(np.arange(len(z['n'])), z['n']); iy, ix = np.divmod(z['cells'], K.GX.shape[1]); inb = in_boso(K.LAT[iy], K.LON[ix]); return np.bincount(i, inb, len(z['n'])) / z['n']
 
 
-def front_lines(D):
-    """採用した条件(上下の風の形を除く)の線。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
+def front_lines(D, ty=None):
+    """採用した条件(上下の風の形を除く)の線。ty = 型(南・東。省くと両方)。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
     R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); z = np.load(f'{D}/profile_runs_cells.npz'); off = np.r_[0, np.cumsum(z['n'])]
-    sel = np.flatnonzero(((R.pct == PCT) & (R.len >= L_MIN) & ((R.dv >= K.WIND_MIN) | (R.de >= K.WIND_MIN)) & (boso_share(D) <= .5)).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
+    sel = np.flatnonzero(((R.pct == PCT) & (R.len >= L_MIN) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)]) & (boso_share(D) <= .5)).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
 
 
 if __name__ == '__main__':
-    D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R['boso'] = boso_share(D); R = R[(R.boso <= .5) & (R.pct == 20) & (R.len >= 50) & ((R.dv >= 2) | (R.de >= 2))]
-    out = (f.index >= GAP[0]) & (f.index <= GAP[1])
-    E = events(shape_ok(f).values & np.asarray(f.index.isin(R.t)) & ~out, f.index, 6)
-    m = missing(D); ms = np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]); E['miss'] = ms.round(2); print('抜けの条件の前', len(E)); E = E[~(ms > MISS_MAX)].reset_index(drop=True); E = E.join(cold_types(D, f, E)); print('冷気層の型分けの前', len(E), E.ctype.value_counts().to_dict(), '外す(型2)', E.start[E.ctype == 2].dt.strftime('%Y-%m-%d').tolist()); E = E[E.ctype != 2].reset_index(drop=True)
-    E['sea'] = sea_wind(f, E).round(2); print('海岸の風の条件の前', len(E)); E = E[E.sea >= SEA_SHARE].reset_index(drop=True)
+    D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t'])
+    out = (f.index >= GAP[0]) & (f.index <= GAP[1]); m = missing(D); q = {}
+    for ty in LINE:
+        r = R.iloc[front_lines(D, ty)[3]]; E = events(shape_ok(f, ty).values & np.asarray(f.index.isin(r.t)) & ~out, f.index, DUR); n = [len(E)]
+        E = E[~(np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]) > MISS_MAX)].reset_index(drop=True); n.append(len(E)); c = cold_types(D, f, E, ty).ctype; print(ty, '外す(総観規模の前線型)', E.start[c == 2].dt.strftime('%Y-%m-%d').tolist()); E = E[c != 2].reset_index(drop=True); n.append(len(E))
+        if ty == '南': E = E[sea_wind(f, E) >= SEA_SHARE].reset_index(drop=True); n.append(len(E))
+        q[ty] = E; print(f'{ty}の型: 6時間以上 → 抜け → 冷気層の型 → 海岸の風', n)
+    E = union(q); R = R.iloc[front_lines(D)[3]]; E['miss'] = [round(m[a:b].mean(), 2) for a, b in zip(E.start, E.end)]; E = E.join(cold_types(D, f, E)); print('まとめた事例', len(E), E.ty.value_counts().to_dict())
     X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int)

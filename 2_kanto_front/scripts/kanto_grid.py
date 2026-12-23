@@ -57,13 +57,23 @@ def gradients(T):
     return G * 100, TFP, nx, ny
 
 
-WIND_MIN = 2.0    # 風の条件 [m/s]: 暖かい側の風が冷たい側より、南風成分か東風成分のどちらかで これ以上強い(2026-12-21 に東風成分を加えた)
+WIND_MIN = 2.0    # 風の条件 [m/s]: 暖かい側の風が冷たい側より、南風成分(南の型)か東風成分(東の型)で これ以上強い
+
+
+def south_line(r):
+    """南の型の線: 南風成分の差 dv ≥ 2 m/s で、暖かい側の風(wv = 南風成分の平均)が南寄り。r は線の辞書か、列を持つ表"""
+    return (r['dv'] >= WIND_MIN) & (r['wv'] >= 0)
+
+
+def east_line(r):
+    """東の型の線: 東風成分の差 de ≥ 2 m/s で、暖かい側が東(法線 nx, ny の東向き成分が南北成分より大きい)"""
+    return (r['de'] >= WIND_MIN) & (r['nx'] > abs(r['ny']))
 
 
 def wind_ok(r):
-    """風の条件: dv(南風成分の差)≥ 2 m/s または de(東風成分の差)≥ 2 m/s。
-    関東では南と東が海なので「暖かい側で、海から吹き込む風が冷たい側より強い」という意味。de は U を渡したときだけ計算される。"""
-    return r['dv'] >= WIND_MIN or r.get('de', float('-inf')) >= WIND_MIN
+    """風の条件(2026-12-23 から): 南の型か東の型の線。関東では南と東が海なので「暖かい側で、海から吹き込む風が冷たい側より強い」という意味。
+    それまでは dv ≥ 2 または de ≥ 2 で、東西向きの線(冬の夜の東京湾付近など)が、南側が北風でも東風成分の差だけで通っていた。"""
+    return bool(south_line(r) or east_line(r))
 
 
 def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
@@ -104,7 +114,7 @@ def front_runs(G, TFP, nx, ny, Vs, g_thr, l_min, U=None):
                 n = np.c_[nxi(p[:, ::-1]), nyi(p[:, ::-1])]
                 w = vi((p + 15 * n)[:, ::-1]); c = vi((p - 15 * n)[:, ::-1])
                 r = dict(len_km=L, G_mean=float(np.mean(g[i:j + 1])), dv=float(np.nanmean(w - c)),
-                         lat=float(np.mean(p[:, 1]) / KY + 36), lon=float(np.mean(p[:, 0]) / KX + 140), xy=p)
+                         lat=float(np.mean(p[:, 1]) / KY + 36), lon=float(np.mean(p[:, 0]) / KX + 140), xy=p, wv=float(np.nanmean(w)), nx=float(np.mean(n[:, 0])), ny=float(np.mean(n[:, 1])))
                 if U is not None:
                     du = (ui((p + 15 * n)[:, ::-1]), ui((p - 15 * n)[:, ::-1]))       # 西風成分 u(暖かい側、冷たい側)。東風成分は −u
                     wu, cu = du; dU, dV = wu - cu, w - c
