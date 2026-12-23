@@ -5,7 +5,7 @@ D='../data/trial/'; V=pd.read_csv(D+'speed_events.csv').set_index('event'); X=pd
 Z=pd.read_csv(D+'speed_hourly.csv'); Z=Z[Z.speed.notna()].sort_values(['event','t']); Z['v3']=Z.groupby('event').speed.transform(lambda x:x.rolling(3,center=True,min_periods=2).mean()); SPD={(e,t[:16]):round(float(v),1) for e,t,v in zip(Z.event,Z.t,Z.v3) if v==v}
 for e in M['events']:
     i=e['id']; e.pop('chk',None)
-    if e['cls'] in ('rm','cadoh'): continue
+    if e['cls'] in ('rm','cadoh','loose'): continue
     if isinstance(X.excluded[i],str): e.update(cls='ex',ex=X.excluded[i])
     else: e.pop('ex',None); e.update(cls=V['class'].get(i,'none'),act=round(float(V.activity[i]),1) if i in V.index else None)
     a,b=X.start[i][:16],X.end[i][:16]

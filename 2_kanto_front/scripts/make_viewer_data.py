@@ -28,6 +28,7 @@ from kanto_common import load_stations
 from kanto_grid_cells_gsi import tile_xy, get_tile, Z, LON0, LON1, LAT0, LAT1
 
 PAD = 3
+L_OK = 50   # 黒い太線にする長さ(km)
 
 
 def clean(x):
@@ -72,13 +73,13 @@ def frame(t):
     lines = []
     for r in K.front_runs(G, TFP, nx, ny, V, THR, 20, U=U):
         p = r['xy']; lon = p[:, 0] / K.KX + 140; lat = p[:, 1] / K.KY + 36
-        ok = int(r['len_km'] >= 50 and K.wind_ok(r) and not is_boso(p))
+        ok = int(r['len_km'] >= L_OK and K.wind_ok(r) and not is_boso(p))
         lines.append(dict(ok=ok, len=round(r['len_km']), dv=round(r['dv'], 1), de=round(r['de'], 1), G=round(r['G_mean']),
                           p=[[round(a, 3), round(b, 3)] for a, b in zip(lon[::2], lat[::2])] + [[round(lon[-1], 3), round(lat[-1], 3)]]))
     weak = [[[round(a, 3), round(b, 3)] for a, b in zip(p[::2, 0] / K.KX + 140, p[::2, 1] / K.KY + 36)] + [[round(p[-1, 0] / K.KX + 140, 3), round(p[-1, 1] / K.KY + 36, 3)]]
             for p in (r['xy'] for r in K.front_runs(G, TFP, nx, ny, V, THRW, 20))]
     iso = []
-    for r in K.front_runs(G, TFP, nx, ny, V, THR, 50, U=U):
+    for r in K.front_runs(G, TFP, nx, ny, V, THR, L_OK, U=U):
         if not K.wind_ok(r) or is_boso(r['xy']): continue
         q_ = extend(F, G, r)
         if q_ is not None and len(q_) >= 2:
