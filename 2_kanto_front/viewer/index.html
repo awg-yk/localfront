@@ -90,7 +90,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dt>事例の期間</dt><dd id="o-in">—</dd>
 <dt id="d-v">前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
-<dt>前線形成(ライン上の平均)</dt><dd id="o-ff">—</dd>
+<dt>前線形成関数<br>(ライン上の平均)</dt><dd id="o-ff">—</dd>
 <dt id="d-c">事例の分類</dt><dd id="o-c">—</dd>
 </dl>
 </section>
@@ -98,7 +98,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>表示</h2>
 <label style="display:block;margin-bottom:6px">背景 <select id="bg" style="margin-left:6px"><option value="relief" selected>標高</option><option value="std">地図(淡色地図)</option></select></label>
 <p class="note" style="margin:0 0 6px">標高: 灰色が濃いほど高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
-<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成</option><option value="none">なし</option></select></label>
+<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数</option><option value="none">なし</option></select></label>
 <label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
@@ -108,8 +108,8 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-g" checked> 格子法の前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
-<div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成(色分けで「前線形成」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1 ℃/100 km/時 未満と、弱めている所は塗らない。気温と風を10 kmの幅でならして計算</div>
-<div class="key"><i></i>前線ライン(前線形成の帯の、真ん中の気温の等温線。そのうち前線形成が1 ℃/100 km/時以上で、温度傾度が上位20% = 13.0 ℃/100 km以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
+<div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1 ℃/100 km/時 未満と、弱めている所は塗らない。気温と風を10 kmの幅でならして計算</div>
+<div class="key"><i></i>前線ライン(前線形成関数の帯の、真ん中の気温の等温線。そのうち前線形成関数が1 ℃/100 km/時以上で、温度傾度が上位20% = 13.0 ℃/100 km以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
 <div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、同じ等温線の続きを、温度傾度が上位20%(13.0 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
@@ -154,16 +154,16 @@ function col(u) {
   return STOPS[STOPS.length - 1][1];
 }
 const grad = f => `linear-gradient(90deg,${Array.from({length: 21}, (_, i) => f(i / 20)).join(',')})`;
-// 前線形成の色(FF0〜FF1 ℃/100 km/時)
+// 前線形成関数の色(FF0〜FF1 ℃/100 km/時)
 const FF0 = 1, FF1 = 10, FFC = [[239, 237, 245], [158, 154, 200], [106, 61, 154], [63, 0, 125]];
 function fcol(u) { u = Math.max(0, Math.min(1, u)) * 3; const i = Math.min(2, Math.floor(u)); return FFC[i].map((c, k) => Math.round(c + (FFC[i + 1][k] - c) * (u - i))); }
 function legend() {
   const m = $('shade').value; $('cbox').style.display = m === 'none' ? 'none' : '';
-  $('cbar').style.background = grad(u => `rgb(${m === 'ff' ? fcol(u) : col(u)})`); $('tn').textContent = m === 'ff' ? '前線形成 (℃/100 km/時)' : '気温 (℃)';
+  $('cbar').style.background = grad(u => `rgb(${m === 'ff' ? fcol(u) : col(u)})`); $('tn').textContent = m === 'ff' ? '前線形成関数 (℃/100 km/時)' : '気温 (℃)';
   $('t0').textContent = m === 'ff' ? FF0 : range[0]; $('t1').textContent = m === 'ff' ? `${FF1} 以上` : range[1];
 }
 
-// ---- 地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間する。前線形成の計算に使う(scripts/kanto_grid.py の interp と同じ)
+// ---- 地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間する。前線形成関数の計算に使う(scripts/kanto_grid.py の interp と同じ)
 const WKX = 111.2 * Math.cos(36 * Math.PI / 180), WKY = 111.2, tps = q => q > 0 ? .5 * q * Math.log(q) : 0;   // q = 距離の2乗
 function windGrid(f, comp) {
   const X = [], z = [];
@@ -188,7 +188,7 @@ function windGrid(f, comp) {
   }
   return Z;
 }
-// ---- 前線形成 [℃/100 km/時] = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy) / |∇T|。気温と風は、検出と同じく10 km の幅のガウスでならす(scripts/kanto_front_line.py の smooth、archive の kanto_wind_index_test.py と同じ式)
+// ---- 前線形成関数 [℃/100 km/時] = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy) / |∇T|。気温と風は、検出と同じく10 km の幅のガウスでならす(scripts/kanto_front_line.py の smooth、archive の kanto_wind_index_test.py と同じ式)
 const DXK = .05 * WKX, DYK = .05 * WKY;
 function smooth10(Z) {
   const ny = Z.length, nx = Z[0].length, S = Array(12).fill(0), c = M.cells.filter(([i, j]) => Z[i][j] != null);
@@ -217,7 +217,7 @@ function ffGrid(f) {
   }
   return O;
 }
-// 前線ラインの上の前線形成の平均
+// 前線ラインの上の前線形成関数の平均
 function ffMean(f) {
   let s = 0, n = 0; if (!f.ff) return null;
   for (const L of f.lines) if (L.ok) for (const [lo, la] of L.p) {
@@ -536,7 +536,7 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の289事例。前線形成(風が等温線を押し縮める強さ)の帯の真ん中を通る線を引き、そのうち前線形成が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続き、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風があり、さらに南の型か東の型の風の条件(分類の「前線の型」に説明)を満たす状態が、同じ型で6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
+const NOTE = '局地前線の289事例。前線形成関数(風が等温線を押し縮める強さ)の帯の真ん中を通る線を引き、そのうち前線形成関数が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続き、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風があり、さらに南の型か東の型の風の条件(分類の「前線の型」に説明)を満たす状態が、同じ型で6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
 const NOTE_TY = '南の型(183事例)= 前線の南側に海から南寄りの風が入る型。前線ラインを越えて暖気側へ、南風成分が強まる。勝浦の上空(600〜1500 m)の南風が2 m/s以上、館山か勝浦に3 m/s以上の北寄りでない風(半分以上の時刻)がある。東の型(130事例、CAD など)= 前線の東側に海から東寄りの風が入る型。前線ラインを越えて暖気側へ東風成分が強まり、東側が暖かい。勝浦の上空と海岸の風は問わない。両方の型に当てはまる事例は、どちらにも出る。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない235事例。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_OUT = '局地前線に入れていない60事例。天気図や上空の風を見て外した17事例(総観規模の前線、局地前線ではないもの、寒冷前線が関東に入る前の期間が6時間未満のもの)と、前線ラインの引き方を変えて6時間続かなくなった43事例。外した理由は一覧に書いてある。';
