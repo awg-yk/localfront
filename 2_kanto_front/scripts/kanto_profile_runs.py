@@ -11,7 +11,7 @@ import numpy as np, pandas as pd
 import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 PCT = (20, 30, 40)
-SEA_S = 3   # 南の型の暖気側の海岸の風 = 館山か勝浦の風速(m/s)
+SEA_S = 2   # 南の型の暖気側の海岸の風 = 館山の風速(m/s)。2026-12-23 に「館山か勝浦が 3 m/s」から変えた(ユーザー。勝浦は西南西の風が丘陵で弱められるので、上空だけを見る)
 
 
 def threshold(D, pct=20):
@@ -46,10 +46,10 @@ def turning(P):
 
 
 def flags_of(P):
-    """sea_s = 南の型(館山か勝浦が SEA_S m/s 以上で、北寄りの風でない)の時刻、sea_e = 銚子の東風成分(m/s。条件には使わない)"""
+    """sea_s = 南の型の海岸の風(館山が SEA_S m/s 以上で、北寄りの風でない)の時刻、sea_e = 銚子の東風成分(m/s。条件には使わない)"""
     dep, cu = cold_layer(P)
     mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
-    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu, turn=turning(P), sea_e=-P.cho_u, sea_s=((P.tat_ws >= SEA_S) & (P.tat_v >= 0)) | ((P.ktu_ws >= SEA_S) & (P.ktu_v >= 0))))
+    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu, turn=turning(P), sea_e=-P.cho_u, sea_s=(P.tat_ws >= SEA_S) & (P.tat_v >= 0)))
 
 
 def one(i):
