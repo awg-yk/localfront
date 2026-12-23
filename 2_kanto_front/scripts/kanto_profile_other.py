@@ -23,7 +23,7 @@ def one(i):
 
 if __name__ == '__main__':
     HP, SPT, D = sys.argv[1:4]; A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); idx = pd.date_range('2010-04-01', '2025-10-31 23:00', freq='h'); idx = idx[idx.month.isin(MONTHS)]
-    P = table(A['熊谷'], sorted(glob.glob(f'{D}/windprofiler/wp_20[12]*.csv.gz')), idx).join(coast(A, idx)); f = flags_of(P); ok = {k: shape_ok(f, k) for k in LINE}; H = idx[(ok['南'] | ok['東']).values]; print('風の形を満たす時刻', len(H), '/', len(idx), flush=True)
+    P = table(A['熊谷'], sorted(glob.glob(f'{D}/windprofiler/wp_20[12]*.csv.gz')), idx).join(coast(A, idx)); f = flags_of(P); ok = {k: shape_ok(f) for k in LINE}; H = idx[(ok['南'] | ok['東']).values]; print('風の形を満たす時刻', len(H), '/', len(idx), flush=True)
     N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A; THR = threshold(D)
     on = [None] * len(H)
     with Pool(4) as p:
