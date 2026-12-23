@@ -422,7 +422,9 @@ async function load(id) {
   let d = cache.get(key);
   if (!d) {
     try {
-      const r = await fetch(`ev_${id}.json`); d = await r.json(); cache.set(key, d);
+      // M.pack = まとめたファイルの番号(反映用。scripts/pack_viewer.py)。なければ事例ごとのファイルを読む
+      if (M.pack) { const q = await (await fetch(`pk_${M.pack[id]}.json`)).json(); for (const x of q) if (!cache.has(x.id)) cache.set(x.id, x); d = q.find(x => x.id === id); }
+      else { const r = await fetch(`ev_${id}.json`); d = await r.json(); cache.set(key, d); }
       if (!d) throw new Error('no event');
     }
     catch (err) { console.error(err); $('stamp').textContent = '事例のデータを読み込めませんでした'; return; }
