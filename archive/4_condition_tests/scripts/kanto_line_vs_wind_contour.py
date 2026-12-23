@@ -11,7 +11,7 @@ from multiprocessing import Pool
 from scipy.interpolate import RegularGridInterpolator as RI
 import kanto_grid as K
 from kanto_common import load_stations
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from kanto_profile_eval import truth
 
 

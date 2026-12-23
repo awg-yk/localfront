@@ -10,7 +10,7 @@ from multiprocessing import Pool
 from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
 from kanto_line_weight_test import raw
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from kanto_wind_scalar import con
 WEAK, NS = 2.0, 4; H1 = pd.Timedelta('1h')
 CASE = [('今: 1.0 m/s', 'raw', 1.0), ('0.5 m/s', 'raw', .5), ('1.5 m/s', 'raw', 1.5), ('2.0 m/s', 'raw', 2.0), ('3.0 m/s', 'raw', 3.0), ('暖気側の平均の半分', 'raw', 'half'), ('弱風を0にして1.0', 'zero', 1.0), ('弱風を0にして2.0', 'zero', 2.0), ('弱風を0にして1.5', 'zero', 1.5), ('弱風を弱めて1.0', 'soft', 1.0), ('弱風を弱めて1.5', 'soft', 1.5), ('3時間平均で1.0', 'mean', 1.0), ('3時間平均で2.0', 'mean', 2.0)]; MODE = 'dir'   # soft = 風速1 m/s 以下を0、3 m/s 以上をそのまま、間は (風速−1)/2 倍

@@ -5,7 +5,8 @@ import numpy as np,pandas as pd,kanto_grid as K
 from scipy.interpolate import RegularGridInterpolator as RG
 from kanto_common import load_stations
 from kanto_profile_runs import flags,threshold
-from kanto_profile_events import shape_ok,is_boso,GAP
+from kanto_profile_events import shape_ok,GAP
+from kanto_boso_old import is_boso
 SP='/tmp/claude-0/s/873428040939/scratchpad'; D='../data'; f=flags(D); R=pd.read_csv(D+'/profile_runs.csv.gz',parse_dates=['t']); R=R[(R.pct==20)&(R.len>=50)&((R.dv>=2)|(R.de>=2))]
 H=f.index[shape_ok(f)&f.index.isin(R.t)&~((f.index>=GAP[0])&(f.index<=GAP[1]))]; print('時刻',len(H),flush=True)
 A=pickle.load(open(SP+'/hourly.pkl','rb')); S=load_stations('../data/kanto_amedas_stations_alt200.csv'); N=[n for n in S if n in A]; xy=K.station_xy(S,N); mask=K.make_mask(xy); g=lambda k:np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T

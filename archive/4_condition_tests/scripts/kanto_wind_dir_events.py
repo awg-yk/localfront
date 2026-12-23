@@ -6,13 +6,12 @@ from multiprocessing import Pool
 from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_front_line as FL, kanto_middle_line as MD
 from kanto_line_weight_test import raw
-from kanto_profile_events import is_boso
 def C(U, V, g):
     s = np.hypot(U, V); g = g & (s > 0); n = g.sum()
     if n < 3: return np.nan
     x = np.c_[U[g], V[g]] / s[g][:, None]; return ((x.sum(0) ** 2).sum() - n) / n / (n - 1)
 def one(z):
-    e, t, ty = z; T, V0, U0 = raw(t); F, V, U = (K.interp(MD.xy, a, MD.mask) for a in (T, V0, U0)); L = [m for m in FL.lines(F, V, U, MD.THR, types=ty) if not is_boso(m['xy'])]
+    e, t, ty = z; T, V0, U0 = raw(t); F, V, U = (K.interp(MD.xy, a, MD.mask) for a in (T, V0, U0)); L = FL.lines(F, V, U, MD.THR, types=ty)
     if not L: return e, t, np.nan, np.nan, np.nan, np.nan
     q = np.concatenate([m['xy'] for m in L]); w = np.concatenate([m['wn'] for m in L]); d, i = cKDTree(q).query(MD.xy); D = ((MD.xy - q[i]) * w[i]).sum(1); g = (d <= 40) & np.isfinite(U0); s = np.hypot(U0, V0); return e, t, C(U0, V0, g & (D > 5)), C(U0, V0, g & (D < -5)), np.nanmedian(s[g & (D > 5)]) if (g & (D > 5)).any() else np.nan, np.nanmedian(s[g & (D < -5)]) if (g & (D < -5)).any() else np.nan
 if __name__ == '__main__':

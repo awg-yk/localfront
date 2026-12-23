@@ -9,7 +9,7 @@ from scipy.interpolate import RegularGridInterpolator as RI
 from scipy.spatial import cKDTree
 import kanto_grid as K
 from kanto_common import load_stations
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 
 
 def one(t):

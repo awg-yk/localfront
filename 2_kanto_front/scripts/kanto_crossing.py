@@ -24,7 +24,6 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 import kanto_grid as K
 from kanto_common import load_stations
 from kanto_profile_runs import threshold
-from kanto_profile_events import is_boso
 from kanto_extend import extend
 from kanto_speed import resample, L_MIN
 
@@ -46,7 +45,7 @@ def sides(t):
     out_s = np.zeros(len(names), int); out_d = np.full(len(names), np.nan)
     if np.isfinite(T).sum() < 30: return out_s, out_d
     F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r) and not is_boso(r['xy'])]
+    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r)]
     if not runs: return out_s, out_d
     ax = (K.GY[:, 0], K.GX[0])
     NX = RegularGridInterpolator(ax, nx, bounds_error=False, fill_value=np.nan)

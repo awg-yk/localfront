@@ -5,7 +5,7 @@ import numpy as np,pandas as pd
 import kanto_grid as K
 from kanto_common import load_stations
 from kanto_profile_runs import flags,threshold
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 SP=sys.argv[1]; D='../data'; PCT=(20,30,40); f=flags(D); ge=lambda s,a:(s>=a)|s.isna()
 A0=pickle.load(open(SP+'/hourly.pkl','rb'))['銚子']; A0=A0[~A0.index.duplicated()].reindex(f.index); e=np.where(A0.ws==0,0,A0.ws*np.sin(np.radians(A0.wd)))
 H=f.index[(e>=3)&(f.katm<-1).values&ge(f.kum,-1).values&~(f.sfc>=3).values&~(f.sfcu<=-3).values]

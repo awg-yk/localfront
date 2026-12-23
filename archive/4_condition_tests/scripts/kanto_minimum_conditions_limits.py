@@ -6,7 +6,7 @@ import kanto_grid as K
 from kanto_common import load_stations
 from kanto_profile_runs import flags,threshold
 from kanto_profile_eval import truth
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from kanto_grid_cells import event_spans
 SP=sys.argv[1]; D='../data'; PCT=(5,10,20,30,40,50,60,70); one=pd.Timedelta('1h'); f=flags(D); T=truth(D)
 X=pd.read_csv(D+'/trial/event_exclusions.csv',parse_dates=['start','end']).set_index('event'); B=pd.read_csv(D+'/event_exclusions.csv',parse_dates=['start','end']).set_index('event')

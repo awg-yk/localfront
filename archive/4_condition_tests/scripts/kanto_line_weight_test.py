@@ -9,7 +9,7 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 from scipy.interpolate import RBFInterpolator
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 CASE = [(.5, 20, 10, 20)]   # 気温の比重、T_SIDE、SIG、HOLE

@@ -10,7 +10,7 @@ from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD, kanto_wind_level_test as WL
 from kanto_line_weight_test import raw
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 fi = lambda Z: FL.RI(FL.AX, Z, bounds_error=False); gr = lambda Z: np.gradient(Z, K.DY, K.DX)
 def frontogenesis(Fs, V, U):
     """ならした気温 Fs と、ならした風 V・U から [℃/100 km/時]"""

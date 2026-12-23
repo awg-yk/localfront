@@ -10,7 +10,7 @@ from multiprocessing import Pool
 from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD, kanto_wind_level_test as WL
 from kanto_line_weight_test import raw
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 H1 = pd.Timedelta('1h'); SS = np.arange(-30, 30.1, 2.5); fi = lambda Z: FL.RI(FL.AX, Z, bounds_error=False); gr = lambda Z: np.gradient(Z, K.DY, K.DX)
 IDX = ['今: 成分1.0 m/s(値)', '成分(段)', '風速(段)', '動いた距離(段)', '風の変わり目(峰)', '収束(峰)', '前線形成(峰)']; KIND = '値段段段峰峰峰'
 def fields(F, S, ty):

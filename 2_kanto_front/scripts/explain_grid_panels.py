@@ -13,7 +13,6 @@ plt.rcParams['font.family'] = 'IPAGothic'
 from PIL import Image
 import kanto_grid as K
 from kanto_profile_runs import threshold
-from kanto_profile_events import is_boso
 from kanto_common import load_stations
 from kanto_grid_cells_gsi import merc, tile_xy, LON0, LAT1
 
@@ -26,7 +25,7 @@ T = np.array([A[n].temp.get(t, np.nan) for n in names])
 ws = np.array([A[n].ws.get(t, np.nan) for n in names]); wd = np.array([A[n].wd.get(t, np.nan) for n in names])
 V = -ws * np.cos(np.radians(wd)); V[ws == 0] = 0
 F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); Vg = K.interp(xy, V, mask); U = -ws * np.sin(np.radians(wd)); U[ws == 0] = 0; Ug = K.interp(xy, U, mask)
-runs = [r for r in K.front_runs(G, TFP, nx, ny, Vg, THR, 50, U=Ug) if K.wind_ok(r) and not is_boso(r['xy'])]
+runs = [r for r in K.front_runs(G, TFP, nx, ny, Vg, THR, 50, U=Ug) if K.wind_ok(r)]
 lonf = lambda x: x / K.KX + 140; latf = lambda y: y / K.KY + 36
 slon = np.array([S[n][1] for n in names]); slat = np.array([S[n][0] for n in names])
 vmin, vmax = 6, 22

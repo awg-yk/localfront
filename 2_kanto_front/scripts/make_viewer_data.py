@@ -3,8 +3,8 @@
 速度の解析の事例(kanto_speed.py の speed_spans.csv、234事例。事例の作成は make_viewer_events.py から呼ぶ)について、事例の3時間前から3時間後までの1時間ごとに
   - 格子(0.05°)の気温(格子法と同じ薄板スプライン補間。観測点から遠い格子は空)
   - 60地点の気温・風向・風速
-  - 前線ライン(lines): 等温線と、海からの風の成分 +1.0 m/s の等値線の、真ん中を通る線のうち、温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続き、房総だけではない線(kanto_front_line.py)。ty = 型(南・東)
-  - 前線ラインを同じ線の続きに沿って延ばした線(iso): 温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、補間した範囲の端(ほぼ海岸)まで
+  - 前線ライン(lines): 前線形成の帯の真ん中を通る線のうち、温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続くところ(kanto_front_line.py)。ty = 型(南・東)
+  - 前線ラインを同じ線の続きに沿って延ばした線(iso): 温度傾度が上位20%を下回るところか、補間した範囲の端(ほぼ海岸)まで
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
   - 藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(kanto_fujibe.py の fujibe_passages.csv)。その時刻に通過した地点と、気温が上がったか下がったか
   - ウィンドプロファイラ(熊谷・水戸・勝浦)の高さ別の風(約300〜2900 m、291 m ごと)。正時までの20分間(3回)の平均で、
@@ -17,7 +17,6 @@ import sys, os, json, pickle, glob
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 from PIL import Image
-from kanto_profile_events import is_boso
 import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_grid_cells_gsi import tile_xy, get_tile, Z, LON0, LON1, LAT0, LAT1
@@ -66,7 +65,7 @@ def frame(t):
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     F = K.interp(xy, T, mask); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
     pt = lambda p: [[round(a, 3), round(b, 3)] for a, b in zip(p[:, 0] / K.KX + 140, p[:, 1] / K.KY + 36)]
-    L = [r for r in FL.lines(F, V, U, THR) if not is_boso(r['xy'])]
+    L = FL.lines(F, V, U, THR)
     lines = [dict(ok=1, ty=r['ty'], len=round(r['len']), G=round(r['G']), p=pt(r['xy'])) for r in L]; iso = [dict(ty=ty, p=pt(q)) for ty, q, _ in FL.ext_lines(L)]
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]

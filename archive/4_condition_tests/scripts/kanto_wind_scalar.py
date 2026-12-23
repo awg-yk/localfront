@@ -11,7 +11,7 @@ from multiprocessing import Pool
 from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
 from kanto_line_weight_test import raw
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 def con(Z, v):
     L = [FL.resample(p) for p in contourpy.contour_generator(K.GX[0], K.GY[:, 0], np.ma.masked_invalid(Z)).lines(v) if FL.length(p) >= 15]; return np.concatenate(L) if L else np.empty((0, 2))
 def scal(T, V0, U0, m, ty):

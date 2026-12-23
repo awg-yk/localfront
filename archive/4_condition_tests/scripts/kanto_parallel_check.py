@@ -5,7 +5,7 @@ import sys
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from scipy.spatial import cKDTree
 OFF = (-40, -30, -20, -10, 0, 10, 20, 30, 40)
 def ang(f, h, r):

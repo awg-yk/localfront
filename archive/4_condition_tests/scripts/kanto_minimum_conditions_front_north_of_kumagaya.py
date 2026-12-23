@@ -5,7 +5,7 @@ from multiprocessing import Pool
 import kanto_grid as K
 from kanto_common import load_stations
 from kanto_profile_runs import threshold
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from scipy.interpolate import RegularGridInterpolator as RG
 base_on=up&f.index.isin(RR.t)&~out; H=f.index[base_on&~KU]; SS=load_stations('../data/kanto_amedas_stations_alt200.csv'); NN=[n for n in SS if n in A]; xy=K.station_xy(SS,NN); mask=K.make_mask(xy); gg=lambda k_:np.array([A[n][k_][~A[n].index.duplicated()].reindex(H).values for n in NN]).T
 Tm,ws,wd=gg('temp'),gg('ws'),np.radians(gg('wd')); Vs,Us=np.where(ws==0,0,-ws*np.cos(wd)),np.where(ws==0,0,-ws*np.sin(wd)); TH=threshold(D,20)

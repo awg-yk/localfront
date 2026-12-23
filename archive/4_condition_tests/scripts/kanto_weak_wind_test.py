@@ -6,7 +6,7 @@ import sys
 import numpy as np, pandas as pd, contourpy
 from multiprocessing import Pool
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 from scipy.spatial import cKDTree
 def one(z):
     t, ty = z; g = lambda k: np.array([MD.A[n][k].get(t, np.nan) for n in MD.names]); T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); V0, U0 = -ws * np.cos(wd), -ws * np.sin(wd); V0[ws == 0] = U0[ws == 0] = 0; F = K.interp(MD.xy, T, MD.mask); o, s = [], []

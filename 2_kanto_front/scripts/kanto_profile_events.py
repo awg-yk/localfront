@@ -4,7 +4,7 @@
   南の型: 寒気側から暖気側へ南風成分が増える線 / 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s / 館山か勝浦の風速 ≥ 3 m/s で北寄りでない(事例の半分以上の時刻)
   東の型(CAD など): 寒気側から暖気側へ東風成分が増える線で、暖気側が東(勝浦の上空は問わない。勝浦も寒気に入るため。銚子の風は、線の条件でほぼ東寄りに決まるので使わない = 2026-12-23 ユーザーの提案)
   上空の観測がない時刻は、その地点の上空の条件を問わない。
-  房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
+  「房総だけの線は除く」の決まりは 2026-12-23 にやめた(ユーザー。今の引き方では、丘の冷え込みではなく、房総の南部に止まった前線の線。archive/4_condition_tests/scripts/kanto_boso_rule_test.py)。
 事例: さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
   冷気層の型分け(2026-12-23 ユーザーの提案): 熊谷の寒気の層(下から続く北風の層)が600 m 以上ある時刻が半分以上の事例を、1 CAD型 / 2 総観規模の前線型 / 3 冬型など に分け、2 だけを外す(cold_types)。
   抜け = 空気が乾いているなどで風を測れない高さ。前後12時間に1つも観測がなければ装置の停止とみなし、抜けに数えない。
@@ -13,7 +13,7 @@
 使い方: python3 kanto_profile_events.py <data>"""
 import sys
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL
+import kanto_front_line as FL
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
@@ -63,12 +63,6 @@ def numbers(D, E):
     return [o[i] for i in E.index]
 
 
-def in_boso(la, lo): return (la < 35.55) & (lo > 139.8)
-
-
-def is_boso(xy): return in_boso(xy[:, 1] / K.KY + 36, xy[:, 0] / K.KX + 140).mean() > .5
-
-
 def missing(D): return missing_of(pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True))
 
 
@@ -78,14 +72,10 @@ def missing_of(P):
     return pd.DataFrame(o).mean(axis=1)
 
 
-def boso_share(D):
-    z = np.load(f'{D}/profile_runs_cells.npz'); i = np.repeat(np.arange(len(z['n'])), z['n']); iy, ix = np.divmod(z['cells'], K.GX.shape[1]); inb = in_boso(K.LAT[iy], K.LON[ix]); return np.bincount(i, inb, len(z['n'])) / z['n']
-
-
 def front_lines(D, ty=None):
     """採用した条件(上下の風の形を除く)の線。ty = 型(南・東。省くと両方)。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
     R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); z = np.load(f'{D}/profile_runs_cells.npz'); off = np.r_[0, np.cumsum(z['n'])]
-    sel = np.flatnonzero(((R.pct == PCT) & (R.len >= L_MIN) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)]) & (boso_share(D) <= .5)).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
+    sel = np.flatnonzero(((R.pct == PCT) & (R.len >= L_MIN) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)])).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
 
 
 if __name__ == '__main__':

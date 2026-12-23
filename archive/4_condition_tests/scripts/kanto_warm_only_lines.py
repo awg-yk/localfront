@@ -8,7 +8,8 @@ import kanto_grid as K
 from scipy.interpolate import RegularGridInterpolator as RG
 from kanto_common import load_stations
 from kanto_profile_runs import flags, threshold
-from kanto_profile_events import is_boso, GAP
+from kanto_profile_events import GAP
+from kanto_boso_old import is_boso
 def one(i):
     F = K.interp(xy, T[i], mask); G, TF, nx, ny = K.gradients(F); V, U = K.interp(xy, Vs[i], mask), K.interp(xy, Us[i], mask); I = lambda Z: RG((K.GY[:, 0], K.GX[0]), Z, bounds_error=False, fill_value=np.nan); vi, ui, xi, yi = I(V), I(U), I(np.nan_to_num(nx)), I(np.nan_to_num(ny)); o = []
     for r in K.front_runs(G, TF, nx, ny, V, THR, 50, U=U):

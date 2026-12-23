@@ -11,7 +11,7 @@ from multiprocessing import Pool
 from scipy.spatial import cKDTree
 import kanto_grid as K, kanto_front_line_mid as FL, kanto_middle_line as MD
 from kanto_line_weight_test import raw, bump
-from kanto_profile_events import is_boso
+from kanto_boso_old import is_boso
 MIDT = FL.base_temp; OLD, NEW, ISO = (.5, 0, 0, 0, 8), (.5, 20, 10, 20, 20), (1, 20, 10, 20, 20); NAME = {'今': (OLD, 0), '青(両側の真ん中・ならす)': (NEW, 0), '風向の境目の等温線': (ISO, 1), '風向の境目 + 風の線の真ん中': (NEW, 1)}; ST = {}
 def split(T, V, U, near, tm):
     """(T0, 間違いの数, 地点数, 暖気側の平均の向き)"""

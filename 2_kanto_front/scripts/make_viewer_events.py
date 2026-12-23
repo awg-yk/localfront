@@ -1,11 +1,11 @@
 """ビューアの事例を、採用した条件の事例(event_exclusions.csv。解析に使う事例 + 総観規模の前線として外した事例)と、論文の方法の CAD(85事例、番号1001〜)で作り直す。
-毎時のコマは make_viewer_data.py の frame(黒い太線 = 前線形成の帯の真ん中を通る線のうち、温度傾度 上位20%以上・50 km以上・房総だけではない部分)。型のある事例には、その型の線だけを入れる。背景の地図・地点・格子は今の events.json のものを使う。
+毎時のコマは make_viewer_data.py の frame(黒い太線 = 前線形成の帯の真ん中を通る線のうち、温度傾度 上位20%以上・50 km以上の部分)。型のある事例には、その型の線だけを入れる。背景の地図・地点・格子は今の events.json のものを使う。
 印: cls = 停滞・中間・移動(speed_events.csv)、分類外(速度が3時間分ない)、ex(外した。理由 ex)、cadoh(論文の CAD)。cad・cadp = CAD と重なる。nw = 以前の180事例(外したものを含む226)に重ならない。
   ks = 前線がほぼ鹿島灘の海岸だけにある(線のある時刻の半分以上で、どの線も半分より多くが 35.8°N 以北・140.35°E 以東)。
   ty = 型(南・東・南東)。
   ct = 熊谷の冷気層が厚い事例の型(1 CAD型、3 冬型など)。
-  rm = 条件を変える前の一覧(5つ目の引数)にあって、今の条件でなくなった事例(理由 ex。目で確かめるため)。ad = その一覧(外したものを含む)のどの事例とも重ならない、今回加わった事例。
-使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer> [前の event_exclusions.csv]   (次に make_viewer_add_slp.py)"""
+  rm = 条件を変える前の一覧(5つ目の引数)にあって、今の条件でなくなった事例(理由 ex。目で確かめるため)。ad = その一覧(外したものを含む)のどの事例とも重ならない、今回加わった事例。bo = 「房総だけの線は除く」の決まりをなくして加わった事例(6つ目の引数の一覧と重ならない)。
+使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer> [前の event_exclusions.csv [決まりをなくす前の event_exclusions.csv]]   (次に make_viewer_add_slp.py)"""
 import sys, json
 from multiprocessing import Pool
 import numpy as np, pandas as pd
@@ -36,6 +36,10 @@ if __name__ == '__main__':
         B = pd.read_csv(sys.argv[5], parse_dates=['start', 'end']); 
         for e in J:
             if e['cls'] != 'ex' and not ((B.start <= e['end']) & (B.end >= e['start'])).any(): e['ad'] = 1
+        if len(sys.argv) > 6:
+            Q = pd.read_csv(sys.argv[6], parse_dates=['start', 'end'])
+            for e in J:
+                if e['cls'] != 'ex' and not ((Q.start <= e['end']) & (Q.end >= e['start'])).any(): e['bo'] = 1
         K_ = X[X.excluded.isna()]; B = B[~B.event.isin(X.event) & B.excluded.isna()]; B = B[[not ((K_.start <= r.end) & (K_.end >= r.start)).any() for r in B.itertuples()]]
         for r in B.itertuples(): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='前線形成の帯から前線ラインを引くと6時間続かない'))
     F = X[X.excluded.isna()]
@@ -53,4 +57,4 @@ if __name__ == '__main__':
         e.update(wp=int(bool(prof)), dur=int((e['end'] - e['start']) / one) + 1, start=f"{e['start']:%Y-%m-%d %H:%M}", end=f"{e['end']:%Y-%m-%d %H:%M}")
     M['events'] = J; M['thr'] = round(THR, 1)
     for k in ('thrw', 'thr_ewwarm'): M.pop(k, None)
-    json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); q = pd.DataFrame(J); print(q.cls.value_counts().to_dict(), {k: int(q[k].notna().sum()) for k in ('cad', 'nw', 'ks', 'ad') if k in q}, 'CAD のうち前線と重なる', int(q.fr.map(lambda x: isinstance(x, list) and len(x) > 0).sum()))
+    json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); q = pd.DataFrame(J); print(q.cls.value_counts().to_dict(), {k: int(q[k].notna().sum()) for k in ('cad', 'nw', 'ks', 'ad', 'bo') if k in q}, 'CAD のうち前線と重なる', int(q.fr.map(lambda x: isinstance(x, list) and len(x) > 0).sum()))

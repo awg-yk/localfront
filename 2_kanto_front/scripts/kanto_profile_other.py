@@ -9,7 +9,7 @@ import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_profile_hourly import table, coast
 from kanto_profile_runs import flags_of, threshold
-from kanto_profile_events import missing_of, shape_ok, sea_wind, union, is_boso, LINE, MISS_MAX, SEA_SHARE
+from kanto_profile_events import missing_of, shape_ok, sea_wind, union, LINE, MISS_MAX, SEA_SHARE
 from kanto_profile_eval import events
 MONTHS = [4, 5, 6, 7, 8, 9, 10]
 
@@ -18,7 +18,7 @@ def one(i):
     F = K.interp(xy, T[i], mask)
     if not (K.gradients(F)[0] >= THR).any(): return []
     V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask)
-    return sorted({t for r in FL.lines(F, V, U, THR) if not is_boso(r['xy']) for t in r['ty']})
+    return sorted({t for r in FL.lines(F, V, U, THR) for t in r['ty']})
 
 
 if __name__ == '__main__':
