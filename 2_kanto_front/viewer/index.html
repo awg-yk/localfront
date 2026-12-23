@@ -98,21 +98,19 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>表示</h2>
 <label style="display:block;margin-bottom:6px">背景 <select id="bg" style="margin-left:6px"><option value="relief" selected>標高</option><option value="std">地図(淡色地図)</option></select></label>
 <p class="note" style="margin:0 0 6px">標高: 灰色が濃いほど高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
-<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="ff" selected>前線形成</option><option value="t">気温</option><option value="none">なし</option></select></label>
+<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成</option><option value="none">なし</option></select></label>
 <label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
 <label><input type="checkbox" id="c-tc" checked> 気温の等値線(1 ℃ ごと)</label>
-<label><input type="checkbox" id="c-wc"> 海からの風の等値線(参考)</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 格子法の前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
-<div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成: 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1 ℃/100 km/時 未満と、弱めている所は塗らない。気温と風を10 kmの幅でならして計算</div>
-<div class="key"><i></i>前線ライン(前線形成の紫の帯の、真ん中の気温の等温線。そのうち前線形成が1 ℃/100 km/時以上で、温度傾度が上位20% = 13.0 ℃/100 km以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
+<div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成(色分けで「前線形成」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1 ℃/100 km/時 未満と、弱めている所は塗らない。気温と風を10 kmの幅でならして計算</div>
+<div class="key"><i></i>前線ライン(前線形成の帯の、真ん中の気温の等温線。そのうち前線形成が1 ℃/100 km/時以上で、温度傾度が上位20% = 13.0 ℃/100 km以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
-<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が1.0 m/s、細い実線が1.5 m/s、点線が0.5 m/s、破線が3・5 m/s。前線ラインには使っていない</div>
 <div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、同じ等温線の続きを、温度傾度が上位20%(13.0 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
@@ -165,10 +163,7 @@ function legend() {
   $('t0').textContent = m === 'ff' ? FF0 : range[0]; $('t1').textContent = m === 'ff' ? `${FF1} 以上` : range[1];
 }
 
-// ---- 海からの風の等値線。地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間して線を引く(scripts/kanto_grid.py の interp と同じ)
-const WLEV = [.5, 1, 1.5, 3, 5];                       // 引く値(m/s)。参考の表示(前線ラインには使わない)
-const WSTY = {.5: [1.2, [1.5, 3], 1], 1: [2.6, [], 1], 1.5: [1.3, [], .8], 3: [1.2, [6, 4], 1], 5: [1.2, [6, 4], 1]};   // 太さ、破線、濃さ
-const LABP = {.5: .5, 1: .2, 1.5: .35, 3: .5, 5: .5};    // 数字を置く位置(線の長さに対する割合)
+// ---- 地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間する。前線形成の計算に使う(scripts/kanto_grid.py の interp と同じ)
 const WKX = 111.2 * Math.cos(36 * Math.PI / 180), WKY = 111.2, tps = q => q > 0 ? .5 * q * Math.log(q) : 0;   // q = 距離の2乗
 function windGrid(f, comp) {
   const X = [], z = [];
@@ -193,7 +188,6 @@ function windGrid(f, comp) {
   }
   return Z;
 }
-function windLines(f, comp) { return gridLines(windGrid(f, comp), WLEV); }
 // ---- 前線形成 [℃/100 km/時] = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy) / |∇T|。気温と風は、検出と同じく10 km の幅のガウスでならす(scripts/kanto_front_line.py の smooth、archive の kanto_wind_index_test.py と同じ式)
 const DXK = .05 * WKX, DYK = .05 * WKY;
 function smooth10(Z) {
@@ -297,21 +291,6 @@ function draw() {
     }
     cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
     for (const [[x, y], v] of labs) { cx.lineWidth = 3.5 * d; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(v, x, y); cx.fillStyle = '#a34700'; cx.fillText(v, x, y); }
-    cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
-  }
-  // 海からの風の成分の等値線。南の型は南風成分(緑)、東の型は東風成分(赤紫)、型のない事例は両方
-  if ($('c-wc').checked) for (const [comp, ty, c] of [['v', '南', '#1b7a3d'], ['u', '東', '#c2185b']]) {
-    const T_ = (M.events.find(x => x.id === cur.id) || {}).ty || '南東'; if (!T_.includes(ty)) continue;
-    const labs = [], key = 'wc' + comp; f[key] = f[key] || windLines(f, comp);
-    for (const L of f[key]) {
-      const [w, dash, a] = WSTY[L.v];
-      cx.beginPath(); L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
-      cx.setLineDash(dash.map(q => q * d)); cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = (w + 1.6) * d; cx.stroke();
-      cx.globalAlpha = a; cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); cx.globalAlpha = 1;
-      if (L.p.length >= 8) labs.push([P(...L.p[Math.floor(L.p.length * LABP[L.v])]), L.v.toFixed(1)]);
-    }
-    cx.setLineDash([]); cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    for (const [[x, y], v] of labs) { cx.lineWidth = 3.5 * d; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(v, x, y); cx.fillStyle = c; cx.fillText(v, x, y); }
     cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
   }
   // 等圧線(海面気圧、1 hPa ごと)。数字は線の真ん中あたりに置く
@@ -546,7 +525,7 @@ $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) 
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
 $('shade').addEventListener('change', () => { legend(); draw(); });
-['c-tc', 'c-p', 'c-ps', 'c-w', 'c-wc', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
+['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
