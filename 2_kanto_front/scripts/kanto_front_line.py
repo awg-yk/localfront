@@ -3,18 +3,23 @@
 
 1. 目印の線(wind_lines): 海からの風の成分 W(南の型 = 南風成分、東の型 = 東風成分)の +1.0 m/s の等値線のうち、温度傾度がしきい値(上位20% = 13.0 ℃/100 km)以上で、風の強い側が暖かい部分が L_BASE(30 km)以上続くところ。
    南風成分 +1 m/s の等値線を使うのは岡 (2026) と同じ(0 m/s の線は領域内に多数できるため +1 とする)。
-2. 目印の線の上の平均気温 T0、気温の傾き gT、風の傾き gW を求め、Q = (T − T0)/gT + (W − 1.0)/gW とする。第1項は T0 の等温線からの距離、第2項は風の等値線からの距離(どちらも km、暖気側が正)なので、Q = 0 の線は2本の真ん中を通る。
-3. 前線ライン(lines) = Q = 0 の線のうち、温度傾度がしきい値以上、風の強い側が暖かい(∇T·∇W > 0)、目印の線(延ばした部分を含む)から NEAR(30 km)以内、の部分が L_MIN(50 km)以上続くところ。東の型では、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。
-   別の目印から引いた線と GAP(8 km)以内に並ぶ部分は、長いほうの線だけを残す。
+2. 前線の真ん中の気温 T0 = 目印の線から寒気側と暖気側へ T_SIDE(20 km)離れたところの気温の平均。気温の傾き gT、風の傾き gW は目印の線の上の平均。
+   Q = WT × (T − T0)/gT + (1 − WT) × (W − 1.0)/gW とする(WT = 0.5)。第1項は T0 の等温線からの距離、第2項は風の等値線からの距離(どちらも km、暖気側が正)なので、Q = 0 の線は2本の真ん中を通る。
+   T と W は、幅 SIG(10 km)のガウスでならしてから使う(1地点だけの風や気温のこぶに引っ張られないように。2009-12-30 20時の所沢の例。ユーザーの指摘)。
+3. 前線ライン(lines) = Q = 0 の線のうち、温度傾度(ならす前)がしきい値以上、風の強い側が暖かい(ならした場で ∇T·∇W > 0)、目印の線(延ばした部分を含む)から NEAR(30 km)以内、の部分が L_MIN(50 km)以上続くところ。HOLE(20 km)までの途切れはつなぐ。東の型では、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。
+   別の目印から引いた線と GAP(20 km)以内に並ぶ部分は、長いほうの線だけを残す。
+T0 の裏づけ: 等温線の帯ごとの風向のそろい方(ユーザーの考え)は、T0 より寒い側で約0.3、T0 + 2℃ より暖かい側で約0.9。風向から決めた境目の気温と T0 の差の中央値は 0.0℃(archive/4_condition_tests/scripts/kanto_isotherm_wind_dir.py)。
 以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs。気温だけに沿い、風を横切る) → 風の +1.0 m/s の等値線(wind_lines の50 km 以上。風だけに沿い、気温を横切る) → 今の方法。
 
-延ばした線(ext): 前線ラインの両端から同じ Q = 0 の線をたどり、温度傾度が G_STOP(11〜3月の中央値 6.8 ℃/100 km)を下回るか、風の強い側が暖かくなくなるか、目印の線から離れるところ、または補間した範囲の端(ほぼ海岸)で止める。温度傾度は5点(12.5 km)の中央値でならす。
+延ばした線(ext): 前線ラインの両端から同じ Q = 0 の線をたどり、温度傾度が G_STOP(11〜3月の中央値 6.8 ℃/100 km)を下回るか、風の強い側が暖かくなくなるか、目印の線から離れるところ、または補間した範囲の端(ほぼ海岸)で止める。温度傾度は5点(12.5 km)の中央値でならす。ここでも HOLE までの途切れはつなぐ。
 線は STEP(2.5 km)おきの点(km 座標、kanto_grid の GX・GY と同じ原点)。"""
 import numpy as np, contourpy
 from scipy.interpolate import RegularGridInterpolator as RI
+from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 import kanto_grid as K
-LEV, L_BASE, L_MIN, NEAR, GAP, STEP, G_STOP, SIDE = 1.0, 30, 50, 30, 8, 2.5, 6.8, 30.0
+LEV, L_BASE, L_MIN, NEAR, GAP, STEP, G_STOP, SIDE = 1.0, 30, 50, 30, 20, 2.5, 6.8, 30.0
+WT, T_SIDE, SIG, HOLE = 0.5, 20, 10, 20   # 気温の比重(0.5 = 等温線と風の等値線の真ん中、1 = 等温線だけ) / T0 を、目印の線から両側へ T_SIDE km の気温の平均にする(0 = 線の上の平均) / Q をならす幅(ガウス、km。0 = ならさない) / 条件を外れても、この長さ(km)までの途切れはつなぐ
 AX = (K.GY[:, 0], K.GX[0])
 
 
@@ -72,12 +77,34 @@ def wind_lines(f, thr, lmin=L_BASE):
     return o
 
 
+def smooth(Z, sig):
+    """格子 Z を、値のあるところだけで幅 sig km のガウスでならす。端では、値のある側へ寄らないよう平面からのずれをならす"""
+    if not sig: return Z
+    m = np.isfinite(Z); A = np.c_[np.ones(m.sum()), K.GX[m], K.GY[m]]; c = np.linalg.lstsq(A, Z[m], rcond=None)[0]; P = c[0] + c[1] * K.GX + c[2] * K.GY; g = lambda a: gaussian_filter(a, (sig / K.DY, sig / K.DX), mode='constant'); return np.where(m, P + g(np.where(m, Z - P, 0.0)) / np.maximum(g(m.astype(float)), 1e-9), np.nan)
+
+
+def base_temp(f, q):
+    """目印の線 q の等温線の気温 T0"""
+    if not T_SIDE: return np.nanmean(f.T(q[:, ::-1]))
+    r = q[:, ::-1]; n = np.c_[f.nx(r), f.ny(r)]; return np.nanmean([np.nanmean(f.T((q + s * T_SIDE * n)[:, ::-1])) for s in (-1, 1)])
+
+
+def bridge(q, on):
+    """on の間にある HOLE km 以下の途切れをつなぐ"""
+    on = on.copy()
+    for i, j in spans(~on):
+        if 0 < i and j < len(q) and length(q[i - 1:j + 1]) <= HOLE: on[i:j] = True
+    return on
+
+
 def middle(f, base, thr, lmin):
     """目印の線 base から、等温線と風の等値線の真ん中の線: [(点, 延ばした点, 延ばした点での単位ベクトル), …]。単位ベクトルは線に直角で暖かく風の強い側を向く"""
     q, ext = base; r = q[:, ::-1]; gT = np.nanmean(f.G(r)) / 100; gW = np.nanmean(np.hypot(f.wx(r), f.wy(r))); tr = cKDTree(ext); o = []
-    for p in contour((f.F - np.nanmean(f.T(r))) / gT + (f.W - LEV) / gW, 0.0, lmin, f):
-        g, gm, x, y, a, b, up = f.at(p); up &= tr.query(p)[0] <= NEAR; n = np.c_[x * g / 100 / gT + a / gW, y * g / 100 / gT + b / gW]; n /= np.hypot(*n.T)[:, None]
-        o += [(p[i:j], p[c:d], n[c:d], (i - c, j - c)) for i, j, c, d in parts(p, up & (g >= thr), up & (gm >= G_STOP), lmin)]
+    if not hasattr(f, 'sm'): f.sm = Field(smooth(f.F, SIG), smooth(f.W, SIG)) if SIG else f          # ならした場(線の位置と、向きが合うかの判定に使う)
+    Q = WT * (f.sm.F - base_temp(f, q)) / gT + (1 - WT) * (f.sm.W - LEV) / gW; gy, gx = (RI(AX, a, bounds_error=False) for a in np.gradient(Q, K.DY, K.DX))
+    for p in contour(Q, 0.0, lmin, f):
+        g, gm = f.at(p)[:2]; up = f.sm.at(p)[-1] & (tr.query(p)[0] <= NEAR); d = np.gradient(p, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n *= np.sign(np.nansum(n[:, 0] * gx(p[:, ::-1]) + n[:, 1] * gy(p[:, ::-1])))
+        o += [(p[i:j], p[c:d], n[c:d], (i - c, j - c)) for i, j, c, d in parts(p, bridge(p, up & (g >= thr)), bridge(p, up & (gm >= G_STOP)), lmin)]
     return o
 
 
@@ -102,7 +129,7 @@ def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
             P = [(q0[a:b], ext, en, (i + a, i + b)) for q0, ext, en, (i, j) in C for a, b in apart(q0, seen, lmin)]
             for q, ext, en, (i, j) in P:
                 r = q[:, ::-1]; x, y = f.nx(r), f.ny(r); up = lambda h: float(np.nanmean(h.wx(r) * x + h.wy(r) * y)) * SIDE
-                m = dict(ty=ty, k=k, xy=q, len=length(q), G=float(f.G(r).mean()), nx=float(x.mean()), ny=float(y.mean()), wn=en[i:j], dv=up(fv), de=up(fu), lat=float(q[:, 1].mean() / K.KY + 36), lon=float(q[:, 0].mean() / K.KX + 140), ext=ext, extn=en, core=(i, j))
+                m = dict(ty=ty, k=k, xy=q, len=length(q), G=float(np.nanmean(f.G(r))), nx=float(np.nanmean(x)), ny=float(np.nanmean(y)), wn=en[i:j], dv=up(fv), de=up(fu), lat=float(q[:, 1].mean() / K.KY + 36), lon=float(q[:, 0].mean() / K.KX + 140), ext=ext, extn=en, core=(i, j))
                 if not check or is_line(m): o.append(m)
     return sorted(o, key=lambda m: -m['len'])
 

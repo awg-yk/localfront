@@ -37,7 +37,7 @@ if __name__ == '__main__':
         for e in J:
             if e['cls'] != 'ex' and not ((B.start <= e['end']) & (B.end >= e['start'])).any(): e['ad'] = 1
         K_ = X[X.excluded.isna()]; B = B[~B.event.isin(X.event) & B.excluded.isna()]; B = B[[not ((K_.start <= r.end) & (K_.end >= r.start)).any() for r in B.itertuples()]]
-        for r in B.itertuples(): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='等温線と風の等値線の真ん中の線にすると6時間続かない'))
+        for r in B.itertuples(): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='前線ラインを滑らかに引くと6時間続かない'))
     F = X[X.excluded.isna()]
     for i, r in enumerate(C.itertuples()): J.append(dict(id=1001 + i, start=r.start, end=r.end, cls='cadoh', act=None, fr=F.event[(F.start <= r.end) & (F.end >= r.start)].tolist()))
     H = [pd.date_range(e['start'] - MV.PAD * one, e['end'] + MV.PAD * one, freq='h') for e in J]; allh = sorted({t for x in H for t in x}); print('事例', len(J), '時刻', len(allh), flush=True)
