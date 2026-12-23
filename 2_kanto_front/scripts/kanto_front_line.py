@@ -5,6 +5,7 @@
 2. 前線形成(frontogenesis) FF = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy)/|∇T| [℃/100 km/時]。風が等温線を押し縮めて温度傾度を強める速さ。向きの取り方によらず、弱い風ではほとんど0になる。
 3. 帯の真ん中の気温 T* = 気温を、FF(正のところ)と幅 LG(50 km)のガウスの重みで平均したもの。場所ごとに決まる(前線に沿って気温が変わってもよいように)。
 4. 前線ライン(lines) = T = T* の線のうち、FF が FMIN(1 ℃/100 km/時)以上、温度傾度(ならす前)がしきい値(上位20% = 13.0 ℃/100 km)以上の部分が L_MIN(50 km)以上続くところ。HOLE(20 km)までの途切れはつなぐ。GAP(20 km)以内に並ぶ部分は、長いほうの線だけを残す。
+5. 熊谷が暖かい側に入る線(behind)は使わない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。山に近い線を一律に除くと、強い南風が山すそまで届いた前線も消えるので、しない(archive/4_condition_tests/scripts/kanto_mountain_foot_test.py)。
 型(is_line)は線を引いたあとで決める。南 = 寒気側から暖気側へ南風成分が増える。東 = 東風成分が増え、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。両方に当てはまる線もある。
 以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs) → 風の成分 +1.0 m/s の等値線 → 等温線と風の等値線の真ん中(archive/4_condition_tests/scripts/kanto_front_line_mid.py) → 今の方法(比較は同じフォルダの kanto_ff_line.py)。
 
@@ -19,6 +20,7 @@ L_MIN, GAP, STEP, SIDE = 50, 20, 2.5, 30.0
 SIG, HOLE = 10, 20      # ならす幅(ガウス、km) / 条件を外れても、この長さ(km)までの途切れはつなぐ
 FMIN, LG = 1.0, 50      # 前線形成の下限(℃/100 km/時) / 帯の真ん中の気温を決める範囲の幅(ガウス、km)
 AX = (K.GY[:, 0], K.GX[0])
+KUMA = np.array([(139.38 - 140) * K.KX, (36.15 - 36) * K.KY])     # 熊谷(km 座標)
 
 
 def resample(p, h=STEP):
@@ -98,6 +100,11 @@ def band_center(T, H):
     w = np.nan_to_num(np.clip(H, 0, None)); G = lambda A: gaussian_filter(A, (LG / K.DY, LG / K.DX), mode='constant'); return T - G(w * np.nan_to_num(T)) / np.maximum(G(w), 1e-9)
 
 
+def behind(f, q, wn):
+    """熊谷が線 q の暖かい側に入っているか(寒気側の代表の熊谷が寒気側にない線)。熊谷に一番近い線の点から見て暖かい側にあり、気温(補間した値)も線の上の平均より高い"""
+    d = KUMA - q; i = int(np.argmin(np.hypot(*d.T))); return bool(d[i] @ wn[i] > 0 and f.T(KUMA[None, ::-1])[0] > np.nanmean(f.T(q[:, ::-1])))
+
+
 def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
     """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ラインのリスト(長い順)。thr は数か、数のリスト(リストなら r['k'] に番号)
       ty 型(types のうち当てはまるもの。両方なら '南東'。check=False なら、型の条件をかけずに型ごとに1つずつ返す) / xy 線の点 / len 長さ km / G 温度傾度の平均 / ff 前線形成の平均 / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 線の点ごとの、線に直角で暖かい側を向く単位ベクトル
@@ -111,7 +118,9 @@ def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
         C = sorted(((p[c:d], n[c:d], i - c, j - c) for p, g, up, gm, n, on in P for i, j, c, d in parts(p, bridge(p, on & (np.nan_to_num(g) >= th)), bridge(p, up & (gm >= th)), lmin)), key=lambda c: -length(c[0][c[2]:c[3]])); seen = []
         for ext, en, i, j in C:
             for a, b in apart(ext[i:j], seen, lmin):
-                q = ext[i + a:i + b]; r = q[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = lambda e: float(np.nanmean(e.wx(r) * x + e.wy(r) * y)) * SIDE
+                q = ext[i + a:i + b]
+                if behind(f, q, en[i + a:i + b]): continue
+                r = q[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = lambda e: float(np.nanmean(e.wx(r) * x + e.wy(r) * y)) * SIDE
                 m = dict(k=k, xy=q, len=length(q), G=float(np.nanmean(f.G(r))), ff=float(np.nanmean(h(r))), nx=float(np.nanmean(x)), ny=float(np.nanmean(y)), wn=en[i + a:i + b], dv=up(fv), de=up(fu), lat=float(q[:, 1].mean() / K.KY + 36), lon=float(q[:, 0].mean() / K.KX + 140), ext=ext, extn=en, core=(i + a, i + b))
                 if check: ty = ''.join(t for t in types if is_line(dict(m, ty=t))); o += [dict(m, ty=ty)] if ty else []
                 else: o += [dict(m, ty=t) for t in types]
