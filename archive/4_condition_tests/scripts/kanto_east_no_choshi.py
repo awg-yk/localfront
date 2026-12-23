@@ -6,7 +6,7 @@ import kanto_grid as K, kanto_profile_events as Q
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 D, TD, WP = sys.argv[1:4]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); m = Q.missing(D); W = pd.read_pickle(WP)
-out = (f.index >= Q.GAP[0]) & (f.index <= Q.GAP[1]); wind = f.sea_e >= Q.SEA_E; common = ((f.kum >= 1) | f.kum.isna()) & ~(f.sfc >= 1) & ~(f.sfcu <= -1)
+out = (f.index >= Q.GAP[0]) & (f.index <= Q.GAP[1]); wind = f.sea_e >= 3; common = ((f.kum >= 1) | f.kum.isna()) & ~(f.sfc >= 1) & ~(f.sfcu <= -1)
 at = lambda t: np.asarray(f.index.isin(t)) & ~out; eastR = R.iloc[Q.front_lines(D, '東')[3]]; We = W[K.east_line(W)]; print('東の型の線がある時刻', eastR.t.nunique(), ' 暖気側の風の表では', We.t.nunique())
 def fin(ok, ty, share=0):
     E = events(np.asarray(ok), f.index, 6); E = E[~(np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]) > Q.MISS_MAX)].reset_index(drop=True); E = E[Q.cold_types(D, f, E, ty).ctype != 2].reset_index(drop=True)

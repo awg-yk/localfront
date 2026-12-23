@@ -2,7 +2,7 @@
 条件の全体を2つの型に分ける(2026-12-23 ユーザーの提案)。同じ型の条件を満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とし、2つの型の期間が重なるか続くときは1つにまとめる(ty = 南・東・南東)。
   共通(毎時): 温度傾度 上位20%以上・50 km以上の線 / 熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s
   南の型: 線の風の差が南風成分で ≥ 2 m/s、暖気側の風が南寄り / 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s / 館山か勝浦の風速 ≥ 3 m/s で北寄りでない(事例の半分以上の時刻)
-  東の型(CAD など): 線の風の差が東風成分で ≥ 2 m/s、暖気側が東 / 銚子の東風成分 ≥ 3 m/s(勝浦の上空は問わない。勝浦も寒気に入るため)
+  東の型(CAD など): 線の風の差が東風成分で ≥ 2 m/s、暖気側が東(勝浦の上空は問わない。勝浦も寒気に入るため。銚子の風は、線の条件でほぼ東寄りに決まるので使わない = 2026-12-23 ユーザーの提案)
   上空の観測がない時刻は、その地点の上空の条件を問わない。
   房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
 事例: さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
@@ -14,7 +14,7 @@
 import sys
 import numpy as np, pandas as pd
 import kanto_grid as K
-from kanto_profile_runs import flags, SEA_E
+from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
 COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 熊谷の寒気の層が厚い事例の型分け(cold_types)。総観規模の前線型だけを外す
@@ -25,7 +25,7 @@ GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
 def shape_ok(f, ty):
     """型 ty(南・東)の、線のほかの毎時の条件を満たす時刻(上空の観測がない方は問わない)"""
-    ge = lambda s, a: (s >= a) | s.isna(); return ge(f.kum, 1) & ~(f.sfc >= 1) & ~(f.sfcu <= -1) & (ge(f.katm, 2) if ty == '南' else f.sea_e >= SEA_E)
+    ge = lambda s, a: (s >= a) | s.isna(); ok = ge(f.kum, 1) & ~(f.sfc >= 1) & ~(f.sfcu <= -1); return ok & ge(f.katm, 2) if ty == '南' else ok
 
 
 def sea_wind(f, E):

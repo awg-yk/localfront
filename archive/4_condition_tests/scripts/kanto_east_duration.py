@@ -8,7 +8,7 @@ from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 D, TD = sys.argv[1:3]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); m = Q.missing(D)
 out = (f.index >= Q.GAP[0]) & (f.index <= Q.GAP[1]); on = {k: np.asarray(f.index.isin(R.iloc[Q.front_lines(D, k)[3]].t)) & ~out for k in Q.LINE}
-common = ((f.kum >= 1) | f.kum.isna()) & ~(f.sfc >= 1) & ~(f.sfcu <= -1); wind = f.sea_e >= Q.SEA_E
+common = ((f.kum >= 1) | f.kum.isna()) & ~(f.sfc >= 1) & ~(f.sfcu <= -1); wind = f.sea_e >= 3
 def fin(ok, ty, dur, share=False):
     E = events(np.asarray(ok) & on[ty], f.index, dur); E = E[~(np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]) > Q.MISS_MAX)].reset_index(drop=True)
     E = E[Q.cold_types(D, f, E, ty).ctype != 2].reset_index(drop=True)
