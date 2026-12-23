@@ -100,14 +100,14 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-p" checked> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
-<label><input type="checkbox" id="c-wc" checked> 海からの風の等値線(1.5・3・5 m/s)</label>
+<label><input type="checkbox" id="c-wc" checked> 海からの風の等値線(0.5・1.0・1.5・3・5 m/s)</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 格子法の前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
 <div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(温度傾度 上位20% = 13.0 ℃/100 km以上・50 km以上・暖気側の海からの風 1.5 m/s以上。房総だけの線は除く)</div>
-<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が条件の1.5 m/s、破線が3・5 m/s。前線ラインの暖気側15 kmの風が、平均で1.5 m/s以上なら条件を満たす</div>
+<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が条件の1.5 m/s、細い実線が1.0 m/s、点線が0.5 m/s、破線が3・5 m/s。前線ラインの暖気側15 kmの風が、平均で1.5 m/s以上なら条件を満たす</div>
 <div class="key"><i style="border-top:2.5px solid #3a3d42"></i>前線ラインを海岸まで延ばした線: 前線ラインの両端から、前線ラインの上の平均気温と同じ気温の等温線を、温度傾度が冬の中央値(6.8 ℃/100 km)を下回るところか、データのある範囲の端(ほぼ海岸)までたどったもの(検出には使わない)</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
@@ -152,6 +152,61 @@ function col(u) {
 }
 $('cbar').style.background = `linear-gradient(90deg,${STOPS.map(([u, c]) => `rgb(${c}) ${u * 100}%`).join(',')})`;
 
+// ---- 海からの風の等値線。地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間して線を引く(scripts/kanto_grid.py の interp と同じ)
+const WLEV = [.5, 1, 1.5, 3, 5];                       // 引く値(m/s)。1.5 が前線ラインの条件
+const WSTY = {.5: [1.2, [1.5, 3], 1], 1: [1.3, [], .8], 1.5: [2.6, [], 1], 3: [1.2, [6, 4], 1], 5: [1.2, [6, 4], 1]};   // 太さ、破線、濃さ
+const LABP = {.5: .5, 1: .2, 1.5: .35, 3: .5, 5: .5};    // 数字を置く位置(線の長さに対する割合)
+const WKX = 111.2 * Math.cos(36 * Math.PI / 180), WKY = 111.2, tps = q => q > 0 ? .5 * q * Math.log(q) : 0;   // q = 距離の2乗
+function windGrid(f, comp) {
+  const X = [], z = [];
+  M.st.forEach((s, k) => {
+    const w = f.ws[k], a = f.wd[k]; if (w == null || (w > 0 && a == null)) return;
+    const r = Math.round((a || 0) / 22.5) * 22.5 * Math.PI / 180; X.push([(s.lon - 140) * WKX, (s.lat - 36) * WKY]); z.push(w ? -w / 10 * (comp === 'v' ? Math.cos(r) : -Math.sin(r)) : 0);
+  });
+  const n = X.length, N = n + 3; if (n < 20) return null;
+  const A = X.map((p, i) => [...X.map((q, j) => tps((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) + (i === j ? 2 : 0)), 1, p[0], p[1], z[i]]);
+  for (let k = 0; k < 3; k++) A.push([...X.map(p => k ? p[k - 1] : 1), 0, 0, 0, 0]);
+  for (let c = 0; c < N; c++) {
+    let m = c; for (let i = c + 1; i < N; i++) if (Math.abs(A[i][c]) > Math.abs(A[m][c])) m = i;
+    [A[c], A[m]] = [A[m], A[c]];
+    for (let i = c + 1; i < N; i++) { const g = A[i][c] / A[c][c]; if (g) for (let j = c; j <= N; j++) A[i][j] -= g * A[c][j]; }
+  }
+  const w = Array(N); for (let i = N - 1; i >= 0; i--) { let t = A[i][N]; for (let j = i + 1; j < N; j++) t -= A[i][j] * w[j]; w[i] = t / A[i][i]; }
+  const Z = M.lat.map(() => Array(M.lon.length).fill(null));
+  for (const [i, j] of M.cells) {
+    const x = (M.lon[j] - 140) * WKX, y = (M.lat[i] - 36) * WKY; let t = w[n] + w[n + 1] * x + w[n + 2] * y;
+    for (let k = 0; k < n; k++) t += w[k] * tps((x - X[k][0]) ** 2 + (y - X[k][1]) ** 2);
+    Z[i][j] = t;
+  }
+  return Z;
+}
+function windLines(f, comp) {
+  const Z = windGrid(f, comp), out = []; if (!Z) return out;
+  const nx = M.lon.length;
+  for (const v of WLEV) {
+    const pt = new Map(), adj = new Map();            // 格子の辺の上の交点と、そのつながり
+    const cross = (a, b) => {
+      const za = Z[a[0]][a[1]], zb = Z[b[0]][b[1]]; if ((za >= v) === (zb >= v)) return null;
+      const k = [a[0] * nx + a[1], b[0] * nx + b[1]].sort((p, q) => p - q).join('_'), t = (v - za) / (zb - za);
+      if (!pt.has(k)) { pt.set(k, [M.lon[a[1]] + t * (M.lon[b[1]] - M.lon[a[1]]), M.lat[a[0]] + t * (M.lat[b[0]] - M.lat[a[0]])]); adj.set(k, []); }
+      return k;
+    };
+    const tie = (p, q) => { adj.get(p).push(q); adj.get(q).push(p); };
+    for (let i = 0; i + 1 < Z.length; i++) for (let j = 0; j + 1 < nx; j++) {
+      const c = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].filter(q => Z[q[0]][q[1]] != null); if (c.length < 3) continue;
+      const k = c.map((q, m) => cross(q, c[(m + 1) % c.length])).filter(Boolean);
+      if (k.length === 2) tie(k[0], k[1]);
+      else if (k.length === 4) {                      // 鞍点: 真ん中の値でつなぎ方を決める
+        const mid = c.reduce((t, q) => t + Z[q[0]][q[1]], 0) / 4 >= v, a = Z[c[0][0]][c[0][1]] >= v;
+        mid === a ? (tie(k[0], k[1]), tie(k[2], k[3])) : (tie(k[3], k[0]), tie(k[1], k[2]));
+      }
+    }
+    const used = new Set(), walk = s0 => { const p = [s0]; used.add(s0); for (let c = s0, m; (m = adj.get(c).find(q => !used.has(q))); c = m) { used.add(m); p.push(m); } if (p.length > 2 && adj.get(p[p.length - 1]).includes(s0)) p.push(s0); return p; };
+    for (const ends of [true, false]) for (const k of adj.keys()) if (!used.has(k) && (adj.get(k).length === 1) === ends) { const p = walk(k); if (p.length >= 4) out.push({v, p: p.map(q => pt.get(q))}); }
+  }
+  return out;
+}
+
 function draw() {
   if (!M || !img || !view) return;
   const W = cv.width, H = cv.height;
@@ -173,14 +228,15 @@ function draw() {
     cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
   }
   // 海からの風の成分の等値線。南の型は南風成分(緑)、東の型は東風成分(赤紫)、型のない事例は両方
-  if ($('c-wc').checked) for (const [k, ty, c] of [['ws_', '南', '#1b7a3d'], ['we_', '東', '#c2185b']]) {
+  if ($('c-wc').checked) for (const [comp, ty, c] of [['v', '南', '#1b7a3d'], ['u', '東', '#c2185b']]) {
     const T_ = (M.events.find(x => x.id === cur.id) || {}).ty || '南東'; if (!T_.includes(ty)) continue;
-    const labs = [];
-    for (const L of f[k] || []) {
+    const labs = [], key = 'wc' + comp; f[key] = f[key] || windLines(f, comp);
+    for (const L of f[key]) {
+      const [w, dash, a] = WSTY[L.v];
       cx.beginPath(); L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
-      cx.setLineDash(L.v > 1.5 ? [5 * d, 4 * d] : []); cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = (L.v > 1.5 ? 2.6 : 4) * d; cx.stroke();
-      cx.strokeStyle = c; cx.lineWidth = (L.v > 1.5 ? 1.2 : 2.2) * d; cx.stroke();
-      if (L.p.length >= 8) labs.push([P(...L.p[Math.floor(L.p.length / 3)]), L.v]);
+      cx.setLineDash(dash.map(q => q * d)); cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = (w + 1.6) * d; cx.stroke();
+      cx.globalAlpha = a; cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); cx.globalAlpha = 1;
+      if (L.p.length >= 8) labs.push([P(...L.p[Math.floor(L.p.length * LABP[L.v])]), L.v.toFixed(1)]);
     }
     cx.setLineDash([]); cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
     for (const [[x, y], v] of labs) { cx.lineWidth = 3.5 * d; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(v, x, y); cx.fillStyle = c; cx.fillText(v, x, y); }

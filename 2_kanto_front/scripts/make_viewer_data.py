@@ -22,7 +22,6 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 from PIL import Image
 from kanto_profile_events import is_boso
-import contourpy
 import kanto_grid as K
 from kanto_extend import extend
 from kanto_common import load_stations
@@ -67,18 +66,6 @@ def load_wp(D, hours):
 
 
 
-WLEV = (K.WIND_MIN, 3.0, 5.0)   # 風の成分の等値線 [m/s]。1.5 が前線ラインの条件の値
-
-
-def wind_contours(Z):
-    """格子の風の成分 Z(北・東へ向かう向きを正にそろえたもの)の等値線。[{v: 値, p: [[経度, 緯度], …]}, …]"""
-    c = contourpy.contour_generator(K.LON, K.LAT, np.ma.masked_invalid(Z), name='serial', corner_mask=True); o = []
-    for v in WLEV:
-        for s in c.lines(v):
-            if len(s) >= 4: o.append(dict(v=v, p=[[round(float(a), 3), round(float(b), 3)] for a, b in s]))
-    return o
-
-
 def frame(t):
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
@@ -101,7 +88,7 @@ def frame(t):
                        + [[round(q_[-1, 0] / K.KX + 140, 3), round(q_[-1, 1] / K.KY + 36, 3)]])
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]
-    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak, iso=iso, ws_=wind_contours(np.where(mask, V, np.nan)), we_=wind_contours(np.where(mask, -U, np.nan)))
+    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak, iso=iso)
 
 
 def init(a, b, c, w):
