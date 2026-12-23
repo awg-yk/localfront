@@ -6,7 +6,7 @@ from multiprocessing import Pool
 import pandas as pd
 import kanto_grid as K, make_viewer_data as MV
 from kanto_profile_runs import threshold
-LINE = {'風の形': (20, 50, 2.), '傾度と長さ': (30, 30, 2.), '風の差': (20, 50, 1.), '2つ以上': (30, 30, 1.)}   # 上位%、長さ km、風の差 m/s
+LINE = {'風の形': (20, 50, 2.), '傾度と長さ': (30, 30, 2.), '風の差': (20, 50, 1.), '2つ以上': (30, 30, 1.), '熊谷の北': (20, 50, 2.)}   # 上位%、長さ km、風の差 m/s
 
 if __name__ == '__main__':
     PK, SC, D, O, F = sys.argv[1:6]; one = pd.Timedelta('1h'); S = pd.read_csv(F, parse_dates=['start', 'end']); M = json.load(open(f'{O}/events.json')); M['events'] = [e for e in M['events'] if e['cls'] != 'loose']; idx = {s['n']: i for i, s in enumerate(M['st'])}

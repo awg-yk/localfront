@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(191事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="条件を緩める試し"><option value="loose">緩めると加わる事例(無作為の12事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ks">前線がほぼ鹿島灘の海岸だけ(36事例)</option><option value="nw">新しい条件で加わった事例(82事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(17事例)</option><option value="ct3">冬型など(22事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(18事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(42事例)</option><option value="ex">総観規模の前線(16事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(191事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="条件の試し"><option value="loose">前線が熊谷の北へ進むと加わる事例(11事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ks">前線がほぼ鹿島灘の海岸だけ(36事例)</option><option value="nw">新しい条件で加わった事例(82事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(17事例)</option><option value="ct3">冬型など(22事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(18事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(42事例)</option><option value="ex">総観規模の前線(16事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -117,7 +117,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
-const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた', loose:'緩めると加わる'};
+const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた', loose:'熊谷の北(試し)'};
 const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
 const groupOf = e => e.cad ? 'cad' : FRONT.has(e.cls) ? 'front' : e.cls;   // 事例が入る分類のまとまり
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
@@ -443,7 +443,7 @@ window.addEventListener('hashchange', async () => {
 // 事例の一覧を読む
 const NOTE = '局地前線の191事例。温度傾度が上位20%(13.0 ℃/100 km)以上の線が50 km以上続き、暖かい側の風が南風成分か東風成分で2 m/s以上強く、勝浦の上空(600〜1500 m)の南風が平均で2 m/s以上あり、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風がある状態が、6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
 const NOTE_KS = '前線の線がほとんど鹿島灘の海岸(北緯35.8°以北・東経140.35°以東)だけにある36事例(線のある時刻の半分以上)。海岸と内陸の気温差だけで出た線かもしれないので、先に目で確認するための一覧。解析からは外していない。8事例は CAD と重なる。目で確かめた10事例のうち、85・91・108・160は良さそう、127・174は微妙(30・168・183・270は条件の変更で外れた)。';
-const NOTE_LOOSE = '各条件を最低条件まで緩めると新しく加わり、暖気側の海岸の風の条件(館山か勝浦に3 m/s以上の南寄りの風、または銚子に東風成分5 m/s以上)を半分以上の時刻で満たす事例から、無作為に選んだ12事例。191事例には入っていない。黒い線は、緩めた条件で引いたもの。';
+const NOTE_LOOSE = '前線が熊谷の北側にある時刻だけ、熊谷の地上の風の条件を問わないようにすると加わる11事例(1121〜1131)。191事例には入っていない。';
 const NOTE_NW = '新しい条件で加わった82事例(以前の条件で見つかった226事例のどれとも重ならない)。大部分はまだ目で確認していない。総観規模の前線が混ざっている可能性がある。';
 const NOTE_RM = '条件で外れた42事例。理由は「熊谷の地上が東風(1 m/s以上)」(28事例)か「冷気層が厚く、上空へ向かって風向が反時計回りに30°以上回る(総観規模の前線型)」(14事例)。外してよいかを確かめるための一覧で、191事例には入っていない。';
 const NOTE_CT = '熊谷の寒気の層(下から続く北風の層)が600 m以上ある時刻が半分以上の事例を、3つに分けたもの。CAD型 = 前線の両側の地上風の差が、南北より東西で大きい。総観規模の前線型 = 上空300〜3000 mの風向が、上へ向かって反時計回りに30°以上回る(外した)。冬型など = どちらでもない。冬型と確かめたわけではない。';
