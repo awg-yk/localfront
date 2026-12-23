@@ -20,9 +20,10 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     for k in ('cw','cc','dw','ad','nw','ks','un'): e.pop(k,None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
+    else: e.pop('bo',None)   # 確認が済んだら「先に見たい」から外す
 json.dump(M,open('events.json','w'),ensure_ascii=False,separators=(',',':')); n=lambda k:sum(1 for e in f if e.get(k)); ty=lambda k:sum(1 for e in f if k in e.get('ty','')); N=len(f); ex=sum(e['cls']=='ex' for e in M['events'])
 s=open('index.html').read(); old=int(re.search(r'局地前線\((\d+)事例\)',s)[1]); s=s.replace(f'{old}事例',f'{N}事例')
 c=lambda k:sum(e['cls']==k for e in f)
-for pat,v in ((r'(検出した)\d+(事例から)',N+ex),(r'(天気図や上空の風を見て外した)\d+(事例)',ex),(r'(6時間続かなくなった)\d+(事例)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(先に見たい房総の前線\()\d+(事例\))',n('bo')),(r'(なくしたことで加わった)\d+(事例)',n('bo')),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(まだ目で確認していない)\d+(事例)',n('un')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(>南の型\()\d+(事例\))',ty('南')),(r'(>東の型\()\d+(事例\))',ty('東')),(r"('南の型\()\d+(事例\)=)",ty('南')),(r'(。東の型\()\d+(事例、CAD)',ty('東')),(r'(CAD と重なる\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad'))):
+for pat,v in ((r'(検出した)\d+(事例から)',N+ex),(r'(天気図や上空の風を見て外した)\d+(事例)',ex),(r'(6時間続かなくなった)\d+(事例)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(先に見たい房総の前線\()\d+(事例\))',n('bo')),(r'(加わった事例のうち、まだ目で確認していない)\d+(事例)',n('bo')),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(局地前線のうち、まだ目で確認していない)\d+(事例)',n('un')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(>南の型\()\d+(事例\))',ty('南')),(r'(>東の型\()\d+(事例\))',ty('東')),(r"('南の型\()\d+(事例\)=)",ty('南')),(r'(。東の型\()\d+(事例、CAD)',ty('東')),(r'(CAD と重なる\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad'))):
     s,k=re.subn(pat,rf'\g<1>{v}\g<2>',s); assert k==1,(pat,k)
 open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('cad','bo','un')},{k:ty(k) for k in '南東'},'外れた',RM)
