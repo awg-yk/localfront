@@ -34,10 +34,19 @@ def cold_layer(P):
     return dep, cu
 
 
+def turning(P):
+    """熊谷の300〜3000 m の風向の回り(°)。風速 2 m/s 以上の高度だけで、隣り合う高度の風向の差を下から足す。正 = 時計回り(暖気移流)、負 = 反時計回り(寒気移流)。3高度未満なら欠測"""
+    U, V = (P[[f'kum_{c}{z}' for z in range(300, 3001, 300)]].values for c in 'uv'); a = np.where(np.hypot(U, V) >= 2, np.degrees(np.arctan2(-U, -V)) % 360, np.nan); o = np.full(len(P), np.nan)
+    for i in range(len(P)):
+        q = a[i, np.isfinite(a[i])]
+        if len(q) >= 3: o[i] = ((np.diff(q) + 180) % 360 - 180).sum()
+    return o
+
+
 def flags_of(P):
     dep, cu = cold_layer(P)
     mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
-    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu))
+    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu, turn=turning(P)))
 
 
 def one(i):

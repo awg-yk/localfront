@@ -3,7 +3,7 @@
   ②熊谷の地上に海からの風がない(南風成分も東風成分も < 1 m/s) / ③熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s。上空の観測がない時刻は、①③のうち観測がない方を問わない。
   房総だけの線は使わない: 線の半分より多くが房総(35.55°N より南、139.8°E より東)にある線は除く(上総丘陵の坂畑などの冷え込みで出る線のため)。
 事例: 条件を満たす時刻が6時間以上続く(1時間の途切れは可)。さらに、上空300〜3000 m の10層のうち観測が抜けている割合(勝浦と熊谷の平均)が、事例の平均で40%以下。
-  寒冷前線型を外す: 熊谷の寒気の層(下から続く北風の層)が北西寄りの風で1200 m 以上ある時刻が、事例の半分以上(総観規模の寒冷前線は北西、CAD は北東の風。2026-12-22 に②の東風とともに追加)。
+  冷気層の型分け(2026-12-23 ユーザーの提案): 熊谷の寒気の層(下から続く北風の層)が600 m 以上ある時刻が半分以上の事例を、1 CAD型 / 2 総観規模の前線型 / 3 冬型など に分け、2 だけを外す(cold_types)。
   抜け = 空気が乾いているなどで風を測れない高さ。前後12時間に1つも観測がなければ装置の停止とみなし、抜けに数えない。
 除く期間: 2014-01-10 10時〜03-27 16時(熊谷と勝浦の両方の上空の観測がない。ユーザー判断 2026-12-22)。
 出力: <data>/profile_events.csv(old = 重なる今の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、nokat/nokum = 上空の観測がない時刻の割合。番号 no は、最初に採用したときの271事例の番号 event_numbers.csv を期間の重なりで引き継ぐ。どれにも重ならない、または2つに分かれた事例の短い方は新しい番号)
@@ -14,7 +14,7 @@ import kanto_grid as K
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, MISS_MAX = 20, 50, 6, .4
-COLD_H, COLD_SHARE = 1200, .5   # 寒冷前線型: 熊谷の寒気の層が北西寄りの風でこの高さ以上ある時刻が、事例のこの割合以上なら外す(北東寄りの風なら CAD なので外さない)
+COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 熊谷の寒気の層が厚い事例の型分け(cold_types)。総観規模の前線型だけを外す
 GAP = (pd.Timestamp('2014-01-10 10:00'), pd.Timestamp('2014-03-27 16:00'))
 
 
@@ -23,9 +23,14 @@ def shape_ok(f):
     ge = lambda s, a: (s >= a) | s.isna(); return ge(f.katm, 2) & ge(f.kum, 1) & ~(f.sfc >= 1) & ~(f.sfcu <= -1)
 
 
-def cold_front_share(f, E):
-    """事例の中で、熊谷の寒気の層が北西寄りの風で COLD_H m 以上ある時刻の割合(観測がない時刻は数えない)"""
-    g = ((f.dep >= COLD_H) & (f.cu > 0)).astype(float).where(f.dep.notna()); return np.array([g[a:b].mean() for a, b in zip(E.start, E.end)])
+def cold_types(D, f, E):
+    """熊谷の寒気の層が厚い事例(COLD_H m 以上の時刻が COLD_SHARE 以上。観測がない時刻は数えない)を分ける。
+    1 = CAD型(前線の両側の地上風の差が、南北より東西で大きい) / 2 = 総観規模の前線型(300〜3000 m の風向が反時計回りに TURN° 以上) / 3 = 冬型など(どちらでもない) / 0 = 厚くない
+    戻り値: 型、厚い時刻の割合、風向の回り(°、時計回りが正)、風の差の南風成分 dv と東風成分 de(毎時の一番長い線の、事例の中央値)"""
+    g = (f.dep >= COLD_H).astype(float).where(f.dep.notna()); q = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]].sort_values('len').groupby('t')[['dv', 'de']].last().reindex(f.index); o = []
+    for a, b in zip(E.start, E.end):
+        sh, tn, dv, de = g[a:b].mean(), f.turn[a:b].mean(), q.dv[a:b].median(), q.de[a:b].median(); o.append((0 if not sh >= COLD_SHARE else 1 if de > dv else 2 if tn <= -TURN else 3, round(sh, 2), round(tn), round(dv, 1), round(de, 1)))
+    return pd.DataFrame(o, columns=['ctype', 'cold_share', 'turn', 'dv', 'de'], index=E.index)
 
 
 def numbers(D, E):
@@ -68,7 +73,7 @@ if __name__ == '__main__':
     D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R['boso'] = boso_share(D); R = R[(R.boso <= .5) & (R.pct == 20) & (R.len >= 50) & ((R.dv >= 2) | (R.de >= 2))]
     out = (f.index >= GAP[0]) & (f.index <= GAP[1])
     E = events(shape_ok(f).values & np.asarray(f.index.isin(R.t)) & ~out, f.index, 6)
-    m = missing(D); ms = np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]); E['miss'] = ms.round(2); print('抜けの条件の前', len(E)); E = E[~(ms > MISS_MAX)].reset_index(drop=True); nw = cold_front_share(f, E); E['nwcold'] = nw.round(2); print('寒冷前線型の条件の前', len(E)); E = E[~(nw >= COLD_SHARE)].reset_index(drop=True)
+    m = missing(D); ms = np.array([m[a:b].mean() for a, b in zip(E.start, E.end)]); E['miss'] = ms.round(2); print('抜けの条件の前', len(E)); E = E[~(ms > MISS_MAX)].reset_index(drop=True); E = E.join(cold_types(D, f, E)); print('冷気層の型分けの前', len(E), E.ctype.value_counts().to_dict(), '外す(型2)', E.start[E.ctype == 2].dt.strftime('%Y-%m-%d').tolist()); E = E[E.ctype != 2].reset_index(drop=True)
     X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int)
