@@ -4,7 +4,7 @@
   - 格子(0.05°)の気温(格子法と同じ薄板スプライン補間。観測点から遠い格子は空)
   - 60地点の気温・風向・風速
   - 前線ライン: 温度傾度が上位20%(13.0 ℃/100 km)以上で 20 km 以上続く線。
-    事例の条件(長さ50 km以上・風の差2 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
+    事例の条件(長さ50 km以上・暖気側の海からの風1.5 m/s以上)を満たす線は ok=1(ビューアで太い黒線)、満たさない線は ok=0(細い点線)
   - 前線ラインを海岸の方向へ延ばした線(iso): kanto_extend.py の方法(黒線の気温の等温線を、温度傾度が冬の中央値
     6.8 ℃/100 km を下回るところか、補間した範囲の端(ほぼ海岸)までたどる)
   - 同じ線(TFP=0)のうち、温度傾度が上位10%(17.4 ℃/100 km)以上の部分(weak)。上位5%の線が途中で弱まって切れているところが
@@ -22,6 +22,7 @@ import numpy as np, pandas as pd
 from multiprocessing import Pool
 from PIL import Image
 from kanto_profile_events import is_boso
+import contourpy
 import kanto_grid as K
 from kanto_extend import extend
 from kanto_common import load_stations
@@ -65,6 +66,19 @@ def load_wp(D, hours):
     s = pd.concat(out); return s[~s.index.duplicated()]
 
 
+
+WLEV = (K.WIND_MIN, 3.0, 5.0)   # 風の成分の等値線 [m/s]。1.5 が前線ラインの条件の値
+
+
+def wind_contours(Z):
+    """格子の風の成分 Z(北・東へ向かう向きを正にそろえたもの)の等値線。[{v: 値, p: [[経度, 緯度], …]}, …]"""
+    c = contourpy.contour_generator(K.LON, K.LAT, np.ma.masked_invalid(Z), name='serial', corner_mask=True); o = []
+    for v in WLEV:
+        for s in c.lines(v):
+            if len(s) >= 4: o.append(dict(v=v, p=[[round(float(a), 3), round(float(b), 3)] for a, b in s]))
+    return o
+
+
 def frame(t):
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
@@ -87,7 +101,7 @@ def frame(t):
                        + [[round(q_[-1, 0] / K.KX + 140, 3), round(q_[-1, 1] / K.KY + 36, 3)]])
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]
-    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak, iso=iso)
+    return dict(t=t.strftime('%Y-%m-%d %H:%M'), g=q(g), T=q(T), ws=q(ws), wd=[None if not np.isfinite(v) else int(v) for v in wd], lines=lines, weak=weak, iso=iso, ws_=wind_contours(np.where(mask, V, np.nan)), we_=wind_contours(np.where(mask, -U, np.nan)))
 
 
 def init(a, b, c, w):

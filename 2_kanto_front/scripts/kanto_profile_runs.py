@@ -2,7 +2,7 @@
   ① 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s(南の型だけ)  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s 
   計算する時刻は、強さを後で変えられるように広めにとる(② < 2、③ ≥ 0。① は東の型で問わないので使わない。上空の観測がない時刻も入れる)
 しきい値 = 11〜3月の全格子・全時刻の上位 10・20・30・40%。30 km 以上の線を残す。
-出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、長さ、傾度、dv、de、位置、wv = 暖かい側の南風成分、nx・ny = 暖かい側を向く法線の平均)、profile_runs_cells.npz
+出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、長さ、傾度、dv、de、位置、wu・wv = 暖かい側の風(東向き・北向きが正)、nx・ny = 暖かい側を向く法線の平均)、profile_runs_cells.npz
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
 import sys, pickle
 from multiprocessing import Pool
@@ -55,7 +55,7 @@ def one(i):
     F = K.interp(xy, T[i], mask); V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask); G, TFP, nx, ny = K.gradients(F); out = []
     for p, th in zip(PCT, THR):
         for r in K.front_runs(G, TFP, nx, ny, V, th, 30, U=U):
-            c = np.unique(np.round((r['xy'][:, 1] - K.GY[0, 0]) / K.DY).astype(int) * K.GX.shape[1] + np.round((r['xy'][:, 0] - K.GX[0, 0]) / K.DX).astype(int)); out.append((H[i], p, r['len_km'], r['G_mean'], r['dv'], r['de'], r['conv'], r['lat'], r['lon'], r['wv'], r['nx'], r['ny'], c))
+            c = np.unique(np.round((r['xy'][:, 1] - K.GY[0, 0]) / K.DY).astype(int) * K.GX.shape[1] + np.round((r['xy'][:, 0] - K.GX[0, 0]) / K.DX).astype(int)); out.append((H[i], p, r['len_km'], r['G_mean'], r['dv'], r['de'], r['conv'], r['lat'], r['lon'], r['wu'], r['wv'], r['nx'], r['ny'], c))
     return out
 
 
@@ -65,4 +65,4 @@ if __name__ == '__main__':
     Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A
     THR = [threshold(D, p) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))
     with Pool(4) as p: R = [x for r in p.imap(one, range(len(H)), chunksize=32) for x in r]
-    d = pd.DataFrame([x[:12] for x in R], columns=['t', 'pct', 'len', 'G', 'dv', 'de', 'conv', 'lat', 'lon', 'wv', 'nx', 'ny']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(x[12]) for x in R], cells=np.concatenate([x[12] for x in R]).astype(np.int32)); print(len(d), d.groupby('pct').size().to_dict())
+    d = pd.DataFrame([x[:13] for x in R], columns=['t', 'pct', 'len', 'G', 'dv', 'de', 'conv', 'lat', 'lon', 'wu', 'wv', 'nx', 'ny']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(x[13]) for x in R], cells=np.concatenate([x[13] for x in R]).astype(np.int32)); print(len(d), d.groupby('pct').size().to_dict())
