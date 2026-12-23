@@ -51,7 +51,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>局地前線の191事例(11〜3月、2009/10〜2024/25。検出した207事例から、総観規模の前線などと判定した16事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
+<p>局地前線の216事例(11〜3月、2009/10〜2024/25。検出した207事例から、総観規模の前線などと判定した16事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
 </header>
 <main>
 <div>
@@ -69,7 +69,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(191事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="条件の試し"><option value="loose">前線が熊谷の北へ進むと加わる事例(11事例)</option></optgroup><optgroup label="先に確認したい事例"><option value="ks">前線がほぼ鹿島灘の海岸だけ(36事例)</option><option value="nw">新しい条件で加わった事例(82事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(17事例)</option><option value="ct3">冬型など(22事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(18事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(42事例)</option><option value="ex">総観規模の前線(16事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(216事例)"><option value="front">すべて</option><option value="stationary">停滞</option><option value="middle">中間</option><option value="moving">移動</option><option value="none">分類外</option></optgroup><optgroup label="先に確認したい事例"><option value="ks">前線がほぼ鹿島灘の海岸だけ(59事例)</option><option value="ad">海岸の風の条件で加わった事例(34事例)</option><option value="nw">以前の226事例にない事例(105事例)</option></optgroup><optgroup label="熊谷の冷気層が厚い事例"><option value="ct1">CAD型(38事例)</option><option value="ct3">冬型など(23事例)</option></optgroup><optgroup label="CAD"><option value="cad">前線と重なる CAD(33事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="外した事例"><option value="rm">今回の条件で外れた事例(9事例)</option><option value="ex">総観規模の前線(16事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -117,7 +117,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
-const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた', loose:'熊谷の北(試し)'};
+const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた'};
 const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
 const groupOf = e => e.cad ? 'cad' : FRONT.has(e.cls) ? 'front' : e.cls;   // 事例が入る分類のまとまり
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
@@ -292,8 +292,8 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
-  $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(191事例の前線 No.${e.fr.join('・')} と重なる)` : '(191事例の前線とは重ならない)') : ''}`;
-  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cls === 'loose' ? NOTE_LOOSE : e.cls === 'rm' ? NOTE_RM : e.ex ? NOTE_EX : $('cls').value.startsWith('ct') ? NOTE_CT : $('cls').value === 'ks' ? NOTE_KS : $('cls').value === 'nw' ? NOTE_NW : e.cad ? NOTE_CAD : NOTE;
+  $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(216事例の前線 No.${e.fr.join('・')} と重なる)` : '(216事例の前線とは重ならない)') : ''}`;
+  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cls === 'rm' ? NOTE_RM : e.ex ? NOTE_EX : $('cls').value.startsWith('ct') ? NOTE_CT : $('cls').value === 'ks' ? NOTE_KS : $('cls').value === 'nw' ? NOTE_NW : $('cls').value === 'ad' ? NOTE_AD : e.cad ? NOTE_CAD : NOTE;
   $('sl').value = fi;
 }
 
@@ -372,7 +372,7 @@ function fill() {
   sel.innerHTML = '';
   const list = M.events;
   for (const e of list) {
-    if (c === 'front' ? !FRONT.has(e.cls) : c === 'ct1' || c === 'ct3' ? !(e.ct === +c[2] && FRONT.has(e.cls)) : c === 'cad' || c === 'ks' || c === 'nw' ? !(e[c] && FRONT.has(e.cls)) : e.cls !== c) continue;
+    if (c === 'front' ? !FRONT.has(e.cls) : c === 'ct1' || c === 'ct3' ? !(e.ct === +c[2] && FRONT.has(e.cls)) : c === 'cad' || c === 'ks' || c === 'nw' || c === 'ad' ? !(e[c] && FRONT.has(e.cls)) : e.cls !== c) continue;
     const o = document.createElement('option');
     o.value = e.id;
     o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
@@ -441,15 +441,15 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の191事例。温度傾度が上位20%(13.0 ℃/100 km)以上の線が50 km以上続き、暖かい側の風が南風成分か東風成分で2 m/s以上強く、勝浦の上空(600〜1500 m)の南風が平均で2 m/s以上あり、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風がある状態が、6時間以上続いたもの。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
-const NOTE_KS = '前線の線がほとんど鹿島灘の海岸(北緯35.8°以北・東経140.35°以東)だけにある36事例(線のある時刻の半分以上)。海岸と内陸の気温差だけで出た線かもしれないので、先に目で確認するための一覧。解析からは外していない。8事例は CAD と重なる。目で確かめた10事例のうち、85・91・108・160は良さそう、127・174は微妙(30・168・183・270は条件の変更で外れた)。';
-const NOTE_LOOSE = '前線が熊谷の北側にある時刻だけ、熊谷の地上の風の条件を問わないようにすると加わる11事例(1121〜1131)。191事例には入っていない。';
-const NOTE_NW = '新しい条件で加わった82事例(以前の条件で見つかった226事例のどれとも重ならない)。大部分はまだ目で確認していない。総観規模の前線が混ざっている可能性がある。';
-const NOTE_RM = '条件で外れた42事例。理由は「熊谷の地上が東風(1 m/s以上)」(28事例)か「冷気層が厚く、上空へ向かって風向が反時計回りに30°以上回る(総観規模の前線型)」(14事例)。外してよいかを確かめるための一覧で、191事例には入っていない。';
+const NOTE = '局地前線の216事例。温度傾度が上位20%(13.0 ℃/100 km)以上の線が50 km以上続き、暖かい側の風が南風成分か東風成分で2 m/s以上強く、勝浦の上空(600〜1500 m)の南風が平均で2 m/s以上あり(銚子の東風成分が3 m/s以上の時刻は問わない)、熊谷の地上で南風も東風も吹いておらず(1 m/s未満)、熊谷の上空(900〜2700 m)に1 m/s以上の南風がある状態が、6時間以上続いたもの。さらに、半分以上の時刻で、館山か勝浦に3 m/s以上の北寄りでない風があるか、銚子に3 m/s以上の東風成分がある。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)と、上空の観測の抜けが平均40%を超える事例は除いた。閾値を試している途中の一覧で、スライドと図は前の条件の234事例のまま。';
+const NOTE_KS = '前線の線がほとんど鹿島灘の海岸(北緯35.8°以北・東経140.35°以東)だけにある59事例(線のある時刻の半分以上)。海岸と内陸の気温差だけで出た線かもしれないので、先に目で確認するための一覧。解析からは外していない。19事例は CAD と重なる。目で確かめた10事例のうち、85・91・108・160は良さそう、127・174・183は微妙(30・168・270は条件の変更で外れた)。';
+const NOTE_AD = '海岸の風の条件に変えて加わった34事例(前の一覧のどの事例とも重ならない)。銚子に3 m/s以上の東風成分がある時刻は、勝浦の上空の南風を問わないようにしたため。まだ目で確認していない。';
+const NOTE_NW = '新しい条件で加わった105事例(以前の条件で見つかった226事例のどれとも重ならない)。大部分はまだ目で確認していない。総観規模の前線が混ざっている可能性がある。';
+const NOTE_RM = '海岸の風の条件に変えて外れた9事例。前の一覧の局地前線のうち、今の条件を満たさないもの。外してよいかを確かめるための一覧で、216事例には入っていない。';
 const NOTE_CT = '熊谷の寒気の層(下から続く北風の層)が600 m以上ある時刻が半分以上の事例を、3つに分けたもの。CAD型 = 前線の両側の地上風の差が、南北より東西で大きい。総観規模の前線型 = 上空300〜3000 mの風向が、上へ向かって反時計回りに30°以上回る(外した)。冬型など = どちらでもない。冬型と確かめたわけではない。';
 const NOTE_EX = '外した16事例: 天気図と上空の風を見て、総観規模の前線と判断したものと、寒冷前線が関東に入る前の期間が6時間未満のもの。解析には使っていない。';
-const NOTE_CAD = 'CAD(18事例): 191事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
-const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、191事例と同じ条件(上位20%・50 km以上・風の差2 m/s以上)の線。番号は1001からで、191事例の番号とは別。';
+const NOTE_CAD = 'CAD(33事例): 216事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
+const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、216事例と同じ条件(上位20%・50 km以上・風の差2 m/s以上)の線。番号は1001からで、216事例の番号とは別。';
 async function loadList() {
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }

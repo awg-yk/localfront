@@ -3,14 +3,14 @@
 印: cls = 停滞・中間・移動(speed_events.csv)、分類外(速度が3時間分ない)、ex(外した。理由 ex)、cadoh(論文の CAD)。cad・cadp = CAD と重なる。nw = 以前の180事例(外したものを含む226)に重ならない。
   ks = 前線がほぼ鹿島灘の海岸だけにある(線のある時刻の半分以上で、どの線も半分より多くが 35.8°N 以北・140.35°E 以東)。
   ct = 熊谷の冷気層が厚い事例の型(1 CAD型、3 冬型など)。
-  rm = 条件を変える前の一覧(5つ目の引数)にあって、今の条件でなくなった事例(理由 ex。目で確かめるため)。
+  rm = 条件を変える前の一覧(5つ目の引数)にあって、今の条件でなくなった事例(理由 ex。目で確かめるため)。ad = その一覧(外したものを含む)のどの事例とも重ならない、今回加わった事例。
 使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer> [前の event_exclusions.csv]   (次に make_viewer_add_slp.py)"""
 import sys, json
 from multiprocessing import Pool
 import numpy as np, pandas as pd
 import kanto_grid as K, make_viewer_data as MV
 from kanto_profile_runs import threshold, flags
-from kanto_profile_events import front_lines, cold_types
+from kanto_profile_events import front_lines, sea_wind, SEA_SHARE
 
 
 def coast_only(D, X):
@@ -31,8 +31,11 @@ if __name__ == '__main__':
         if r.ctype: e['ct'] = int(r.ctype)
         J.append(e)
     if len(sys.argv) > 5:
-        B = pd.read_csv(sys.argv[5], parse_dates=['start', 'end']); B = B[~B.event.isin(X.event)]; ty = cold_types(D, flags(D), B)
-        for r, w in zip(B.itertuples(), ty.ctype): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='冷気層が厚く風向が反時計回り(総観規模の前線型)' if w == 2 else '熊谷の地上が東風'))
+        B = pd.read_csv(sys.argv[5], parse_dates=['start', 'end']); 
+        for e in J:
+            if e['cls'] != 'ex' and not ((B.start <= e['end']) & (B.end >= e['start'])).any(): e['ad'] = 1
+        B = B[~B.event.isin(X.event) & B.excluded.isna()]
+        for r, w in zip(B.itertuples(), sea_wind(flags(D), B)): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex='暖気側の海岸の風が弱いか北寄り' if w < SEA_SHARE else 'ほかの条件'))
     F = X[X.excluded.isna()]
     for i, r in enumerate(C.itertuples()): J.append(dict(id=1001 + i, start=r.start, end=r.end, cls='cadoh', act=None, fr=F.event[(F.start <= r.end) & (F.end >= r.start)].tolist()))
     H = [pd.date_range(e['start'] - MV.PAD * one, e['end'] + MV.PAD * one, freq='h') for e in J]; allh = sorted({t for x in H for t in x}); print('事例', len(J), '時刻', len(allh), flush=True)
@@ -48,4 +51,4 @@ if __name__ == '__main__':
         e.update(wp=int(bool(prof)), dur=int((e['end'] - e['start']) / one) + 1, start=f"{e['start']:%Y-%m-%d %H:%M}", end=f"{e['end']:%Y-%m-%d %H:%M}")
     M['events'] = J; M['thr'] = round(THR, 1)
     for k in ('thrw', 'thr_ewwarm'): M.pop(k, None)
-    json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); q = pd.DataFrame(J); print(q.cls.value_counts().to_dict(), {k: int(q[k].notna().sum()) for k in ('cad', 'nw', 'ks')}, 'CAD のうち前線と重なる', int(q.fr.map(lambda x: isinstance(x, list) and len(x) > 0).sum()))
+    json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); q = pd.DataFrame(J); print(q.cls.value_counts().to_dict(), {k: int(q[k].notna().sum()) for k in ('cad', 'nw', 'ks', 'ad') if k in q}, 'CAD のうち前線と重なる', int(q.fr.map(lambda x: isinstance(x, list) and len(x) > 0).sum()))

@@ -1,6 +1,6 @@
 """上下の風の形(①②③)を満たす時刻だけ、温度傾度のしきい値を緩めて前線の線を引き直す。
-  ① 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s 
-  計算する時刻は、強さを後で変えられるように広めにとる(① どこかで ≥ 2、② < 2、③ ≥ 0。上空の観測がない時刻も入れる)
+  ① 勝浦の上空600〜1500 m の平均の南風 ≥ 2 m/s(銚子の東風成分が 3 m/s 以上の時刻は問わない)  ② 熊谷の地上が南風でない(v < 1 m/s)  ③ 熊谷の上空900〜2700 m のどこかで南風 ≥ 1 m/s 
+  計算する時刻は、強さを後で変えられるように広めにとる(① どこかで ≥ 2、または銚子の東風成分 ≥ 3、② < 2、③ ≥ 0。上空の観測がない時刻も入れる)
 しきい値 = 11〜3月の全格子・全時刻の上位 10・20・30・40%。30 km 以上の線を残す。
 出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、長さ、傾度、dv、de、位置)、profile_runs_cells.npz
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
@@ -10,6 +10,7 @@ import numpy as np, pandas as pd
 import kanto_grid as K
 from kanto_common import load_stations
 PCT = (10, 20, 30, 40)
+SEA_S, SEA_E = 3, 3   # 暖気側の海岸の風(m/s): 南の型 = 館山か勝浦の風速、東の型 = 銚子の東風成分(2026-12-23)
 
 
 def threshold(D, pct=20):
@@ -44,9 +45,10 @@ def turning(P):
 
 
 def flags_of(P):
+    """sea_s = 南の型(館山か勝浦が SEA_S m/s 以上で、北寄りの風でない)の時刻、sea_e = 銚子の東風成分(m/s)"""
     dep, cu = cold_layer(P)
     mx = lambda s, a, b: P[[f'{s}_v{z}' for z in range(a, b + 1, 300)]].max(axis=1)
-    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu, turn=turning(P)))
+    return pd.DataFrame(dict(kat=mx('kat', 600, 1500), katm=P[[f'kat_v{z}' for z in range(600, 1501, 300)]].mean(axis=1), kat_low=P[['kat_v600', 'kat_v900']].mean(axis=1), kum=mx('kum', 900, 2700), kum_low=P[['kum_v300', 'kum_v600']].mean(axis=1), sfc=P.sfc_v, sfcu=P.sfc_u, dep=dep, cu=cu, turn=turning(P), sea_e=-P.cho_u, sea_s=((P.tat_ws >= SEA_S) & (P.tat_v >= 0)) | ((P.ktu_ws >= SEA_S) & (P.ktu_v >= 0))))
 
 
 def one(i):
@@ -58,7 +60,7 @@ def one(i):
 
 
 if __name__ == '__main__':
-    HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index[((f.kat >= 2) | f.kat.isna()) & ((f.kum >= 0) | f.kum.isna()) & ~(f.sfc >= 2)]; print('風の形を満たす時刻', len(H), '/', len(f))
+    HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index[((f.kat >= 2) | f.kat.isna() | (f.sea_e >= SEA_E)) & ((f.kum >= 0) | f.kum.isna()) & ~(f.sfc >= 2)]; print('風の形を満たす時刻', len(H), '/', len(f))
     A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd'))
     Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A
     THR = [threshold(D, p) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))

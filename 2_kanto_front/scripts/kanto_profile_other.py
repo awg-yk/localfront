@@ -7,9 +7,9 @@ from multiprocessing import Pool
 import numpy as np, pandas as pd
 import kanto_grid as K
 from kanto_common import load_stations
-from kanto_profile_hourly import table
+from kanto_profile_hourly import table, coast
 from kanto_profile_runs import flags_of, threshold
-from kanto_profile_events import missing_of, shape_ok, is_boso, MISS_MAX
+from kanto_profile_events import missing_of, shape_ok, sea_wind, is_boso, MISS_MAX, SEA_SHARE
 from kanto_profile_eval import events
 MONTHS = [4, 5, 6, 7, 8, 9, 10]
 
@@ -23,7 +23,7 @@ def one(i):
 
 if __name__ == '__main__':
     HP, SPT, D = sys.argv[1:4]; A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); idx = pd.date_range('2010-04-01', '2025-10-31 23:00', freq='h'); idx = idx[idx.month.isin(MONTHS)]
-    P = table(A['熊谷'], sorted(glob.glob(f'{D}/windprofiler/wp_20[12]*.csv.gz')), idx); f = flags_of(P); ok = shape_ok(f); H = idx[ok.values]; print('風の形を満たす時刻', len(H), '/', len(idx), flush=True)
+    P = table(A['熊谷'], sorted(glob.glob(f'{D}/windprofiler/wp_20[12]*.csv.gz')), idx).join(coast(A, idx)); f = flags_of(P); ok = shape_ok(f); H = idx[ok.values]; print('風の形を満たす時刻', len(H), '/', len(idx), flush=True)
     N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A; THR = threshold(D)
     on = np.zeros(len(H), bool)
     with Pool(4) as p:
@@ -31,4 +31,4 @@ if __name__ == '__main__':
             on[i] = r
             if i % 5000 == 0: print(i, flush=True)
     E = events(pd.Series(idx.isin(H[on])).values, idx, 6); m = missing_of(P); E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int); E['miss'] = [round(m[a:b].mean(), 2) for a, b in zip(E.start, E.end)]
-    print('抜けの条件の前', len(E)); E = E[~(E.miss > MISS_MAX) & ~E.miss.isna()]; E.to_csv(f'{D}/events_other.csv', index=False); print(len(E), E.start.dt.month.value_counts().sort_index().to_dict())
+    print('抜けの条件の前', len(E)); E = E[~(E.miss > MISS_MAX) & ~E.miss.isna() & (sea_wind(f, E) >= SEA_SHARE)]; E.to_csv(f'{D}/events_other.csv', index=False); print(len(E), E.start.dt.month.value_counts().sort_index().to_dict())
