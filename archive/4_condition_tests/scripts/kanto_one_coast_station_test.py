@@ -14,17 +14,17 @@ w = lambda s, v=SEA_S: (P[f'{s}_ws'] >= v) & (P[f'{s}_v'] >= 0)
 sh = lambda m: np.array([m[a:b].mean() for a, b in zip(S.start, S.end)])
 ov = lambda E, Q: np.array([bool(((Q.start <= b) & (Q.end >= a)).any()) for a, b in zip(E.start, E.end)], bool)
 X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); l = X.label.fillna(''); good = X[l.str.contains('局地前線に見える|^局地前線\\(|^CAD|暖域内の局地前線\\(|による局地前線|影響を受けた局地前線')]; bad = X[X.excluded.notna() | l.str.contains('難しい|局地前線ではない')]; TR = truth(D)
-O = {'館山か勝浦(今)': w('tat') | w('ktu'), '勝浦だけ 3 m/s': w('ktu'), '勝浦だけ 2.5 m/s': w('ktu', 2.5), '勝浦だけ 2 m/s': w('ktu', 2), '館山だけ 3 m/s': w('tat'), '条件なし': pd.Series(True, f.index)}; U = {}
+O = {'館山か勝浦(今)': w('tat') | w('ktu'), '勝浦だけ 3 m/s': w('ktu'), '勝浦だけ 2.5 m/s': w('ktu', 2.5), '勝浦だけ 2 m/s': w('ktu', 2), '館山だけ 3 m/s': w('tat'), '館山だけ 2.5 m/s': w('tat', 2.5), '館山だけ 2 m/s': w('tat', 2), '館山か勝浦 2 m/s': w('tat', 2) | w('ktu', 2), '条件なし': pd.Series(True, f.index)}; U = {}
 print('南の型(海岸の風の前)', len(S), ' 前線の時刻の欠測', {s: int(P[f'{s}_ws'].isna().sum()) for s in ('tat', 'ktu')})
 for k, m in O.items():
     s = S[sh(m) >= PE.SEA_SHARE].reset_index(drop=True); E = U[k] = PE.union({'南': s, '東': q['東']}); B = U['館山か勝浦(今)']; print(f"{k}: 南の型 {len(s)}、まとめて {len(E)} | 加わる {(~ov(E, B)).sum()} 消える {(~ov(B, E)).sum()} | 目で見た 良い {hit(E, good)}/{len(good)} 外した {hit(E, bad)}/{len(bad)} | " + ' '.join(f'{n} {hit(E, TR[n])}/{len(TR[n])}' for n in ('局地20', '違う10', '総観15', '日:前線', '日:違う', 'CADよい5', 'CAD85')))
 pd.set_option('display.width', 250); mean = lambda c, a, b: round(P[c][a:b].mean(), 1)
-for k in ('勝浦だけ 3 m/s', '勝浦だけ 2 m/s', '館山だけ 3 m/s'):
+for k in ('勝浦だけ 3 m/s', '勝浦だけ 2 m/s', '館山だけ 3 m/s', '館山だけ 2 m/s'):
     x = X[~ov(X, U[k])].copy()
     for s in ('tat', 'ktu'): x[s + '風速'] = [mean(f'{s}_ws', a, b) for a, b in zip(x.start, x.end)]; x[s + '南風'] = [mean(f'{s}_v', a, b) for a, b in zip(x.start, x.end)]; x[s + '西風'] = [mean(f'{s}_u', a, b) for a, b in zip(x.start, x.end)]
-    print('\n消える', k, len(x), ' 残した事例のうち', x.excluded.isna().sum()); print(x[['event', 'start', 'hours', 'lat', 'lon', 'tat風速', 'tat南風', 'tat西風', 'ktu風速', 'ktu南風', 'ktu西風', 'label', 'excluded']].to_string(index=False) if k != '館山だけ 3 m/s' else x[['event', 'start', 'lat', 'ktu風速', 'ktu南風', 'label']].to_string(index=False))
+    print('\n消える', k, len(x), ' 残した事例のうち', x.excluded.isna().sum()); print(x[['event', 'start', 'hours', 'lat', 'lon', 'tat風速', 'tat南風', 'tat西風', 'ktu風速', 'ktu南風', 'ktu西風', 'label', 'excluded']].to_string(index=False) if k[:2] == '勝浦' or '2 m' in k else x[['event', 'start', 'lat', 'ktu風速', 'ktu南風', 'label']].to_string(index=False))
 B = U['館山か勝浦(今)']
-for k in ('勝浦だけ 2 m/s', '条件なし'):
+for k in ('勝浦だけ 2 m/s', '館山だけ 2 m/s', '館山か勝浦 2 m/s', '条件なし'):
     x = U[k][~ov(U[k], B)].copy(); r = R.iloc[PE.front_lines(D)[3]].groupby('t')[['lat', 'lon', 'G']].mean()
     for s in ('tat', 'ktu'):
         for c in ('ws', 'v', 'u'): x[f'{s}_{c}'] = [mean(f'{s}_{c}', a, b) for a, b in zip(x.start, x.end)]
