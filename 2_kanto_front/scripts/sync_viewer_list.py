@@ -17,14 +17,12 @@ for e in M['events']:
 f=[e for e in M['events'] if e['cls'] in FR]; RM=sum(e['cls']=='rm' for e in M['events'])
 for e in M['events']:
     if 'fr' in e: q=X[X.excluded.isna()&(X.start<=e['end']+':00')&(X.end>=e['start']+':00')]; e['fr']=q.index.tolist()
-W=pd.read_csv(D+'wind_dir_events.csv').set_index('event')   # 風向のそろい方(archive/4_condition_tests/scripts/kanto_wind_dir_events.py)。cw = 暖気側、cc = 寒気側、dw = 確認用の印(1 = 暖気側が0.5未満、2 = 暖気側の地点が3つ未満で計算できない)
-for e in M['events']:
-    for k in ('cw','cc','dw'): e.pop(k,None)
-    if e['cls'] in FR and e['id'] in W.index:
-        q=W.loc[e['id']]; e.update({k:round(float(v),2) for k,v in (('cw',q.Cw),('cc',q.Cc)) if v==v}); d=2 if q.Cw!=q.Cw else 1 if q.Cw<.5 else 0
-        if d: e['dw']=d
+for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
+    for k in ('cw','cc','dw','ad','nw','ks','un'): e.pop(k,None)
+    if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
 json.dump(M,open('events.json','w'),ensure_ascii=False,separators=(',',':')); n=lambda k:sum(1 for e in f if e.get(k)); ty=lambda k:sum(1 for e in f if k in e.get('ty','')); N=len(f); ex=sum(e['cls']=='ex' for e in M['events'])
 s=open('index.html').read(); old=int(re.search(r'局地前線\((\d+)事例\)',s)[1]); s=s.replace(f'{old}事例',f'{N}事例')
-for pat,v in ((r'(判定した)\d+(事例を外した)',ex),(r'(人の判定で外した事例\()\d+(事例\))',ex),(r'(外した)\d+(事例: 天)',ex),(r'(以前の226事例にない事例\()\d+(事例\))',n('nw')),(r'(今回の条件で外れた事例\()\d+(事例\))',RM),(r'(変えて外れた)\d+(事例。)',RM),(r'(今回の条件で加わった事例\()\d+(事例\))',n('ad')),(r'(変えて加わった)\d+(事例\(前)',n('ad')),(r'(房総の決まりをなくして加わった事例\()\d+(事例\))',n('bo')),(r'(なくしたことで加わった)\d+(事例)',n('bo')),(r"(加わった)\d+(事例\(以前)",n('nw')),(r'(>南の型\()\d+(事例\))',ty('南')),(r'(>東の型\()\d+(事例\))',ty('東')),(r"('南の型\()\d+(事例\)=)",ty('南')),(r'(。東の型\()\d+(事例、CAD)',ty('東')),(r'(重なる CAD\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad')),(r'(CAD型\()\d+(事例\))',sum(e.get('ct')==1 for e in f)),(r'(冬型など\()\d+(事例\))',sum(e.get('ct')==3 for e in f)),(r'(風向がそろわない\()\d+(事例\))',sum(e.get('dw')==1 for e in f)),(r'(地点が足りない\()\d+(事例\))',sum(e.get('dw')==2 for e in f))):
+c=lambda k:sum(e['cls']==k for e in f)
+for pat,v in ((r'(検出した)\d+(事例から)',N+ex),(r'(天気図や上空の風を見て外した)\d+(事例)',ex),(r'(6時間続かなくなった)\d+(事例)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(先に見たい房総の前線\()\d+(事例\))',n('bo')),(r'(なくしたことで加わった)\d+(事例)',n('bo')),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(まだ目で確認していない)\d+(事例)',n('un')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(>南の型\()\d+(事例\))',ty('南')),(r'(>東の型\()\d+(事例\))',ty('東')),(r"('南の型\()\d+(事例\)=)",ty('南')),(r'(。東の型\()\d+(事例、CAD)',ty('東')),(r'(CAD と重なる\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad'))):
     s,k=re.subn(pat,rf'\g<1>{v}\g<2>',s); assert k==1,(pat,k)
-open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('nw','cad','ad','bo')},{k:ty(k) for k in '南東'},'外れた',RM)
+open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('cad','bo','un')},{k:ty(k) for k in '南東'},'外れた',RM)
