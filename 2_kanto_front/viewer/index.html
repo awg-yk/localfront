@@ -89,6 +89,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dt>事例の期間</dt><dd id="o-in">—</dd>
 <dt id="d-v">前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
+<dt>前線形成(ライン上の平均)</dt><dd id="o-ff">—</dd>
 <dt id="d-c">事例の分類</dt><dd id="o-c">—</dd>
 </dl>
 </section>
@@ -96,7 +97,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>表示</h2>
 <label style="display:block;margin-bottom:6px">背景 <select id="bg" style="margin-left:6px"><option value="relief" selected>標高</option><option value="std">地図(淡色地図)</option></select></label>
 <p class="note" style="margin:0 0 6px">標高: 灰色が濃いほど高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
-<label><input type="checkbox" id="c-f" checked> 気温の分布(補間)</label>
+<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="ff" selected>前線形成</option><option value="t">気温</option><option value="none">なし</option></select></label>
 <label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢印</label>
@@ -106,7 +107,8 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 格子法の前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-i" checked> 前線ラインを海岸まで延ばした線</label>
-<div style="margin-top:8px"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span>気温 (℃)</span><span id="t1"></span></div></div>
+<div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
+<div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成: 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1 ℃/100 km/時 未満と、弱めている所は塗らない。気温と風を10 kmの幅でならして計算(検出にはまだ使っていない)</div>
 <div class="key"><i></i>前線ライン(寒気側と暖気側の真ん中の気温の等温線と、海からの風 1.0 m/sの等値線の、真ん中を通る線。1地点に引っ張られないよう10 kmの幅でならし、20 kmまでの途切れはつなぐ。そのうち温度傾度 上位20% = 13.0 ℃/100 km以上で風の強い側が暖かい部分が、50 km以上続くところ。房総だけの線は除く)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="4" x2="32" y2="4" stroke="#1b7a3d" stroke-width="2.2"/><line x1="2" y1="10" x2="32" y2="10" stroke="#c2185b" stroke-width="2.2"/></svg>海からの風の等値線: 緑 = 南風成分(南の型の事例)、赤紫 = 東風成分(東の型の事例)。太い実線が前線ラインの目印になる1.0 m/s、細い実線が1.5 m/s、点線が0.5 m/s、破線が3・5 m/s</div>
@@ -152,7 +154,15 @@ function col(u) {
   }
   return STOPS[STOPS.length - 1][1];
 }
-$('cbar').style.background = `linear-gradient(90deg,${STOPS.map(([u, c]) => `rgb(${c}) ${u * 100}%`).join(',')})`;
+const grad = f => `linear-gradient(90deg,${Array.from({length: 21}, (_, i) => f(i / 20)).join(',')})`;
+// 前線形成の色(FF0〜FF1 ℃/100 km/時)
+const FF0 = 1, FF1 = 10, FFC = [[239, 237, 245], [158, 154, 200], [106, 61, 154], [63, 0, 125]];
+function fcol(u) { u = Math.max(0, Math.min(1, u)) * 3; const i = Math.min(2, Math.floor(u)); return FFC[i].map((c, k) => Math.round(c + (FFC[i + 1][k] - c) * (u - i))); }
+function legend() {
+  const m = $('shade').value; $('cbox').style.display = m === 'none' ? 'none' : '';
+  $('cbar').style.background = grad(u => `rgb(${m === 'ff' ? fcol(u) : col(u)})`); $('tn').textContent = m === 'ff' ? '前線形成 (℃/100 km/時)' : '気温 (℃)';
+  $('t0').textContent = m === 'ff' ? FF0 : range[0]; $('t1').textContent = m === 'ff' ? `${FF1} 以上` : range[1];
+}
 
 // ---- 海からの風の等値線。地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間して線を引く(scripts/kanto_grid.py の interp と同じ)
 const WLEV = [.5, 1, 1.5, 3, 5];                       // 引く値(m/s)。1.0 が前線ラインになる値
@@ -183,6 +193,44 @@ function windGrid(f, comp) {
   return Z;
 }
 function windLines(f, comp) { return gridLines(windGrid(f, comp), WLEV); }
+// ---- 前線形成 [℃/100 km/時] = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy) / |∇T|。気温と風は、検出と同じく10 km の幅のガウスでならす(scripts/kanto_front_line.py の smooth、archive の kanto_wind_index_test.py と同じ式)
+const DXK = .05 * WKX, DYK = .05 * WKY;
+function smooth10(Z) {
+  const ny = Z.length, nx = Z[0].length, S = Array(12).fill(0), c = M.cells.filter(([i, j]) => Z[i][j] != null);
+  for (const [i, j] of c) { const x = j, y = i, z = Z[i][j]; [1, x, y, x * x, x * y, y * y, z, x * z, y * z].forEach((v, k) => S[k] += v); }
+  const A = [[S[0], S[1], S[2], S[6]], [S[1], S[3], S[4], S[7]], [S[2], S[4], S[5], S[8]]];   // 平面の当てはめ
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) if (i !== k) { const g = A[i][k] / A[k][k]; for (let j = k; j < 4; j++) A[i][j] -= g * A[k][j]; }
+  const [a, b, d] = A.map((q, k) => q[3] / q[k]), pl = (i, j) => a + b * j + d * i;
+  const ker = s => { const n = Math.floor(4 * s + .5), w = []; for (let k = -n; k <= n; k++) w.push(Math.exp(-k * k / 2 / s / s)); const t = w.reduce((p, q) => p + q); return w.map(q => q / t); };
+  const kx = ker(10 / DXK), ky = ker(10 / DYK), rx = kx.length >> 1, ry = ky.length >> 1;
+  const conv = B => {
+    const C = B.map((_, i) => B[0].map((_, j) => { let t = 0; for (let k = -ry; k <= ry; k++) if (B[i + k]) t += ky[k + ry] * B[i + k][j]; return t; }));
+    return C.map(q => q.map((_, j) => { let t = 0; for (let k = -rx; k <= rx; k++) t += kx[k + rx] * (q[j + k] || 0); return t; }));
+  };
+  const N = conv(Z.map(q => q.map(v => v == null ? 0 : 1))), D = conv(Z.map((q, i) => q.map((v, j) => v == null ? 0 : v - pl(i, j))));
+  return Z.map((q, i) => q.map((v, j) => v == null ? null : pl(i, j) + D[i][j] / Math.max(N[i][j], 1e-9)));
+}
+function ffGrid(f) {
+  const v0 = windGrid(f, 'v'), e0 = windGrid(f, 'u'), t0 = M.lat.map(() => Array(M.lon.length).fill(null)); if (!v0 || !e0) return null;
+  M.cells.forEach(([i, j], k) => { if (f.g[k] != null) t0[i][j] = f.g[k] / 10; });
+  const T = smooth10(t0), V = smooth10(v0), U = smooth10(e0).map(q => q.map(v => v == null ? null : -v));   // windGrid の u は東風成分
+  const d = (Z, i, j, a, b) => { const p = Z[i + a] && Z[i + a][j + b], m = Z[i - a] && Z[i - a][j - b]; return p == null || m == null ? NaN : (p - m) / 2 / (a ? DYK : DXK); };
+  const O = M.lat.map(() => Array(M.lon.length).fill(null));
+  for (const [i, j] of M.cells) {
+    const Tx = d(T, i, j, 0, 1), Ty = d(T, i, j, 1, 0), F = -(Tx * Tx * d(U, i, j, 0, 1) + Tx * Ty * (d(V, i, j, 0, 1) + d(U, i, j, 1, 0)) + Ty * Ty * d(V, i, j, 1, 0)) / Math.max(Math.hypot(Tx, Ty), 1e-6) * 360;
+    if (Number.isFinite(F)) O[i][j] = F;
+  }
+  return O;
+}
+// 前線ラインの上の前線形成の平均
+function ffMean(f) {
+  let s = 0, n = 0; if (!f.ff) return null;
+  for (const L of f.lines) if (L.ok) for (const [lo, la] of L.p) {
+    const x = (lo - M.lon[0]) / .05, y = (la - M.lat[0]) / .05, j = Math.floor(x), i = Math.floor(y), q = [[i, j, (1 - x + j) * (1 - y + i)], [i, j + 1, (x - j) * (1 - y + i)], [i + 1, j, (1 - x + j) * (y - i)], [i + 1, j + 1, (x - j) * (y - i)]];
+    if (q.some(([a, b]) => !f.ff[a] || f.ff[a][b] == null)) continue; s += q.reduce((t, [a, b, w]) => t + w * f.ff[a][b], 0); n++;
+  }
+  return n ? s / n : null;
+}
 // 気温の等値線(1 ℃ ごと)。地図の色と同じ格子の気温から引く
 function tempLines(f) {
   const Z = M.lat.map(() => Array(M.lon.length).fill(null)); let a = Infinity, b = -Infinity;
@@ -224,18 +272,19 @@ function draw() {
   cx.drawImage(img, view.x0, view.y0, W / view.s, H / view.s, 0, 0, W, H);
   if (!cur) return;
   const f = cur.frames[fi], d = view.dpr;
-  if ($('c-f').checked) {
+  const SH = $('shade').value; if (f.ff === undefined) f.ff = ffGrid(f);
+  if (SH !== 'none') {
     // 格子を別のキャンバスに不透明で塗り、まとめて半透明で重ねる(セルの境目に筋が出ないように)
     const off = draw.off || (draw.off = document.createElement('canvas'));
     off.width = W; off.height = H; const ox = off.getContext('2d'), hl = .025;
     M.cells.forEach(([i, j], k) => {
-      const v = f.g[k]; if (v == null) return;
+      const v = SH === 'ff' ? f.ff && f.ff[i][j] : f.g[k]; if (v == null || (SH === 'ff' && v < FF0)) return;
       const lon = M.lon[j], lat = M.lat[i];
       const [ax, ay] = P(lon - hl, lat + hl), [bx, by] = P(lon + hl, lat - hl);
-      ox.fillStyle = `rgb(${col((v / 10 - range[0]) / (range[1] - range[0]))})`;
+      ox.fillStyle = `rgb(${SH === 'ff' ? fcol((v - FF0) / (FF1 - FF0)) : col((v / 10 - range[0]) / (range[1] - range[0]))})`;
       ox.fillRect(Math.floor(ax), Math.floor(ay), Math.ceil(bx - ax) + 1, Math.ceil(by - ay) + 1);
     });
-    cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
+    cx.globalAlpha = SH === 'ff' ? .75 : .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
   }
   // 気温の等値線(1 ℃ ごと。5 ℃ ごとに太く、2 ℃ ごとに数字)
   if ($('c-tc').checked) {
@@ -350,6 +399,7 @@ function draw() {
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
   $('o-c').textContent = `${CLS[e.cls]}${e.ty ? `・${e.ty === '南東' ? '南の型と東の型' : e.ty + 'の型'}` : ''}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(263事例の前線 No.${e.fr.join('・')} と重なる)` : '(263事例の前線とは重ならない)') : ''}`;
   $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.cls === 'rm' ? NOTE_RM : e.ex ? NOTE_EX : $('cls').value.startsWith('ct') ? NOTE_CT : $('cls').value.startsWith('ty') ? NOTE_TY : $('cls').value.startsWith('dw') ? NOTE_DW : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'nw' ? NOTE_NW : e.cad ? NOTE_CAD : NOTE;
+  const ffm = ffMean(f); $('o-ff').textContent = ffm == null ? '—' : `${ffm.toFixed(1)} ℃/100 km/時`;
   $('sl').value = fi;
 }
 
@@ -455,7 +505,7 @@ async function load(id) {
   const vals = d.frames.flatMap(f => f.g.filter(v => v != null)).sort((a, b) => a - b);
   const q = p => vals[Math.floor(p * (vals.length - 1))] / 10;
   range = [Math.floor(q(.02)), Math.ceil(q(.98))]; if (range[1] - range[0] < 4) range[1] = range[0] + 4;
-  $('t0').textContent = range[0]; $('t1').textContent = range[1];
+  legend();
   $('sl').max = d.frames.length - 1;
   const ins = d.frames.map((f, i) => f.in ? i : -1).filter(i => i >= 0), n = d.frames.length - 1;
   $('band').style.display = ins.length ? '' : 'none';
@@ -488,7 +538,8 @@ $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
-['c-f', 'c-tc', 'c-p', 'c-ps', 'c-w', 'c-wc', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
+$('shade').addEventListener('change', () => { legend(); draw(); });
+['c-tc', 'c-p', 'c-ps', 'c-w', 'c-wc', 'c-t', 'c-n', 'c-g', 'c-i'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
