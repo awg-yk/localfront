@@ -73,6 +73,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
+<form id="nof" class="row" style="margin-top:8px"><label for="no">番号で開く</label><input id="no" inputmode="numeric" placeholder="例 177" style="width:6em;padding:8px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line)"><button>開く</button><span class="note" id="nomsg" role="status"></span></form>
 </section>
 <section>
 <h2>再生</h2>
@@ -125,7 +126,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
 const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた'};
 const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
-const groupOf = e => e.cad ? 'cad' : FRONT.has(e.cls) ? 'front' : e.cls;   // 事例が入る分類のまとまり
+const groupOf = e => FRONT.has(e.cls) ? 'front' : e.cls === 'ex' || e.cls === 'rm' ? 'out' : e.cls;
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
 let M, img, cur = null, fi = 0, timer = null, range = [0, 10], view = null;
 const cache = new Map();
@@ -476,15 +477,19 @@ function drawProf() {
 function fill() {
   const c = $('cls').value, sel = $('ev'), keep = sel.value;
   sel.innerHTML = '';
-  const list = M.events;
+  const list = [...M.events].sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : a.id - b.id);   // 古い順。冬ごとに区切る
+  let g = null, w0 = '';
   for (const e of list) {
     const fr = FRONT.has(e.cls);
     if (!(c === 'front' ? fr : c === 'tyS' || c === 'tyE' ? fr && (e.ty || '').includes(c === 'tyS' ? '南' : '東') : c === 'cad' || c === 'bo' || c === 'un' ? fr && e[c] : c === 'out' ? e.cls === 'ex' || e.cls === 'rm' : e.cls === c)) continue;
     const o = document.createElement('option');
     o.value = e.id;
-    o.textContent = `No.${e.id} ${e.start.slice(0, 13)}時〜 ${e.dur}h ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
-    sel.append(o);
+    o.textContent = `${e.start.slice(0, 10)} ${e.start.slice(11, 13)}時〜 No.${e.id} ${e.dur}時間 ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
+    const y = +e.start.slice(0, 4) - (+e.start.slice(5, 7) < 7), w = `${y}/${String(y + 1).slice(2)}年の冬`;
+    if (w !== w0) { g = document.createElement('optgroup'); g.label = w0 = w; sel.append(g); }
+    g.append(o);
   }
+  for (const q of sel.children) q.label += `(${q.children.length}事例)`;
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
 }
 
@@ -535,6 +540,7 @@ $('pf').addEventListener('click', () => { stop(); step(-1); });
 $('nf').addEventListener('click', () => { stop(); step(1); });
 $('spd').addEventListener('change', () => { if (timer) { stop(); play(); } });
 $('sl').addEventListener('input', e => { stop(); fi = +e.target.value; draw(); });
+$('nof').addEventListener('submit', x => { x.preventDefault(); const e = M.events.find(q => q.id === +$('no').value); $('nomsg').textContent = e ? '' : 'この番号の事例はありません'; if (e) load(e.id); });
 $('ev').addEventListener('change', e => load(+e.target.value));
 $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) load(+$('ev').value); });
 $('pe').addEventListener('click', () => moveEvent(-1));
