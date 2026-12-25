@@ -60,7 +60,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <section id="profsec" style="margin-top:16px">
 <h2>上空の風(ウィンドプロファイラ。風だけを測る装置で、気温はない)。横軸が時刻、縦軸が高さ</h2>
 <div style="max-width:360px"><div style="height:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgb(104,156,222),#fff,rgb(238,122,106))"></div>
-<div class="ticks"><span>北風 10 m/s</span><span>色 = 南北の風の強さ</span><span>南風 10 m/s</span></div></div>
+<div class="ticks"><span>北風が強い</span><span>南北の風が弱い</span><span>南風が強い</span></div></div>
 <div id="profs"></div>
 <p class="note" id="profnote"></p>
 </section>
@@ -411,7 +411,7 @@ function drawProf() {
     box.innerHTML = ''; $('profnote').textContent = 'この事例の時刻には、ウィンドプロファイラのデータがありません(2014年1〜2月はもとのデータがほぼ欠けています)。';
     return;
   }
-  $('profnote').textContent = '背景の色は南北の風(赤 = 南風、青 = 北風)、矢羽根は風向と風速(マスが狭いときは1つおきなどに間引く)。一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
+  $('profnote').textContent = '背景の色は風の南北の成分(青 = 北風、赤 = 南風。濃いほど強く、10 m/s以上は同じ濃さ。真東・真西の風は白)、矢羽根は風向と風速(マスが狭いときは1つおきなどに間引く)。一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
   const keys = Object.keys(cur.prof);
   if (box.dataset.ev !== String(cur.id)) {
     box.innerHTML = '';
