@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>関東の局地前線 事例ビューア</title>
-<meta name="claude:search" content="関東平野の局地前線の事例を1時間ごとに再生する地図ビューア。事例を選ぶと、補間した気温の分布、アメダス地点の風の矢印と気温、検出した前線ラインが地図の上にアニメーションで表示され、ウィンドプロファイラの上空の風が時間高度断面で並ぶ。再生・コマ送り・事例の切り替えができる、気象の天気図アニメーションのような道具。">
+<meta name="claude:search" content="関東平野の局地前線の事例を1時間ごとに再生する地図ビューア。事例を選ぶと、補間した気温の分布、アメダス地点の風の矢羽根と気温、検出した前線ラインが地図の上にアニメーションで表示され、ウィンドプロファイラの上空の風が時間高度断面で並ぶ。再生・コマ送り・事例の切り替えができる、気象の天気図アニメーションのような道具。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +42,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .key{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px}
 .key i{display:inline-block;flex:none;width:34px;height:0;border-top:4px solid #111}
+.key svg{flex:none}
 .key i.d{border-top:2px dashed #111}
 .note{font-size:12px;color:var(--mute);margin:0}
 .note a{color:inherit}
@@ -51,14 +52,14 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>局地前線の300事例(11〜3月、2009/10〜2024/25。海からの風と前線の線で検出した316事例から、天気図などで総観規模の前線などと判定した事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢印が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
+<p>局地前線の300事例(11〜3月、2009/10〜2024/25。海からの風と前線の線で検出した316事例から、天気図などで総観規模の前線などと判定した事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢羽根が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
 </header>
 <main>
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div></div>
 <section id="profsec" style="margin-top:16px">
-<h2>上空の風(ウィンドプロファイラ。風だけを測る装置で、気温はない)。横軸が時刻、縦軸が高さ。矢印が風の向き</h2>
-<div style="max-width:360px"><div style="height:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgb(49,104,189),#fff,rgb(215,48,39))"></div>
+<h2>上空の風(ウィンドプロファイラ。風だけを測る装置で、気温はない)。横軸が時刻、縦軸が高さ</h2>
+<div style="max-width:360px"><div style="height:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgb(104,156,222),#fff,rgb(238,122,106))"></div>
 <div class="ticks"><span>北風 10 m/s</span><span>色 = 南北の風の強さ</span><span>南風 10 m/s</span></div></div>
 <div id="profs"></div>
 <p class="note" id="profnote"></p>
@@ -101,7 +102,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数</option><option value="none">なし</option></select></label>
 <label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
-<label><input type="checkbox" id="c-w" checked> 風の矢印</label>
+<label><input type="checkbox" id="c-w" checked> 風の矢羽根</label>
 <label><input type="checkbox" id="c-tc" checked> 気温の等値線(1 ℃ ごと)</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
@@ -111,7 +112,8 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div class="key"><i></i>前線ライン(前線形成関数の帯の、真ん中の気温の等温線。そのうち前線形成関数が1 ℃/100 km/時以上で、温度傾度が上位20% = 13.0 ℃/100 km以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
-<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="26" y2="7" stroke="#111" stroke-width="2"/><path d="M32 7 L24 3 L24 11Z" fill="#111"/></svg>風(矢印の長さ = 風速、5 m/s で約30 px)</div>
+<div class="key"><canvas id="bkey" width="1" height="1" style="flex:none;width:150px;height:44px" role="img" aria-label="矢羽根の見本。短い羽根が1、長い羽根が2、三角が10メートル毎秒"></canvas></div>
+<p class="note">風の矢羽根(地図と上空の風で共通): 短い羽根 = 1 m/s、長い羽根 = 2 m/s、三角 = 10 m/s を足した値。羽根の付いた側から、反対の端へ向かって吹く。丸は0.5 m/s未満。天気図の矢羽根(ノット)とは目盛りが違う。</p>
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイル)。気温・風: 気象庁アメダス時別値。</p>
 </section>
 </aside>
@@ -329,18 +331,9 @@ function draw() {
   M.st.forEach((s, k) => {
     const [x, y] = P(s.lon, s.lat), ws = f.ws[k], wd = f.wd[k], T = f.T[k];
     if ($('c-w').checked && ws != null) {
-      if (ws === 0 || wd == null) {
+      if (ws < 5 || wd == null) {
         cx.beginPath(); cx.arc(x, y, 3.5 * d, 0, 7); cx.strokeStyle = '#111'; cx.lineWidth = 1.5 * d; cx.stroke();
-      } else {
-        const a = (wd + 180) * Math.PI / 180, len = Math.min(ws / 10 * 6, 70) * d; // ws in 0.1 m/s, 6 px per m/s
-        const ex = x + Math.sin(a) * len, ey = y - Math.cos(a) * len;
-        cx.strokeStyle = '#111'; cx.fillStyle = '#111'; cx.lineWidth = 1.8 * d;
-        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(ex, ey); cx.stroke();
-        const h = 6 * d, b = .45;
-        cx.beginPath(); cx.moveTo(ex, ey);
-        cx.lineTo(ex - h * Math.sin(a - b), ey + h * Math.cos(a - b));
-        cx.lineTo(ex - h * Math.sin(a + b), ey + h * Math.cos(a + b)); cx.closePath(); cx.fill();
-      }
+      } else barb(cx, x, y, wd * Math.PI / 180, ws / 10, 27 * d, 1.6 * d);
     }
     cx.beginPath(); cx.arc(x, y, 2.2 * d, 0, 7); cx.fillStyle = '#111'; cx.fill();
     if ($('c-t').checked && T != null) {
@@ -382,27 +375,61 @@ function draw() {
 // 南北の風の色(-10〜+10 m/s、青〜白〜赤)
 function vcol(v) {
   const u = Math.max(-1, Math.min(1, v / 10));
-  const a = [255, 255, 255], b = u > 0 ? [215, 48, 39] : [49, 104, 189], t = Math.abs(u);
+  const a = [255, 255, 255], b = u > 0 ? [238, 122, 106] : [104, 156, 222], t = Math.abs(u);
   return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * t))})`;
 }
+// 矢羽根: (x, y) から風上へ軸をのばし、風上の端から 三角10・長い羽根2・短い羽根1 m/s を並べる(北半球の向き: 風上を向いて右側)。a = 風向(北から時計回り、rad)
+function barb(g, x, y, a, sp, len, lw) {
+  const N = Math.round(sp), need = Math.floor(N / 10) * 1.85 + Math.ceil(N % 10 / 2);   // 羽根が多いときは間をつめて、軸の中に収める
+  const ax = Math.sin(a), ay = -Math.cos(a), px = -ay, py = ax, gap = len * Math.min(.16, .95 / need), h = len * .42, lean = len * .13;
+  const at = (s, o) => [x + ax * s + px * o, y + ay * s + py * o];
+  let n = N, s = len;
+  g.strokeStyle = g.fillStyle = '#111'; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x, y); g.lineTo(...at(len, 0)); g.stroke();
+  for (; n >= 10; n -= 10) { g.beginPath(); g.moveTo(...at(s, 0)); g.lineTo(...at(s, h)); g.lineTo(...at(s - gap * 1.3, 0)); g.closePath(); g.fill(); s -= gap * 1.3 + gap * .55; }
+  if (n === 1 && s === len) s -= gap;   // 1 m/s だけのときは、端から少し内側に付ける
+  for (; n >= 2; n -= 2) { g.beginPath(); g.moveTo(...at(s, 0)); g.lineTo(...at(s + lean, h)); g.stroke(); s -= gap; }
+  if (n >= 1) { g.beginPath(); g.moveTo(...at(s, 0)); g.lineTo(...at(s + lean * .5, h * .5)); g.stroke(); }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+}
+function drawKey() {
+  const c = $('bkey'), r = window.devicePixelRatio || 1; c.width = 150 * r; c.height = 44 * r;
+  const g = c.getContext('2d'); g.scale(r, r); g.fillStyle = '#fff'; g.fillRect(0, 0, 150, 44);
+  [1, 2, 5, 13].forEach((v, i) => { barb(g, 32 + i * 37, 13, -Math.PI / 2, v, 26, 1.5); g.fillStyle = '#111'; g.font = '11px Geist, sans-serif'; g.textAlign = 'center'; g.fillText(v + ' m/s', 19 + i * 37, 36); });
+}
+// 上空の風の1マス(時刻 i、段 r。0 = 地上)の東西・南北成分 [m/s]
+function cell(pr, i, r) {
+  const f = cur.frames[i];
+  if (r > 0) return pr.u[i][r - 1] == null ? null : [pr.u[i][r - 1] / 10, pr.v[i][r - 1] / 10];
+  const ws = f.ws[pr.k], wd = f.wd[pr.k], a = wd * Math.PI / 180;
+  return ws === 0 ? [0, 0] : ws == null || wd == null ? null : [-ws / 10 * Math.sin(a), -ws / 10 * Math.cos(a)];
+}
+const PL = 44, PT = 14, RH = 26;   // 上空の風の図の左・上の余白、1段の高さ
 function drawProf() {
   const box = $('profs');
   if (!cur || !cur.prof) {
     box.innerHTML = ''; $('profnote').textContent = 'この事例の時刻には、ウィンドプロファイラのデータがありません(2014年1〜2月はもとのデータがほぼ欠けています)。';
     return;
   }
-  $('profnote').textContent = '一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
+  $('profnote').textContent = '背景の色は南北の風(赤 = 南風、青 = 北風)、矢羽根は風向と風速、右の数字は風速(m/s。マスが狭い長い事例やスマートフォンでは、数字を省き、矢羽根も1つおきなどに間引く)。一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
   const keys = Object.keys(cur.prof);
   if (box.dataset.ev !== String(cur.id)) {
     box.innerHTML = '';
     for (const jp of keys) {
       const p = document.createElement('p'); p.className = 'pl'; p.textContent = jp;
+      const o = document.createElement('span'); o.className = 'note'; o.style.marginLeft = '10px'; o.textContent = 'マスに触れると風速を数字で表示'; p.append(o);
       const c = document.createElement('canvas'); c.className = 'pc'; c.dataset.st = jp;
-      c.addEventListener('click', ev => {
-        const r = c.getBoundingClientRect(), L = 44, W = r.width - L - 8, n = cur.frames.length;
-        const k = Math.floor((ev.clientX - r.left - L) / W * n);
-        if (k >= 0 && k < n) { stop(); fi = k; draw(); }
-      });
+      const pick = ev => {   // 触れたマスの時刻と段
+        const r = c.getBoundingClientRect(), n = cur.frames.length;
+        return [Math.floor((ev.clientX - r.left - PL) / (r.width - PL - 8) * n), cur.ph.length - Math.floor((ev.clientY - r.top - PT) / RH)];
+      };
+      const say = ev => {
+        const [i, r] = pick(ev); if (i < 0 || i >= cur.frames.length || r < 0 || r > cur.ph.length) return;
+        const q = cell(cur.prof[jp], i, r), sp = q && Math.hypot(...q);
+        o.textContent = `${+cur.frames[i].t.slice(11, 13)}時 ${r ? `高さ ${(cur.ph[r - 1] / 1000).toFixed(1)} km` : '地上'}: ${!q ? '欠測' : sp < .3 ? '静穏' : `${D16[Math.round((Math.atan2(-q[0], -q[1]) * 180 / Math.PI + 360) / 22.5) % 16]} ${sp.toFixed(1)} m/s`}`;
+      };
+      c.addEventListener('pointermove', say);
+      c.addEventListener('click', ev => { say(ev); const [k] = pick(ev); if (k >= 0 && k < cur.frames.length) { stop(); fi = k; draw(); } });
       box.append(p, c);
     }
     box.dataset.ev = String(cur.id);
@@ -410,32 +437,27 @@ function drawProf() {
   const n = cur.frames.length, H = cur.ph, rows = H.length + 1;
   for (const c of box.querySelectorAll('canvas')) {
     const pr = cur.prof[c.dataset.st], dpr = window.devicePixelRatio || 1;
-    const Wc = box.clientWidth || 600, rh = 18, top = 10, L = 44, bottom = 22, Hc = top + rows * rh + bottom;
+    const Wc = box.clientWidth || 600, rh = RH, top = PT, L = PL, bottom = 22, Hc = top + rows * rh + bottom;
     c.width = Wc * dpr; c.height = Hc * dpr; c.style.height = Hc + 'px';
     const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, Wc, Hc);
-    const W = Wc - L - 8, cw = W / n;
+    const W = Wc - L - 8, cw = W / n, step = Math.ceil(21 / cw);   // 時刻が多くてマスが狭いときは、矢羽根を1つおきなどに間引く(色は全部)
     const css = getComputedStyle(document.body).color;
     // 事例の期間
     cur.frames.forEach((f, i) => { if (f.in) { g.fillStyle = '#ff4f00'; g.fillRect(L + i * cw, 2, cw + .5, 5); } });
     for (let i = 0; i < n; i++) {
-      const f = cur.frames[i];
       for (let r = 0; r < rows; r++) {
-        let u = null, v = null;
-        if (r === 0) {
-          const ws = f.ws[pr.k], wd = f.wd[pr.k];
-          if (ws != null && wd != null) { const a = wd * Math.PI / 180; u = -ws / 10 * Math.sin(a); v = -ws / 10 * Math.cos(a); }
-          else if (ws === 0) { u = 0; v = 0; }
-        } else if (pr.u[i][r - 1] != null) { u = pr.u[i][r - 1] / 10; v = pr.v[i][r - 1] / 10; }
+        const q = cell(pr, i, r); if (!q) continue;
         const x = L + i * cw, y = top + (rows - 1 - r) * rh;
-        if (v == null) continue;
-        g.fillStyle = vcol(v); g.fillRect(x, y, cw + .5, rh + .5);
-        const sp = Math.hypot(u, v); if (sp < .3) continue;
-        const len = Math.min(cw, rh) * .45 * Math.min(1, .4 + sp / 15), cx_ = x + cw / 2, cy_ = y + rh / 2;
-        const ex = cx_ + u / sp * len, ey = cy_ - v / sp * len, sx = cx_ - u / sp * len, sy = cy_ + v / sp * len;
-        g.strokeStyle = '#111'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
-        const a = Math.atan2(ey - sy, ex - sx), h = 4;
-        g.fillStyle = '#111'; g.beginPath(); g.moveTo(ex, ey);
-        g.lineTo(ex - h * Math.cos(a - .5), ey - h * Math.sin(a - .5)); g.lineTo(ex - h * Math.cos(a + .5), ey - h * Math.sin(a + .5)); g.fill();
+        g.fillStyle = vcol(q[1]); g.fillRect(x, y, cw + .5, rh + .5);
+      }
+    }
+    for (let i = 0; i < n; i += step) {
+      for (let r = 0; r < rows; r++) {
+        const q = cell(pr, i, r); if (!q) continue;
+        const sp = Math.hypot(...q), a = Math.atan2(-q[0], -q[1]), len = 19, num = cw >= 38, x = L + (i + .5) * cw - (num ? 8 : 0), y = top + (rows - .5 - r) * rh;
+        if (num) { g.fillStyle = '#111'; g.font = '600 11px Geist, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(Math.round(sp), L + (i + 1) * cw - 3, y + .5); }   // マスが広いときは風速の数字も書く
+        if (sp < .5) { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.strokeStyle = '#111'; g.lineWidth = 1.1; g.stroke(); continue; }
+        barb(g, x - Math.sin(a) * len / 2, y + Math.cos(a) * len / 2, a, sp, len, 1.1);
       }
     }
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.strokeRect(L, top, W, rows * rh);
@@ -550,6 +572,7 @@ const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wra
   try {
     if (!(await loadList())) return;
   } catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return; }
+  drawKey();
   img = new Image();
   img.onload = () => {
     setupView();
