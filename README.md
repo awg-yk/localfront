@@ -14,12 +14,13 @@
 - 答え合わせ(天気図などの判定。300事例): 局地前線 19/20、局地前線ではない 0/10、総観規模の前線 1/15。自動の検出(316)だけでは 19/20・3/10・8/15。
 - CAD は分けない(300事例のうち34事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
 - **以前の条件(上位5%、226事例)のまま**のもの: 観測点を抜く試し(助言①)、風の条件の比べ(助言③)、条件を切り替えるページ(`3_explorer/`)。
+- **関東の10分値は扱わない**(2026-12-25)。前線の位置と速さは時別値だけで求める。10分値は、羽田・成田の風向急変の統計だけに使う。試した結果は `archive/7_10min/`。
 - 残る課題: 257事例は目で未確認(2022年10月以降の48事例は天気図も手元にない)。**73事例は前線の線がほぼ鹿島灘の海岸だけ**(97%は大島が北寄りの風。北東の風の型)。観測点を抜く試しを今の条件でやり直していない。
 
 ## フォルダ
 | フォルダ | 中身 |
 |---|---|
-| `data/` | 元データの ZIP(羽田・成田の10分値、関東の時別値、関東の10分値 2023/24冬 など) |
+| `data/` | 元データの ZIP(羽田・成田の10分値、関東の時別値、関東の10分値 2023/24冬(今は使わない)など) |
 | `1_haneda_narita/` | 第1段階(完了): 羽田・成田の風向急変の統計。まとめは `REPORT.md` |
 | `2_kanto_front/` | **第2段階(進行中): 関東の局地前線。今の方法だけを置く** |
 | `3_explorer/` | 条件を変えながら結果を見るページと、そのデータを作るスクリプト |
@@ -45,7 +46,6 @@
 | スクリプト | 役目 |
 |---|---|
 | `kanto_hourly_load.py` | 関東の時別値の ZIP → キャッシュ(pickle) |
-| `kanto_10min_load.py` | 関東の10分値(2023/24冬) |
 | `slp_load.py`、`station_pressure_load.py` | 海面気圧(`slp_hourly.csv.gz` など)、前橋・銚子の現地気圧 |
 | `windprofiler_load.py` | ウィンドプロファイラ → `data/windprofiler/` |
 
@@ -100,15 +100,13 @@
 | `kanto_stall_terrain.py` | 停滞しやすい所と地形 | `stall_terrain_*` |
 | `kanto_onset.py` | 動き出す前の様子 | `onset_*` |
 | `kanto_ew_motion.py`、`kanto_ew_passage.py` | 西側と東側の動き方 | `ew_*` |
-| `kanto_passage_speed_hourly.py`、`kanto_speed_hist.py`、`kanto_speed_compare.py` | 地点を通った時刻から出す速さ(方法2)と、分布の比べ | `passage*_hourly.csv`、`speed_hist.csv` |
-| `kanto_speed_10min.py` | 10分値と時別値の速さの比べ | `speed_10min*` |
+| `kanto_passage_speed_hourly.py`、`kanto_speed_compare.py` | 地点を通った時刻から出す速さ(方法2)と、分布の比べ | `passage*_hourly.csv` |
 | `kanto_speed_drivers.py` | 前線を動かす風 | `speed_drivers_hourly.csv` |
 
 ### 6. 空港・藤部の方法・上空の風・天気図
 | スクリプト | 役目 | 結果 |
 |---|---|---|
 | `kanto_airport_share.py` | 空港の風向急変のうち、事例の期間中の割合 | `airport_share.md` |
-| `kanto_airport_arrival.py` | 空港に前線が来る時刻と速さ | `airport_arrival*`、`airport_passages.csv` |
 | `kanto_missed_fronts.py` | 時別値で見逃す急変 △ | `missed_fronts*` |
 | `kanto_fujibe.py`、`kanto_crossing.py` | 藤部 (1992) の方法との比べ(標高150 m未満の55地点) | `fujibe_*`、`crossing_*` |
 | `windprofiler_criterion.py`、`windprofiler_compare.py`、`windprofiler_case_plot.py` | 上空の風との比べ(しきい値の比べは以前の条件 △) | `wp_compare*`、図 `5_windprofiler/` |
