@@ -24,3 +24,6 @@ N = N.assign(時間=[int((b - a) / pd.Timedelta('1h')) + 1 for a, b in zip(N.sta
 sec = lambda s, q: ['・'.join(pd.Series(((q.wd[a:b] + 22.5) // 45 % 8)).dropna().map(dict(enumerate('北 北東 東 南東 南 南西 西 北西'.split()))).mode().iloc[:1]) for a, b in zip(s.start, s.end)]
 N['銚子向き'], N['館山向き'] = sec(N, C), sec(N, Tt); L = R.groupby('t')[['lat', 'lon', 'G']].mean(); N['lat'], N['lon'], N['G'] = (([L[k][a:b].median() for a, b in zip(N.start, N.end)]) for k in ('lat', 'lon', 'G'))
 print(len(N), '275にあった', int(ov(N, G[G.excluded.isna()]).sum())); print(N.銚子向き.value_counts().to_dict(), N.館山向き.value_counts().to_dict()); print('海からの風が1時間もない', int((N.海の風 == 0).sum()), '始まり18〜24時', f'{(N.start.dt.hour >= 18).mean():.0%}'); print(N.round(2).to_string(index=False))
+# 1992年の4地点だけにしたときに、300事例から消えるもの
+E = events((W92 | c | d) & line, I, 6); E = E[(PE.cold_types(D, f, E).ctype != 2).values].reset_index(drop=True); z = now[~ov(now, E)]; lon = R.groupby('t')[['lat', 'lon']].mean(); h = np.array([((lon[a:b].lon >= 140.3) & (lon[a:b].lat >= 35.6)).mean() >= .5 for a, b in zip(z.start, z.end)])
+print('4地点(1992)で消える', len(z), ' 鹿島灘の線', int(h.sum()), ' CADと重なる', int(z.cad.sum()), ' 確認済み', z.event[z.label.notna()].tolist(), ' 戻る確認済み', lost.event[ov(lost, E)].tolist(), ' 人の判断で外した事例と重なる', int(ov(E, bad).sum()), ' 加わる', int((~ov(E, now)).sum()))
