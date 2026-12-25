@@ -13,5 +13,5 @@ def small(i):
 
 
 for k in range(0, len(ids), 6): json.dump([small(i) for i in ids[k:k + 6]], open(f'{O}/pk_{k // 6}.json', 'w'), separators=(',', ':'))
-json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); [shutil.copy(f'{V}/{f}', O) for f in ('index.html', 'map.jpg', 'map_relief.jpg')]
+json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); [shutil.copy(f'{V}/{f}', O) for f in ('index.html', 'map_relief.jpg')]
 print(len(ids), '事例', len(glob.glob(f'{O}/pk_*.json')), 'ファイル', round(sum(os.path.getsize(p) for p in glob.glob(f'{O}/*')) / 1e6, 1), 'MB')
