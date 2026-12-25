@@ -79,7 +79,7 @@ for a, b in ev:                                         # 12時間以内に続�
 E = pd.DataFrame(M, columns=['start', 'end']); E['dur'] = ((E.end - E.start) / pd.Timedelta('1h')).astype(int) + 1
 E['winter'] = [a.year if a.month >= 11 else a.year - 1 for a in E.start]
 E['month'] = E.start.dt.month
-# 234事例との重なり
+# 300事例との重なり
 F = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
 E['front'] = [((F.start <= b) & (F.end >= a)).sum() for a, b in zip(E.start, E.end)]
 C9 = pd.read_csv(f'{D}/../../archive/2_cad_trials/data/cad_events_226.csv', parse_dates=['start', 'end']); C9 = C9[C9.cad]
@@ -103,9 +103,9 @@ L = ['# Ohara and Yamazaki (2024) の方法による CAD(16冬 2009/10〜2024/25
      '| この研究(1冬あたり) | ' + ' | '.join(f'{(E.month == m).sum() / 16:.2f}' for m in MON) + f' | {len(E) / 16:.2f} |',
      '| Ohara and Yamazaki (2024)(1年あたり、1980〜2019) | ' + ' | '.join(f'{OH[m] / 40:.2f}' for m in MON) + f' | {sum(OH.values()) / 40:.2f} |', '',
      '冬ごとの事例数: ' + '、'.join(f'{w}/{str(w + 1)[2:]} {(E.winter == w).sum()}' for w in range(2009, 2025)), '',
-     '## 局地前線(234事例)との関係', '',
-     f'- CAD のうち、234事例の前線と期間が重なるもの: **{(E.front > 0).sum()} / {len(E)}**({(E.front > 0).mean() * 100:.0f}%)',
-     f'- 234事例のうち、CAD と期間が重なるもの: {F.ohara.sum()} / {len(F)}({F.ohara.mean() * 100:.0f}%)',
+     '## 局地前線(300事例)との関係', '',
+     f'- CAD のうち、300事例の前線と期間が重なるもの: **{(E.front > 0).sum()} / {len(E)}**({(E.front > 0).mean() * 100:.0f}%)',
+     f'- 300事例のうち、CAD と期間が重なるもの: {F.ohara.sum()} / {len(F)}({F.ohara.mean() * 100:.0f}%)',
      f'- 以前の条件(地衡風と内陸の気圧の高まり)の CAD 9事例のうち、Ohara の CAD と重なるもの: {C9.ohara.sum()} / 9'
      + '(重ならない: ' + '、'.join(C9[~C9.ohara].start.dt.strftime('%Y-%m-%d %H')) + ')', '',
      '## 事例の一覧', '', E.assign(start=E.start.dt.strftime('%Y-%m-%d %H'), end=E.end.dt.strftime('%m-%d %H')).to_string(index=False)]

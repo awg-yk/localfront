@@ -1,8 +1,8 @@
 """10分値と時別値で、局地前線の移動速度を比べる(2023/24冬)。
 
 時間の細かさ以外は同じにするため、10分値(毎正時の値は時別値と完全に一致)から、時別値と同じ格子法で10分ごとに前線の位置を求める。
-【事例】 基本の条件(上位20%・50 km以上・風の差2 m/s以上・上下の風の形・6時間以上)の2023/24冬の事例。事例の始まりから終わりまで。
-【前線の位置】 kanto_speed.py の hour_state と同じ(条件を満たす前線ラインを延ばした線、2 kmおきの点)。しきい値は上位5%。
+【事例】 基本の条件(海からの風 5 m/s・前線形成関数の線・50 km以上・6時間以上)の2023/24冬の事例。事例の始まりから終わりまで。
+【前線の位置】 kanto_speed.py の hour_state と同じ(条件を満たす前線ラインを延ばした線、2 kmおきの点)。しきい値は上位20%。
 【速さ】 kanto_speed.py の step_speed と同じ(後の時刻の各点から、前の時刻の線の最も近い点までの、前線に直角な移動の中央値)。
         冷たい側へ進むと正。
   - 1時間の速さ v60: 正時 → 次の正時(時別値と同じ)
@@ -110,14 +110,14 @@ open(f'{D}/speed_10min_summary.md', 'w').write('\n'.join(L) + '\n'); print('\n'.
 
 # 図
 fig, ax = plt.subplots(1, 4, figsize=(19, 4.6))
-ex = E.index[E.start == pd.Timestamp('2023-12-15 13:00')]
+ex = E.index[(E.start <= '2023-12-16') & (E.end >= '2023-12-16')]   # 図(a)の例: 2023-12-16 0時を含む事例
 if len(ex):
     x = V[V.event == ex[0]]
     ax[0].plot(x.t, x.v10, color='#c9cdd3', lw=1, label='10-min')
     ax[0].plot(x.t[x.t.dt.minute % 30 == 0], x.v30[x.t.dt.minute % 30 == 0], color='#8fbdf0', lw=1.5, marker='o', ms=3, label='30-min')
     y = x[x.t.dt.minute == 0]; ax[0].step(y.t, y.v60, where='pre', color='#257de0', lw=2, label='1-hour')
     ax[0].axhline(0, color='#191919', lw=.8); ax[0].set_ylim(-25, 25); ax[0].legend(fontsize=8, frameon=False)
-    ax[0].set_title('(a) Front speed, 2023-12-15 13:00 to 12-16 14:00 JST', fontsize=10); ax[0].set_ylabel('km/h (+ = toward cold side)')
+    ax[0].set_title(f'(a) Front speed, {E.start[ex[0]]:%Y-%m-%d %H:%M} to {E.end[ex[0]]:%m-%d %H:%M} JST', fontsize=10); ax[0].set_ylabel('km/h (+ = toward cold side)')
     ax[0].tick_params(axis='x', labelsize=8, rotation=30)
 ax[1].scatter(h.v60, h.v10_mean, s=14, color='#257de0', alpha=.7, edgecolor='none'); lim = [-20, 20]
 ax[1].plot(lim, lim, color='#666666', lw=1, ls='--'); ax[1].set_xlim(lim); ax[1].set_ylim(lim)

@@ -1,4 +1,4 @@
-"""局地前線の事例(kanto_event_select.py の234事例。条件は kanto_profile_events.py)の位置と移動速度を求め、
+"""局地前線の事例(kanto_event_select.py の300事例。条件は kanto_profile_events.py)の位置と移動速度を求め、
 動いた前線と止まった前線で、Yoshikado (1998) が挙げた停滞の条件にあたる量を比べる。
 
 【事例】 speed_spans.csv。線は、前線形成の帯の真ん中を通る線のうち、温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続くもの(kanto_front_line.py)で、事例の型(南・東)の線。

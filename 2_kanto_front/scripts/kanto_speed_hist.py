@@ -1,5 +1,5 @@
 """移動速度の回数分布(1 km/h ごと)。
-(a) 前線の線の動きから出す速さ(方法1): 局地前線234事例(16冬、11〜3月)の1時間ごとの速さ(speed_hourly.csv)。
+(a) 前線の線の動きから出す速さ(方法1): 局地前線300事例(16冬、11〜3月)の1時間ごとの速さ(speed_hourly.csv)。
     冷たい側へ進む(暖かい空気が押し込む)を正、暖かい側へ戻る(冷たい空気が押し返す)を負とする。±30 km/h を超える値は両端の棒に入れる。
 (b) 地点を通った時刻から出す速さ(方法2): 2023/24冬、40 km以内5地点以上の10分値の通過時刻に平面を当てはめた速さ
     (kanto_speed_10min.py と同じ計算)。向きは持たない(大きさだけ)。60 km/h を超える値は右端の棒に入れる。
@@ -43,7 +43,7 @@ ax[0].set_xlim(-30, 30); ax[0].set_xticks(np.arange(-30, 31, 5))
 ax[0].set_xlabel('front speed (km/h)   negative: cold air pushes back  |  positive: warm air pushes in')
 ax[0].set_ylabel('hours')
 st = (np.abs(v) < 2).mean() * 100
-ax[0].set_title(f'(a) Method 1: hourly movement of the front line, 234 events, 16 winters (n={len(v)} hours)\n'
+ax[0].set_title(f'(a) Method 1: hourly movement of the front line, 300 events, 16 winters (n={len(v)} hours)\n'
                 f'median |v| {np.median(np.abs(v)):.1f} km/h, |v| < 2 km/h: {st:.0f}%, beyond +-30 km/h put in end bars', fontsize=10)
 ax[1].bar(eb[:-1] + .5, cb, width=1, color='#8a8f98', edgecolor='white', linewidth=1)
 ax[1].set_xlim(0, 60); ax[1].set_xticks(np.arange(0, 61, 5))

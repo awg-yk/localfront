@@ -28,7 +28,7 @@ cb = fig.colorbar(im, ax=ax, shrink=.85, pad=.01); cb.set_label('事例数(格�
 fig.savefig(f'{OUT}/slide_thinning.png', dpi=208, facecolor='white'); plt.close(fig)
 
 B = pd.read_csv(f'{D}/bootstrap/bars.csv'); fig, ax = plt.subplots(1, 3, figsize=(W, H), layout='constrained', gridspec_kw=dict(width_ratios=[1, 1.45, 1.75]))
-for a, k, t, hot in ((ax[0], 'month', '月ごとの割合 (%)', []), (ax[1], 'hour', '開始時刻ごとの割合 (%)', [6])):
+for a, k, t, hot in ((ax[0], 'month', '月ごとの割合 (%)', []), (ax[1], 'hour', '開始時刻ごとの割合 (%)', [0, 6, 7])):
     b = B[B.kind == k]; x = np.arange(len(b)); a.bar(x, b.value, width=.72, color=['#B9471A' if i in hot else '#8FB0CC' for i in x])
     a.errorbar(x, b.value, [(b.value - b.lo95).clip(0), (b.hi95 - b.value).clip(0)], fmt='none', ecolor='#14213D', capsize=6, lw=2.2, capthick=2.2)
     a.set_xticks(x, [f'{l}月' for l in b.label] if k == 'month' else [l.replace('時', '').split('〜')[0] + '〜' for l in b.label], fontsize=14); a.tick_params(axis='y', labelsize=14); a.set_ylim(0); a.set_title(t, fontsize=16, fontweight='bold')

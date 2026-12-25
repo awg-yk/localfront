@@ -10,7 +10,7 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 W = pd.read_csv(sys.argv[1], parse_dates=['time']); A = pickle.load(open(sys.argv[2], 'rb'))
 H = pd.read_csv(sys.argv[3], parse_dates=['t']).set_index('t'); lo, hi = pd.Timestamp(sys.argv[4]), pd.Timestamp(sys.argv[5])
 ST = [('kumagaya', '熊谷', 'Kumagaya (inland)'), ('katsuura', '勝浦', 'Katsuura (SE coast)'), ('mito', '水戸', 'Mito (NE)')]
-fig, axs = plt.subplots(2, 3, figsize=(17, 8), gridspec_kw=dict(height_ratios=[2.2, 1]), sharex=True)
+fig, axs = plt.subplots(2, 3, figsize=(17, 8), gridspec_kw=dict(height_ratios=[2.2, 1]), sharex=True, layout='constrained')
 for j, (key, jp, en) in enumerate(ST):
     w = W[(W.station == key) & (W.time >= lo) & (W.time <= hi) & (W.height_m <= 3000)]
     P = w.pivot_table(index='height_m', columns='time', values='v')

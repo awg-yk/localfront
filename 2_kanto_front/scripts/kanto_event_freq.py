@@ -1,7 +1,7 @@
-"""解析に使う事例(kanto_event_select.py の234事例)が、どこに・何月に・何時に多いか。
+"""解析に使う事例(kanto_event_select.py の300事例)が、どこに・何月に・何時に多いか。
 
-【場所】 0.05°セルごとに、期間中に一度でも前線の線(上位20%・50 km以上・風の差2 m/s以上、房総だけの線は除く)が通った事例の数。
-【月・時刻】 事例の開始の月と時刻。4〜10月(2010〜2025年の16年)は、同じ条件で検出した events_other.csv(kanto_profile_other.py)。総観規模の前線は外していない。
+【場所】 0.05°セルごとに、期間中に一度でも前線の線(前線形成関数の帯の真ん中の等温線、50 km以上)が通った事例の数。
+【月・時刻】 事例の開始の月と時刻。4〜10月(2010〜2025年の16年)は、同じ条件で検出した events_other.csv(kanto_profile_other.py)。人の判断では外していない。
 出力: <data>/event_freq.md、event_freq_cells.csv、
       <figures>/2_frequency/events_map.png(地図)、events_month_hour.png(月・時刻)
 使い方: python3 kanto_event_freq.py <data> <figures> <viewer> <標高タイルのフォルダ>
@@ -24,16 +24,16 @@ c = M.sum(0); la, lo = np.repeat(K.LAT, NX), np.tile(K.LON, NY); on = c > 0
 pd.DataFrame(dict(lat=la, lon=lo, n=c))[on].round(2).to_csv(f'{D}/event_freq_cells.csv', index=False); south = la <= 35.8 + 1e-6; b = c.argmax()
 OK = pd.read_csv(f'{D}/events_other.csv', parse_dates=['start', 'end'])
 MO = SP.start.dt.month.value_counts().add(OK.start.dt.month.value_counts(), fill_value=0).reindex(range(1, 13), fill_value=0).astype(int); h3 = lambda x: np.bincount(x.start.dt.hour // 3, minlength=8)
-dur = ((SP.end - SP.start) / pd.Timedelta('1h')).astype(int) + 1; hw, ho = h3(SP), h3(OK); old = pd.read_csv(f'{D}/../../archive/5_top5pct_180events/data/event_freq_cells.csv').set_index(['lat', 'lon']).n; q = pd.Series(c, index=pd.MultiIndex.from_arrays([la.round(2), lo.round(2)])); j = pd.concat([q, old], axis=1).fillna(0); j = j[(j > 0).any(axis=1)]
+dur = ((SP.end - SP.start) / pd.Timedelta('1h')).astype(int) + 1; hw, ho = h3(SP), h3(OK); old = pd.read_csv(f'{D}/../../archive/6_profile_234events/data/event_freq_cells.csv').set_index(['lat', 'lon']).n; q = pd.Series(c, index=pd.MultiIndex.from_arrays([la.round(2), lo.round(2)])); j = pd.concat([q, old], axis=1).fillna(0); j = j[(j > 0).any(axis=1)]
 md = [f'# 事例の場所・月・時刻({N}事例)', '',
       f'- 1冬あたり {N / 16:.1f} 事例、継続時間の中央値 {dur.median():.0f} 時間',
       f'- 一番多い格子: {la[b]:.2f}°N {lo[b]:.2f}°E、{c[b]} 事例',
       f'- 北緯35.8°以南の割合: {c[south].sum() / c.sum() * 100:.0f}%',
-      f'- 以前の180事例(上位5%)の地図との相関: {np.corrcoef(j.values.T)[0, 1]:.3f}', '',
+      f'- 以前の234事例(上下の風の形で選んだ条件)の地図との相関: {np.corrcoef(j.values.T)[0, 1]:.3f}', '',
       '## 月(1年あたり。4〜10月も同じ条件。天気図での確認はしていない)', '',
       '| 月 | ' + ' | '.join(map(str, MO.index)) + ' |', '|---' * 13 + '|',
       '| 事例数(16年) | ' + ' | '.join(map(str, MO)) + ' |', '| 1年あたり | ' + ' | '.join(f'{x / 16:.1f}' for x in MO) + ' |', '',
-      f'4〜10月は {len(OK)} 事例(1年あたり {len(OK) / 16:.1f})。11〜3月の {N} 事例は、総観規模の前線と判定した12事例を外した数で、2014-01-10〜03-27 は上空の観測がなく対象外。', '',
+      f'4〜10月は {len(OK)} 事例(1年あたり {len(OK) / 16:.1f})。11〜3月の {N} 事例は、検出した316事例から、人が総観規模の前線などと判定した16事例を外した数。', '',
       '## 開始時刻(3時間ごと、%)', '', '| | ' + ' | '.join(f'{3 * i}〜{3 * i + 3}時' for i in range(8)) + ' |', '|---' * 9 + '|']
 for l, x in ((f'11〜3月({N})', hw), (f'4〜10月({len(OK)})', ho)): md.append(f'| {l} | ' + ' | '.join(f'{q / x.sum() * 100:.0f}' for q in x) + ' |')
 open(f'{D}/event_freq.md', 'w').write('\n'.join(md) + '\n'); print('\n'.join(md))

@@ -1,7 +1,7 @@
 """延ばした前線ライン(海岸から海岸までの線)が地点を横切った時刻と、藤部 (1992) の条件で「通過」と判定した時刻を比べる。
 
 【線が地点を横切った時刻】
-  - 明瞭な前線の234事例(speed_spans.csv、kanto_speed.py と同じ条件: 11〜3月、上位20%・50 km・風の差 2 m/s・上下の風の形・6時間以上)について、
+  - 局地前線の300事例(speed_spans.csv、kanto_speed.py と同じ線)について、
     事例の3時間前から3時間後まで、毎時の延ばした線を求める。
   - 各地点について、一番近い延ばした線までの距離と、線のどちら側(暖かい側か冷たい側か)にいるかを求める。
     線の端より外側にある地点と、線から D_LIM(30 km)より遠い地点は「判定なし」とする。
@@ -17,15 +17,13 @@
 """
 import sys, pickle
 import numpy as np, pandas as pd
-from scipy.interpolate import RegularGridInterpolator
 from scipy.spatial import cKDTree
 from multiprocessing import Pool
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-import kanto_grid as K
+import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_profile_runs import threshold
-from kanto_extend import extend
-from kanto_speed import resample, L_MIN
+from kanto_speed import L_MIN
 
 D_LIM = 30.0
 PAD = 3
@@ -44,17 +42,11 @@ def sides(t):
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     out_s = np.zeros(len(names), int); out_d = np.full(len(names), np.nan)
     if np.isfinite(T).sum() < 30: return out_s, out_d
-    F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    runs = [r for r in K.front_runs(G, TFP, nx, ny, V, THR, L_MIN, U=U) if K.wind_ok(r)]
+    runs = FL.lines(*(K.interp(xy, Z, mask) for Z in (T, Vs, Us)), THR, L_MIN)
     if not runs: return out_s, out_d
-    ax = (K.GY[:, 0], K.GX[0])
-    NX = RegularGridInterpolator(ax, nx, bounds_error=False, fill_value=np.nan)
-    NY = RegularGridInterpolator(ax, ny, bounds_error=False, fill_value=np.nan)
     best = np.full(len(names), np.inf)
-    for r in runs:
-        q = extend(F, G, r); q = resample(q if q is not None and len(q) >= 2 else r['xy'])
+    for _, q, n in FL.ext_lines(runs):
         if len(q) < 3: continue
-        n = np.c_[NX(q[:, ::-1]), NY(q[:, ::-1])]
         d, j = cKDTree(q).query(xy)
         for i in range(len(names)):
             if d[i] >= best[i]: continue
@@ -123,7 +115,7 @@ if __name__ == '__main__':
 
     def pct(a, tol): return 100 * np.mean(np.abs(a) <= tol) if len(a) else np.nan
     L = ['# 延ばした線が地点を横切った時刻と、藤部の条件の通過の比較', '',
-         f'- 事例: 明瞭な前線 {len(sp)} 事例(前後3時間を含む)。共通の地点 {len(common)}。線から {D_LIM:.0f} km 以内・線の端より内側の地点で判定。', '']
+         f'- 事例: 局地前線 {len(sp)} 事例(前後3時間を含む)。共通の地点 {len(common)}。線から {D_LIM:.0f} km 以内・線の端より内側の地点で判定。', '']
     L += ['## 1. 線が横切った時刻に、同じ地点・同じ向きの藤部の通過があるか', '',
           '| | 線が横切った回数 | 同じ時刻 | ±1時間 | ±2時間 | (参考)逆向きの通過 ±1時間 |', '|---|---|---|---|---|---|']
     for lab, m in [('全体', X.sign != 0), ('気温が上がる向き', X.sign > 0), ('気温が下がる向き', X.sign < 0),

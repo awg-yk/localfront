@@ -9,7 +9,7 @@ import kanto_grid as K, kanto_speed as KS, kanto_speed_map as M
 from kanto_speed_cells import cell_events
 from kanto_dem import load_dem
 plt.rcParams['font.family'] = 'IPAGothic'
-HP, SP, D, VW, DEM, OUT = sys.argv[1:7]; LA, LO, EV = 35.6, 140.15, 245; RED, BLU, PUR, INK = '#B8451A', '#2B5C8A', '#6A51A3', '#13213C'
+HP, SP, D, VW, DEM, OUT = sys.argv[1:7]; LA, LO, EV = 35.5, 139.45, 245; RED, BLU, PUR, INK = '#B8451A', '#2B5C8A', '#6A51A3', '#13213C'
 M.init(HP, SP, D)
 ll = lambda p: (p[:, 0] / K.KX + 140, p[:, 1] / K.KY + 36); H = pd.date_range(*pd.read_csv(f'{D}/speed_spans.csv').set_index('event').loc[EV, ['start', 'end']], freq='h'); ST = [KS.hour_state(t) for t in H]; s = {}; F = None
 for A0, B0, t in zip(ST[:-1], ST[1:], H):
@@ -38,7 +38,7 @@ B = ax[1]; B.axis('off'); B.set_xlim(0, 1); B.set_ylim(0, 1); B.set_title('② �
 for k, (t, v) in enumerate(s.items()):
     yy = .86 - .13 * k; B.text(.06, yy, f'{t.hour}時 → {(t.hour + 1) % 24}時', fontsize=22, color=INK, va='center'); B.text(.95, yy, f'{v:+.1f} km/h', fontsize=24, color=INK, ha='right', va='center'); B.plot([.04, .97], [yy - .065] * 2, color='#C9CED6', lw=1)
 B.annotate('', (.5, .46), (.5, .58), arrowprops=dict(arrowstyle='-|>', color=INK, lw=3, mutation_scale=26)); B.text(.55, .52, '真ん中の値', fontsize=20, color=INK, va='center')
-B.text(.5, .37, f'{v0:+.1f} km/h', fontsize=36, color=RED, ha='center', va='center'); B.text(.5, .22, '+2 km/h 以上なので', fontsize=20, color=INK, ha='center', va='center')
+B.text(.5, .37, f'{v0:+.1f} km/h', fontsize=36, color=RED, ha='center', va='center'); assert v0 >= 2 and km >= 2, '例は暖気移流の格子にする'; B.text(.5, .22, '+2 km/h 以上なので', fontsize=20, color=INK, ha='center', va='center')
 B.text(.5, .1, '暖気移流', fontsize=30, color='white', ha='center', va='center', bbox=dict(boxstyle='round,pad=.35', fc=RED, ec='none'))
 
 Z = ax[2]; Z.set_title(f'③ この格子を通った{len(q)}事例をすべて分ける', fontsize=23, color=INK, pad=14); L = 16

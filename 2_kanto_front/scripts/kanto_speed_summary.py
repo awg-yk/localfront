@@ -1,4 +1,4 @@
-"""明瞭な前線の移動速度のまとめと、停滞した前線・移動した前線の条件の比較(kanto_speed.py の出力から)。
+"""局地前線の移動速度のまとめと、停滞した前線・移動した前線の条件の比較(kanto_speed.py の出力から)。
 
 【1時間ごとの速度】 kanto_speed.py の値(前線に直角、冷たい側へ進むと正)を、前後1時間を含む3時間の移動平均にする。
         観測点の間隔(約20 km)のため、前線の位置は1時間ごとにはとびとびに動く。3時間でならして、その影響を小さくする。
@@ -47,7 +47,7 @@ FAC = [('dT', '前線の両側の気温差 (℃、30 km)'), ('inland_cooling', '
        ('G', '前線の温度傾度 (℃/100 km)'), ('dur', '継続時間 (h)'), ('v_katsuura', '勝浦 1000 m以下の南風成分 (m/s)'),
        ('depth_kumagaya', '熊谷の冷たい空気の層の厚さ (m)')]
 s_, m_ = Ev[Ev['class'] == 'stationary'], Ev[Ev['class'] == 'moving']
-L = ['# 明瞭な前線の移動速度と停滞の条件(11〜3月、2009/10〜2024/25)', '',
+L = ['# 局地前線の移動速度と停滞の条件(11〜3月、2009/10〜2024/25)', '',
      f'事例: 上位20%の温度傾度・50 km以上・前線形成関数の帯から引いた線・海からの風・6時間以上で検出し、総観規模の前線を外した {len(SP)} 事例(kanto_event_select.py)。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
      '速度は前線に直角、正 = 冷たい側へ進む(暖かい空気が押し込む)、負 = 暖かい側へ戻る。3時間の移動平均。', '',
      '## 速度の分布', '',
@@ -86,5 +86,5 @@ for ax, c in zip(list(axs[0, 3:]) + list(axs[1]), TT):
     data = [Ev[Ev['class'] == k][c].dropna() for k in ('stationary', 'middle', 'moving')]
     ax.boxplot(data, tick_labels=[f'stationary\n(n={len(data[0])})', f'middle\n(n={len(data[1])})', f'moving\n(n={len(data[2])})'])
     ax.set_title(TT[c], fontsize=10); ax.grid(alpha=.3)
-fig.suptitle(f'Speed of distinct fronts (top 20% gradient, >=50 km, wind diff >=2 m/s, upper-wind shape, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
+fig.suptitle(f'Speed of local fronts (sea wind >=5 m/s, frontogenesis line >=50 km, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
 fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_conditions.png', dpi=80); plt.close(fig)
