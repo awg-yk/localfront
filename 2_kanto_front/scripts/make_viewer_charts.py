@@ -1,7 +1,7 @@
 """ビューアに並べる、事例の前後の地上天気図(9時・21時)を作る。
 事例ごとに、開始より前の最後の1枚から、終了より後の最初の1枚までを縦につないで ch_<No>.webp にし、日時(日本時)の一覧を charts.json に書く。
 天気図: awg-yk/weather-pattern-classification-data(国立国会図書館デジタルコレクションの気象庁天気図、2000-01〜2022-09)。図の枠の中だけを切り出す。色を減らすと前線の赤・青が消えるので、WebP(色を残す圧縮)にする。
-追加の天気図があれば、<追加フォルダ>/<UTC の YYYYMMDDHH>.png(枠の中だけ、1045 × 1078)を先に使う。
+2022年10月以降は、気象庁「日々の天気図」から切り出したもの(毎日9時だけ。make_viewer_charts_jma.py)を <追加フォルダ>/<UTC の YYYYMMDDHH>.png に置いて使う。
 ch_*.webp は大きいのでリポジトリには入れない(このスクリプトで作り直せる)。
 使い方: python3 make_viewer_charts.py <viewer> <天気図のフォルダ jpg> <ch_*.webp の出力フォルダ> [追加フォルダ]"""
 import sys, os, json
@@ -13,9 +13,13 @@ BOX = (319, 56, 1364, 1134); W, H = 800, 825; h = pd.Timedelta('1h')
 F = {f[3:13]: f'{R}/{f}' for f in os.listdir(R) if f.endswith('.jpg')}; XF = {f[:10]: f'{X}/{f}' for f in os.listdir(X)} if X else {}
 
 
+K = pd.DatetimeIndex(sorted(pd.to_datetime(list({**F, **XF}), format='%Y%m%d%H')))   # 天気図のある日時(UTC)
+
+
 def times(e):
-    a = pd.Timestamp(e['start']) - 9 * h; b = a + (e['dur'] - 1) * h   # UTC
-    return [t for t in pd.date_range((a - h).floor('12h'), (b + h).ceil('12h'), freq='12h') if t.strftime('%Y%m%d%H') in F or t.strftime('%Y%m%d%H') in XF]
+    """開始より前の最後の1枚から、終了より後の最初の1枚まで(25時間より離れたものは使わない)"""
+    a = pd.Timestamp(e['start']) - 9 * h; b = a + (e['dur'] - 1) * h; T = K[max(K.searchsorted(a) - 1, 0):K.searchsorted(b, 'right') + 1]
+    return [t for t in T if a - 25 * h <= t <= b + 25 * h]
 
 
 def one(e):

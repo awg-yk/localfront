@@ -67,7 +67,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div></div>
 <section id="chsec" style="margin-top:16px">
-<h2>天気図(事例の前後、9時と21時)。押すと拡大</h2>
+<h2>天気図(事例の前後)。押すと拡大</h2>
 <div id="charts"></div>
 <p class="note" id="chnote" style="margin-top:8px"></p>
 </section>
@@ -412,8 +412,8 @@ function setChart(el, i) {
 }
 function buildCharts() {
   const box = $('charts'), T = CH[cur.id] || []; box.innerHTML = '';
-  $('chnote').innerHTML = T.length ? '<label style="font-size:12px"><input type="checkbox" id="c-k"> 関東の位置に丸を付ける</label>オレンジの枠は、上の地図の時刻に一番近い天気図。気象庁の天気図(国立国会図書館デジタルコレクション)。時刻は日本時で、図の右下の表示は世界時(9時間遅い)。'
-    : 'この事例の天気図の画像はありません(手元にあるのは2022年9月まで)。<a href="https://www.data.jma.go.jp/yoho/hibiten/index.html" target="_blank" rel="noopener">気象庁「日々の天気図」</a>で、毎日9時の天気図を月ごとに見られます。';
+  $('chnote').innerHTML = T.length ? '<label style="font-size:12px"><input type="checkbox" id="c-k"> 関東の位置に丸を付ける</label>オレンジの枠は、上の地図の時刻に一番近い天気図。' + (cur.frames[0].t < '2022-10' ? '気象庁の天気図(国立国会図書館デジタルコレクション)、9時と21時。時刻は日本時で、図の右下の表示は世界時(9時間遅い)。' : '気象庁<a href="https://www.data.jma.go.jp/yoho/hibiten/index.html" target="_blank" rel="noopener">「日々の天気図」</a>から切り出し。2022年10月以降は9時だけ(21時はない)。')
+    : 'この事例の天気図の画像はありません。<a href="https://www.data.jma.go.jp/yoho/hibiten/index.html" target="_blank" rel="noopener">気象庁「日々の天気図」</a>で、毎日9時の天気図を月ごとに見られます。';
   if (!T.length) return;
   $('c-k').checked = kring; $('c-k').addEventListener('change', () => { kring = $('c-k').checked; document.querySelectorAll('.ci').forEach(q => q.classList.toggle('off', !kring)); });
   T.forEach((t, i) => {
