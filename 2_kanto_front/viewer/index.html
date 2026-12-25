@@ -30,6 +30,8 @@ canvas{display:block;width:100%;height:auto}
 .ci.off::after{display:none}
 #big{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px;width:min(96vw,calc(88vh - 90px));max-width:none;max-height:none}
 #big::backdrop{background:rgba(0,0,0,.6)}
+#aqtip{position:absolute;left:10px;bottom:10px;background:rgba(17,18,20,.82);color:#fff;padding:5px 9px;font-size:14px;pointer-events:none}
+#aqtip:empty{display:none}
 .pc{display:block;width:100%;height:auto;margin-top:8px;cursor:pointer}
 .pl{font-size:13px;font-weight:600;margin:10px 0 0}
 aside{display:flex;flex-direction:column;gap:14px}
@@ -65,7 +67,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 </header>
 <main>
 <div>
-<div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div></div>
+<div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div><div id="aqtip" role="status"></div></div>
 <section id="chsec" style="margin-top:16px">
 <h2>天気図(事例の前後)。押すと拡大</h2>
 <div id="charts"></div>
@@ -84,7 +86,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(300事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(34事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(99事例)</option><option value="middle">中間(97事例)</option><option value="moving">移動(99事例)</option></optgroup><optgroup label="これから確認"><option value="ad">今回の条件で加わった(94事例)</option><option value="un">まだ目で確認していない(257事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(87事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(300事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(34事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(99事例)</option><option value="middle">中間(97事例)</option><option value="moving">移動(99事例)</option></optgroup><optgroup label="これから確認"><option value="ad">今回の条件で加わった(94事例)</option><option value="un">まだ目で確認していない(257事例)</option><option value="aq">監視局のデータがある</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(87事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -114,6 +116,9 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>表示</h2>
 <p class="note" style="margin:0 0 6px">背景: 灰色が濃いほど標高が高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
 <label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数</option><option value="none">なし</option></select></label>
+<label style="display:block;margin-bottom:2px">監視局(大気汚染) <select id="aq" style="margin-left:6px"><option value="" selected>表示しない</option><option value="TEMP">気温</option><option value="NO2">NO2(二酸化窒素)</option><option value="OX">OX(ほぼオゾン)</option><option value="SPM">SPM(細かいちり)</option></select></label>
+<div id="aqbox" style="margin:4px 0 6px"><div id="aqleg"><div id="aqbar" style="height:12px;border:1px solid var(--line)"></div><div class="ticks"><span id="a0"></span><span id="an"></span><span id="a1"></span></div></div><label><input type="checkbox" id="c-aw"> 監視局の風の矢羽根(青。重なる局は間引く)</label></div>
+<p class="note" id="aqnote" style="margin:0 0 6px"></p>
 <label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
 <label><input type="checkbox" id="c-ps"> 気象官署の海面気圧の数字</label>
 <label><input type="checkbox" id="c-w" checked> 風の矢羽根</label>
@@ -128,7 +133,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><canvas id="bkey" width="1" height="1" style="flex:none;width:150px;height:44px" role="img" aria-label="矢羽根の見本。短い羽根が1、長い羽根が2、三角が10メートル毎秒"></canvas></div>
 <p class="note">風の矢羽根(地図と上空の風で共通): 短い羽根 = 1 m/s、長い羽根 = 2 m/s、三角 = 10 m/s を足した値。羽根の付いた側から、反対の端へ向かって吹く。丸は0.5 m/s未満。天気図の矢羽根(ノット)とは目盛りが違う。</p>
-<p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイル)。気温・風: 気象庁アメダス時別値。</p>
+<p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイル)。気温・風: 気象庁アメダス時別値。監視局: 国立環境研究所「<a href="https://tenbou.nies.go.jp/download/">環境展望台</a>」の大気汚染常時監視データ(時間値)を加工。</p>
 </section>
 </aside>
 <dialog id="big" aria-label="天気図の拡大">
@@ -288,7 +293,7 @@ function draw() {
   cx.drawImage(img, view.x0, view.y0, W / view.s, H / view.s, 0, 0, W, H);
   if (!cur) return;
   const f = cur.frames[fi], d = view.dpr;
-  const SH = $('shade').value; if (f.ff === undefined) f.ff = ffGrid(f);
+  const AK = AQ && $('aq').value, SH = AK && AK !== 'TEMP' ? 'none' : $('shade').value; if (f.ff === undefined) f.ff = ffGrid(f);
   if (SH !== 'none') {
     // 格子を別のキャンバスに不透明で塗り、まとめて半透明で重ねる(セルの境目に筋が出ないように)
     const off = draw.off || (draw.off = document.createElement('canvas'));
@@ -337,6 +342,7 @@ function draw() {
     cx.font = `600 ${10.5 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.95)';
     cx.strokeText(t_, x - 46 * d, y + 12 * d); cx.fillStyle = '#6a3d9a'; cx.fillText(t_, x - 46 * d, y + 12 * d);
   });
+  if (AK) drawAq(AK, d);
   // 前線ライン(条件を満たす線だけ)
   for (const L of f.lines) {
     if (!L.ok || !$('c-g').checked) continue;
@@ -354,7 +360,7 @@ function draw() {
       } else barb(cx, x, y, wd * Math.PI / 180, ws / 10, 27 * d, 1.6 * d);
     }
     cx.beginPath(); cx.arc(x, y, 2.2 * d, 0, 7); cx.fillStyle = '#111'; cx.fill();
-    if ($('c-t').checked && T != null) {
+    if ($('c-t').checked && T != null && !AK) {
       cx.font = `600 ${11 * d}px Geist, sans-serif`; cx.lineWidth = 3 * d; cx.strokeStyle = 'rgba(255,255,255,.9)';
       const s_ = (T / 10).toFixed(1); cx.strokeText(s_, x + 4 * d, y - 4 * d); cx.fillStyle = '#111'; cx.fillText(s_, x + 4 * d, y - 4 * d);
     }
@@ -385,10 +391,39 @@ function draw() {
   $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
   $('o-sea').textContent = sea(f).map(q => `${q.n} ${q.ws == null ? '欠測' : q.ws === 0 ? '静穏' : `${q.wd == null ? '' : D16[Math.round(q.wd / 22.5) % 16]} ${(q.ws / 10).toFixed(1)} m/s`}${q.ok ? '(満たす)' : ''}`).join('、');
   $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.nowp ? '(熊谷の上空の観測なし)' : ''}${FRONT.has(e.cls) && e.un ? '(まだ目で確認していない)' : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(300事例の前線 No.${e.fr.join('・')} と重なる)` : '(300事例の前線とは重ならない)') : ''}`;
-  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
+  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'aq' ? NOTE_AQ : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
   const ffm = ffMean(f); $('o-ff').textContent = ffm == null ? '—' : `${ffm.toFixed(1)} ℃/100 km/時`;
   $('sl').value = fi; markChart();
 }
+
+// ---- 大気汚染の常時監視局(scripts/make_viewer_aeros.py の aq_<No>.json。見るためだけで、検出には使っていない)
+const AQK = {TEMP:['気温', '℃'], NO2:['NO2', 'ppb', 0, 50, [[252, 251, 253], [188, 189, 220], [128, 125, 186], [63, 0, 125]]], OX:['OX', 'ppb', 0, 50, [[255, 255, 229], [173, 221, 142], [49, 163, 84], [0, 69, 41]]], SPM:['SPM', 'µg/m³', 0, 60, [[255, 255, 229], [254, 196, 79], [204, 76, 2], [102, 37, 6]]]};
+let AQ = null; const aqSrc = new Map();
+const aqCol = (k, v) => { if (k === 'TEMP') return `rgb(${col((v / 10 - range[0]) / (range[1] - range[0]))})`; const [, , a, b, C] = AQK[k], u = Math.max(0, Math.min(1, (v - a) / (b - a))) * 3, i = Math.min(2, Math.floor(u)); return `rgb(${C[i].map((c, j) => Math.round(c + (C[i + 1][j] - c) * (u - i)))})`; };
+async function loadAq() {   // 選んだときだけ読む
+  const id = cur.id, e = M.events.find(x => x.id === id), k = $('aq').value; AQ = null; $('aqtip').textContent = ''; $('aqbox').style.display = k && e.aq ? '' : 'none';
+  $('aqnote').textContent = !e.aq ? 'この事例には、監視局のデータをまだ入れていません。' : k ? `丸が監視局(標高200 m以下)。触れると局名と値が出ます。値は正時をはさむ2時間の平均。${k === 'TEMP' ? '色は地図の気温と同じ。' : '見やすいように、地図の色分けは消しています。'}黒線はアメダスだけで引いた線で、監視局は検出に使っていません。` : 'この事例には監視局のデータがあります。項目を選ぶと地図に出ます。';
+  if (!k || !e.aq) return;
+  const [n, u, a, b] = AQK[k]; $('aqleg').style.display = k === 'TEMP' ? 'none' : ''; if (k !== 'TEMP') { $('aqbar').style.background = grad(q => aqCol(k, a + (b - a) * q)); $('a0').textContent = a; $('an').textContent = `${n} (${u})`; $('a1').textContent = `${b} 以上`; }
+  const key = M.pack ? `aq_${M.pack[id]}.json` : `aq_${id}.json`;
+  if (!aqSrc.has(key)) aqSrc.set(key, fetch(key).then(q => { if (!q.ok) throw new Error(`${key} ${q.status}`); return q.json(); }).catch(err => { aqSrc.delete(key); throw err; }));
+  try { const q = await aqSrc.get(key); if (cur.id === id && $('aq').value === k) { AQ = M.pack ? q[id] : q; draw(); } }
+  catch (err) { console.error(err); $('aqnote').textContent = '監視局のデータを読み込めませんでした。項目を選び直してください。'; }
+}
+function drawAq(k, d) {
+  const [I, V] = AQ.v[k];
+  if ($('c-aw').checked) {   // 風: 近い局どうし(30画素以内)は1つだけ描く
+    const [J, W] = AQ.v.WS, [J2, A] = AQ.v.WD, at = new Map(J2.map((s, i) => [s, i])), put = [];
+    J.forEach((s, i) => { const w = W[fi][i], a = A[fi][at.get(s)]; if (w == null || a == null || w < 5) return; const [x, y] = P(AQ.st[s][1], AQ.st[s][2]); if (put.some(q => Math.hypot(q[0] - x, q[1] - y) < 30 * d)) return; put.push([x, y]); barb(cx, x, y, a * Math.PI / 180, w / 10, 25 * d, 1.5 * d, '#0b4fb3'); });
+  }
+  I.forEach((s, i) => { const v = V[fi][i]; if (v == null) return; const [x, y] = P(AQ.st[s][1], AQ.st[s][2]); cx.beginPath(); cx.arc(x, y, 5 * d, 0, 7); cx.fillStyle = aqCol(k, v); cx.fill(); cx.strokeStyle = '#3c4650'; cx.lineWidth = 1 * d; cx.stroke(); });
+}
+function aqPick(ev) {
+  const k = $('aq').value; if (!AQ || !k || !view) return; const r = cv.getBoundingClientRect(), z = cv.width / r.width, x = (ev.clientX - r.left) * z, y = (ev.clientY - r.top) * z, [I, V] = AQ.v[k]; let b = 14 * view.dpr, m = -1;
+  I.forEach((s, i) => { if (V[fi][i] == null) return; const [p, q] = P(AQ.st[s][1], AQ.st[s][2]), h = Math.hypot(p - x, q - y); if (h < b) { b = h; m = i; } });
+  $('aqtip').textContent = m < 0 ? '' : `${AQ.st[I[m]][0]}: ${AQK[k][0]} ${k === 'TEMP' ? (V[fi][m] / 10).toFixed(1) : V[fi][m]} ${AQK[k][1]}`;
+}
+cv.addEventListener('pointermove', aqPick); cv.addEventListener('pointerdown', aqPick);
 
 // 天気図: 事例ごとに ch_<No>.webp(縦につないだ1枚)、日時は charts.json(scripts/make_viewer_charts.py)
 // 反映用は6事例ずつ ct_<番号>.json にまとめてある(scripts/pack_viewer.py)
@@ -443,12 +478,12 @@ function vcol(v) {
   return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * t))})`;
 }
 // 矢羽根: (x, y) から風上へ軸をのばし、風上の端から 三角10・長い羽根2・短い羽根1 m/s を並べる(北半球の向き: 風上を向いて右側)。a = 風向(北から時計回り、rad)
-function barb(g, x, y, a, sp, len, lw) {
+function barb(g, x, y, a, sp, len, lw, c = '#111') {
   const N = Math.round(sp), need = Math.floor(N / 10) * 1.85 + Math.ceil(N % 10 / 2);   // 羽根が多いときは間をつめて、軸の中に収める
   const ax = Math.sin(a), ay = -Math.cos(a), px = -ay, py = ax, gap = len * Math.min(.16, .95 / need), h = len * .42, lean = len * .13;
   const at = (s, o) => [x + ax * s + px * o, y + ay * s + py * o];
   let n = N, s = len;
-  g.strokeStyle = g.fillStyle = '#111'; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = g.fillStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(x, y); g.lineTo(...at(len, 0)); g.stroke();
   for (; n >= 10; n -= 10) { g.beginPath(); g.moveTo(...at(s, 0)); g.lineTo(...at(s, h)); g.lineTo(...at(s - gap * 1.3, 0)); g.closePath(); g.fill(); s -= gap * 1.3 + gap * .55; }
   if (n === 1 && s === len) s -= gap;   // 1 m/s だけのときは、端から少し内側に付ける
@@ -541,7 +576,7 @@ function fill() {
   let g = null, w0 = '';
   for (const e of list) {
     const fr = FRONT.has(e.cls);
-    if (!(c === 'front' ? fr : c === 'cad' || c === 'ad' || c === 'un' ? fr && e[c] : c === 'out' ? e.cls === 'ex' || e.cls === 'rm' : e.cls === c)) continue;
+    if (!(c === 'front' ? fr : c === 'cad' || c === 'ad' || c === 'un' || c === 'aq' ? fr && e[c] : c === 'out' ? e.cls === 'ex' || e.cls === 'rm' : e.cls === c)) continue;
     const o = document.createElement('option');
     o.value = e.id;
     o.textContent = `No.${e.id}  ${e.start.slice(0, 10)} ${e.start.slice(11, 13)}時〜 ${e.dur}時間 ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
@@ -579,10 +614,10 @@ async function load(id) {
   if (String($('ev').value) !== String(id)) { const e = M.events.find(x => x.id === id); $('cls').value = e ? groupOf(e) : 'front'; fill(); $('ev').value = id; }
   const h = `#ev-${id}`;
   if (location.hash !== h) history.replaceState(null, '', h);
-  buildCharts(); draw();
+  AQ = null; buildCharts(); draw(); loadAq();
 }
 
-function step(k) { if (!cur) return; fi = (fi + k + cur.frames.length) % cur.frames.length; draw(); }
+function step(k) { if (!cur) return; $('aqtip').textContent = ''; fi = (fi + k + cur.frames.length) % cur.frames.length; draw(); }
 function stop() { clearInterval(timer); timer = null; $('play').textContent = '再生'; }
 function play() {
   if (timer) return stop();
@@ -606,7 +641,8 @@ $('cls').addEventListener('change', () => { fill(); if ($('ev').options.length) 
 $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
 $('shade').addEventListener('change', () => { legend(); draw(); });
-['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g'].forEach(id => $(id).addEventListener('change', draw));
+$('aq').addEventListener('change', () => { AQ = null; draw(); if (cur) loadAq(); });
+['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if ($('big').open) { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { showBig(bi + k); e.preventDefault(); } return; }
@@ -621,6 +657,7 @@ window.addEventListener('hashchange', async () => {
 const NOTE = '局地前線の300事例。次の2つをどちらも満たす状態が6時間以上続いたもの(1時間の途切れは可)。① 海からの風: 銚子が北北東〜南西で5 m/s以上、または館山が東〜西南西で5 m/s以上(Fujibe 1990・1992 の条件)。② 前線の線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)の帯の真ん中を通る線を引き、そのうち前線形成関数が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続く(熊谷が線の暖かい側に入り、気温も線より高い線は、山すそに沿った山と平野の気温差なので使わない)。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)は除いた。熊谷の上空の観測がない15事例は、この形かどうかを判定できないまま残している。条件は確定した(2026-12-25)。番号は古い順の1〜300で、あとで総観規模の前線を外しても、残りの番号は変えない。';
 const NOTE_AD = '前の条件の一覧になかった94事例。前の条件(熊谷の地上と上空の風、館山の風)では拾えず、海からの風の条件に変えて加わったもの。No.189 と No.205 のほかは、まだ目で確認していない。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない257事例。総観規模の前線などが混ざっている可能性がある。';
+const NOTE_AQ = '局地前線のうち、大気汚染の常時監視局のデータを入れた事例(今は2017年度の冬だけ)。「表示」の「監視局(大気汚染)」で項目を選ぶと、アメダスとは別の観測で前線ラインの位置を確かめられる。';
 const NOTE_OUT = '局地前線に入れていない87事例(番号は901から)。天気図や上空の風を見て外した16事例(総観規模の前線、局地前線ではないもの)と、条件を変えて当てはまらなくなった71事例(多くは、銚子と館山の海からの風が5 m/sより弱い)。外した理由は一覧に書いてある。';
 const NOTE_CAD = 'CAD(34事例): 300事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
 const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、300事例と同じ引き方の線。番号は1001からで、300事例の番号とは別。';
@@ -628,6 +665,7 @@ async function loadList() {
   try { CH = await (await fetch('charts.json')).json(); } catch (err) { console.error(err); }   // 天気図がなくても、ほかの表示は使える
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }
+  { const o = $('cls').querySelector('[value=aq]'); o.textContent += `(${M.events.filter(e => FRONT.has(e.cls) && e.aq).length}事例)`; }
   $('cls').value = 'front'; $('setnote').textContent = NOTE;
   fill(); return true;
 }
