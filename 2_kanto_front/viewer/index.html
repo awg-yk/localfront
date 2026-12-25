@@ -411,7 +411,7 @@ function drawProf() {
     box.innerHTML = ''; $('profnote').textContent = 'この事例の時刻には、ウィンドプロファイラのデータがありません(2014年1〜2月はもとのデータがほぼ欠けています)。';
     return;
   }
-  $('profnote').textContent = '背景の色は南北の風(赤 = 南風、青 = 北風)、矢羽根は風向と風速、右の数字は風速(m/s。マスが狭い長い事例やスマートフォンでは、数字を省き、矢羽根も1つおきなどに間引く)。一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
+  $('profnote').textContent = '背景の色は南北の風(赤 = 南風、青 = 北風)、矢羽根は風向と風速(マスが狭いときは1つおきなどに間引く)。一番下の段(地上)は同じ地点のアメダスの風。高さは約0.3〜2.9 km。空白は欠測。上のオレンジの帯が事例の期間、オレンジの枠が表示中の時刻。クリックでその時刻へ移動。';
   const keys = Object.keys(cur.prof);
   if (box.dataset.ev !== String(cur.id)) {
     box.innerHTML = '';
@@ -454,8 +454,7 @@ function drawProf() {
     for (let i = 0; i < n; i += step) {
       for (let r = 0; r < rows; r++) {
         const q = cell(pr, i, r); if (!q) continue;
-        const sp = Math.hypot(...q), a = Math.atan2(-q[0], -q[1]), len = 19, num = cw >= 38, x = L + (i + .5) * cw - (num ? 8 : 0), y = top + (rows - .5 - r) * rh;
-        if (num) { g.fillStyle = '#111'; g.font = '600 11px Geist, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(Math.round(sp), L + (i + 1) * cw - 3, y + .5); }   // マスが広いときは風速の数字も書く
+        const sp = Math.hypot(...q), a = Math.atan2(-q[0], -q[1]), len = 19, x = L + (i + .5) * cw, y = top + (rows - .5 - r) * rh;
         if (sp < .5) { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.strokeStyle = '#111'; g.lineWidth = 1.1; g.stroke(); continue; }
         barb(g, x - Math.sin(a) * len / 2, y + Math.cos(a) * len / 2, a, sp, len, 1.1);
       }
