@@ -21,6 +21,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:8px
 canvas{display:block;width:100%;height:auto}
 #stamp{position:absolute;left:10px;top:10px;background:rgba(17,18,20,.82);color:#fff;padding:6px 10px;font:500 15px/1.3 "Geist",sans-serif}
 #stamp b{color:var(--acc);font-weight:600}
+#charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.ch{display:block;padding:0;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:zoom-in;width:100%;max-width:420px}
+.ch.on{outline:3px solid var(--acc)}
+.ch span{display:block;padding:5px 8px;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.ci{position:relative;aspect-ratio:800/825;background-color:#fff;background-repeat:no-repeat}
+.ci::after{content:"";position:absolute;left:55.7%;top:53%;width:7%;aspect-ratio:1;border:2px solid var(--acc);border-radius:50%}
+.ci.off::after{display:none}
+#big{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px;width:min(96vw,calc(88vh - 90px));max-width:none;max-height:none}
+#big::backdrop{background:rgba(0,0,0,.6)}
 .pc{display:block;width:100%;height:auto;margin-top:8px;cursor:pointer}
 .pl{font-size:13px;font-weight:600;margin:10px 0 0}
 aside{display:flex;flex-direction:column;gap:14px}
@@ -52,11 +61,16 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>局地前線の300事例(11〜3月、2009/10〜2024/25。海からの風と前線の線で検出した316事例から、天気図などで総観規模の前線などと判定した事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢羽根が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に上空の風を表示します。</p>
+<p>局地前線の300事例(11〜3月、2009/10〜2024/25。海からの風と前線の線で検出した316事例から、天気図などで総観規模の前線などと判定した事例を外したもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢羽根が地点の風、黒線が格子法の前線ラインです。オレンジの四角はウィンドプロファイラの地点で、地図の下に、前後の天気図と上空の風を表示します。</p>
 </header>
 <main>
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div></div>
+<section id="chsec" style="margin-top:16px">
+<h2>天気図(事例の前後、9時と21時)。押すと拡大</h2>
+<div id="charts"></div>
+<p class="note" id="chnote" style="margin-top:8px"></p>
+</section>
 <section id="profsec" style="margin-top:16px">
 <h2>上空の風(ウィンドプロファイラ。風だけを測る装置で、気温はない)。横軸が時刻、縦軸が高さ</h2>
 <div style="max-width:360px"><div style="height:12px;border:1px solid var(--line);background:linear-gradient(90deg,rgb(104,156,222),#fff,rgb(238,122,106))"></div>
@@ -117,6 +131,10 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <p class="note" style="margin-top:8px">速度は前線に直角な向きの3時間平均で、冷たい側(北)へ進むと正です。背景: <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>(標高タイル)。気温・風: 気象庁アメダス時別値。</p>
 </section>
 </aside>
+<dialog id="big" aria-label="天気図の拡大">
+<div class="ci" id="bigi" role="img"></div>
+<div class="row" style="margin-top:8px"><button id="bp" aria-label="前の天気図">◀</button><span id="bigt" style="flex:1;text-align:center;font-size:14px"></span><button id="bn" aria-label="次の天気図">▶</button><button id="bx">閉じる</button></div>
+</dialog>
 </main>
 <script>
 {
@@ -369,8 +387,54 @@ function draw() {
   $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.nowp ? '(熊谷の上空の観測なし)' : ''}${FRONT.has(e.cls) && e.un ? '(まだ目で確認していない)' : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(300事例の前線 No.${e.fr.join('・')} と重なる)` : '(300事例の前線とは重ならない)') : ''}`;
   $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
   const ffm = ffMean(f); $('o-ff').textContent = ffm == null ? '—' : `${ffm.toFixed(1)} ℃/100 km/時`;
-  $('sl').value = fi;
+  $('sl').value = fi; markChart();
 }
+
+// 天気図: 事例ごとに ch_<No>.webp(縦につないだ1枚)、日時は charts.json(scripts/make_viewer_charts.py)
+// 反映用は6事例ずつ ct_<番号>.json にまとめてある(scripts/pack_viewer.py)
+let CH = {}, bi = 0; const chSrc = new Map();   // 番号 → 画像の読み込み(Promise)
+function chartURL(id) {
+  if (!M.pack) return Promise.resolve(`ch_${id}.webp`);
+  const k = M.pack[id];
+  if (!chSrc.has(k)) chSrc.set(k, fetch(`ct_${k}.json`).then(q => { if (!q.ok) throw new Error(`ct_${k} ${q.status}`); return q.json(); }).catch(err => { chSrc.delete(k); throw err; }));
+  return chSrc.get(k).then(q => q[id]);
+}
+const hr = t => Date.parse(t.slice(0, 10) + 'T' + t.slice(11, 13) + ':00Z') / 36e5;
+function chartInfo(t) {
+  const e = M.events.find(x => x.id === cur.id), a = hr(e.start), b = a + e.dur - 1, h = hr(t), d = `${+t.slice(5, 7)}/${+t.slice(8, 10)} ${+t.slice(11, 13)}時`;
+  return [d, h < a ? `開始の${a - h}時間前` : h > b ? `終了の${h - b}時間後` : '事例の期間中'];
+}
+function setChart(el, i) {
+  const n = CH[cur.id].length, id = cur.id;
+  el.style.backgroundImage = ''; chartURL(id).then(u => { if (cur.id === id) el.style.backgroundImage = `url(${u})`; }).catch(err => { console.error(err); $('chnote').textContent = '天気図の画像を読み込めませんでした。ページを再読み込みしてください。'; });
+  el.style.backgroundSize = `100% ${n * 100}%`; el.style.backgroundPosition = `0 ${n > 1 ? i / (n - 1) * 100 : 0}%`;
+  el.classList.toggle('off', !$('c-k').checked);
+}
+function buildCharts() {
+  const box = $('charts'), T = CH[cur.id] || []; box.innerHTML = '';
+  $('chnote').innerHTML = T.length ? '<label style="font-size:12px"><input type="checkbox" id="c-k"> 関東の位置に丸を付ける</label>オレンジの枠は、上の地図の時刻に一番近い天気図。気象庁の天気図(国立国会図書館デジタルコレクション)。時刻は日本時で、図の右下の表示は世界時(9時間遅い)。'
+    : 'この事例の天気図の画像はありません(手元にあるのは2022年9月まで)。<a href="https://www.data.jma.go.jp/yoho/hibiten/index.html" target="_blank" rel="noopener">気象庁「日々の天気図」</a>で、毎日9時の天気図を月ごとに見られます。';
+  if (!T.length) return;
+  $('c-k').checked = kring; $('c-k').addEventListener('change', () => { kring = $('c-k').checked; document.querySelectorAll('.ci').forEach(q => q.classList.toggle('off', !kring)); });
+  T.forEach((t, i) => {
+    const b = document.createElement('button'), im = document.createElement('div'), c = document.createElement('span'), [d, w] = chartInfo(t);
+    b.className = 'ch'; im.className = 'ci'; setChart(im, i); c.innerHTML = `<b>${d}</b> ${w}`; b.append(im, c); b.setAttribute('aria-label', `${d}の天気図(${w})を拡大`);
+    b.addEventListener('click', () => { showBig(i); $('big').showModal(); }); box.append(b);
+  });
+}
+let kring = true;
+function markChart() {
+  const T = CH[cur.id] || [], h = hr(cur.frames[fi].t); let k = -1, m = 1e9;
+  T.forEach((t, i) => { const q = Math.abs(hr(t) - h); if (q < m) { m = q; k = i; } });
+  [...$('charts').children].forEach((b, i) => b.classList.toggle('on', i === k));
+}
+function showBig(i) {
+  const T = CH[cur.id]; bi = Math.max(0, Math.min(T.length - 1, i)); setChart($('bigi'), bi);
+  const [d, w] = chartInfo(T[bi]); $('bigt').textContent = `${d} ${w}(${bi + 1}/${T.length})`; $('bigi').setAttribute('aria-label', `${d}の天気図`);
+  $('bp').disabled = bi === 0; $('bn').disabled = bi === T.length - 1;
+}
+$('bp').addEventListener('click', () => showBig(bi - 1)); $('bn').addEventListener('click', () => showBig(bi + 1)); $('bx').addEventListener('click', () => $('big').close());
+$('big').addEventListener('click', e => { if (e.target === $('big')) $('big').close(); });
 
 // 南北の風の色(-10〜+10 m/s、青〜白〜赤)
 function vcol(v) {
@@ -515,7 +579,7 @@ async function load(id) {
   if (String($('ev').value) !== String(id)) { const e = M.events.find(x => x.id === id); $('cls').value = e ? groupOf(e) : 'front'; fill(); $('ev').value = id; }
   const h = `#ev-${id}`;
   if (location.hash !== h) history.replaceState(null, '', h);
-  draw();
+  buildCharts(); draw();
 }
 
 function step(k) { if (!cur) return; fi = (fi + k + cur.frames.length) % cur.frames.length; draw(); }
@@ -545,6 +609,7 @@ $('shade').addEventListener('change', () => { legend(); draw(); });
 ['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
+  if ($('big').open) { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { showBig(bi + k); e.preventDefault(); } return; }
   if (e.key === 'ArrowRight') { stop(); step(1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { stop(); step(-1); e.preventDefault(); }
 });
@@ -560,6 +625,7 @@ const NOTE_OUT = '局地前線に入れていない87事例(番号は901から)�
 const NOTE_CAD = 'CAD(34事例): 300事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
 const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、300事例と同じ引き方の線。番号は1001からで、300事例の番号とは別。';
 async function loadList() {
+  try { CH = await (await fetch('charts.json')).json(); } catch (err) { console.error(err); }   // 天気図がなくても、ほかの表示は使える
   try { M = await (await fetch('events.json')).json(); }
   catch (err) { $('stamp').textContent = '事例の一覧を読み込めませんでした'; return false; }
   $('cls').value = 'front'; $('setnote').textContent = NOTE;
