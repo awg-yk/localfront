@@ -35,7 +35,7 @@
 | 何月・何時に多いか | `figures/2_frequency/events_month_hour.png`、`data/event_freq.md` |
 | どこで速いか・止まるか、どちらへ進むか | `figures/3_speed/arrows_cells.png` |
 | 300事例の一覧と速さ | `data/speed_spans.csv`(300事例の期間)、`data/speed_events.csv`(分類と速さ) |
-| 検出した316事例と、外した16事例(番号は `event_numbers.csv` から引き継ぐ。10事例の目視の判定は `events_judged_new.csv`) | `data/event_exclusions.csv`(以前の226事例の判定は `events_226_judged.csv`) |
+| 検出した316事例と、外した16事例(番号は、300事例が古い順に1〜300、外した事例は901から。目視の判定は `events_judged_new.csv`。以前の番号との対応は `event_number_map.csv`) | `data/event_exclusions.csv`(以前の226事例の判定は `events_226_judged.csv`) |
 
 ## スクリプト・結果・図の対応(`2_kanto_front/`)
 △ = 以前の条件での確認(根拠の記録で、作り直しは不要)。
