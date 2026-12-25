@@ -24,12 +24,12 @@ c = M.sum(0); la, lo = np.repeat(K.LAT, NX), np.tile(K.LON, NY); on = c > 0
 pd.DataFrame(dict(lat=la, lon=lo, n=c))[on].round(2).to_csv(f'{D}/event_freq_cells.csv', index=False); south = la <= 35.8 + 1e-6; b = c.argmax()
 OK = pd.read_csv(f'{D}/events_other.csv', parse_dates=['start', 'end'])
 MO = SP.start.dt.month.value_counts().add(OK.start.dt.month.value_counts(), fill_value=0).reindex(range(1, 13), fill_value=0).astype(int); h3 = lambda x: np.bincount(x.start.dt.hour // 3, minlength=8)
-dur = ((SP.end - SP.start) / pd.Timedelta('1h')).astype(int) + 1; hw, ho = h3(SP), h3(OK); old = pd.read_csv(f'{D}/../../archive/6_profile_234events/data/event_freq_cells.csv').set_index(['lat', 'lon']).n; q = pd.Series(c, index=pd.MultiIndex.from_arrays([la.round(2), lo.round(2)])); j = pd.concat([q, old], axis=1).fillna(0); j = j[(j > 0).any(axis=1)]
+dur = ((SP.end - SP.start) / pd.Timedelta('1h')).astype(int) + 1; hw, ho = h3(SP), h3(OK)
 md = [f'# 事例の場所・月・時刻({N}事例)', '',
       f'- 1冬あたり {N / 16:.1f} 事例、継続時間の中央値 {dur.median():.0f} 時間',
       f'- 一番多い格子: {la[b]:.2f}°N {lo[b]:.2f}°E、{c[b]} 事例',
       f'- 北緯35.8°以南の割合: {c[south].sum() / c.sum() * 100:.0f}%',
-      f'- 以前の234事例(上下の風の形で選んだ条件)の地図との相関: {np.corrcoef(j.values.T)[0, 1]:.3f}', '',
+      '',
       '## 月(1年あたり。4〜10月も同じ条件。天気図での確認はしていない)', '',
       '| 月 | ' + ' | '.join(map(str, MO.index)) + ' |', '|---' * 13 + '|',
       '| 事例数(16年) | ' + ' | '.join(map(str, MO)) + ' |', '| 1年あたり | ' + ' | '.join(f'{x / 16:.1f}' for x in MO) + ' |', '',

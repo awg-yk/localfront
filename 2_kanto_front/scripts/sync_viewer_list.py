@@ -1,7 +1,7 @@
-"""事例の判定や期間を変えたあと、ビューアの一覧(events.json)・事例数の表示(index.html)・期間を切った事例のコマ(ev_*.json)を、data/trial の結果に合わせる。検出の条件を変えたときは make_viewer_events.py で作り直す。
+"""事例の判定や期間を変えたあと、ビューアの一覧(events.json)・事例数の表示(index.html)・期間を切った事例のコマ(ev_*.json)を、data/ の結果に合わせる。検出の条件を変えたときは make_viewer_events.py で作り直す。
 使い方(viewer/ で): python3 ../scripts/sync_viewer_list.py"""
 import json,re,sys,pandas as pd
-D='../data/trial/'; V=pd.read_csv(D+'speed_events.csv').set_index('event'); X=pd.read_csv(D+'event_exclusions.csv').set_index('event'); M=json.load(open('events.json')); FR={'stationary','middle','moving','none'}
+D='../data/'; V=pd.read_csv(D+'speed_events.csv').set_index('event'); X=pd.read_csv(D+'event_exclusions.csv').set_index('event'); M=json.load(open('events.json')); FR={'stationary','middle','moving','none'}
 Z=pd.read_csv(D+'speed_hourly.csv'); Z=Z[Z.speed.notna()].sort_values(['event','t']); Z['v3']=Z.groupby('event').speed.transform(lambda x:x.rolling(3,center=True,min_periods=2).mean()); SPD={(e,t[:16]):round(float(v),1) for e,t,v in zip(Z.event,Z.t,Z.v3) if v==v}
 for e in M['events']:
     i=e['id']; e.pop('chk',None)

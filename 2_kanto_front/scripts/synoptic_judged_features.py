@@ -26,7 +26,7 @@ o = [n for n in A if '大島' in n][0]; D16 = {k: i * 22.5 for i, k in enumerate
 def vcomp(a):
     d = a.wd.map(D16) if a.wd.dtype == object or str(a.wd.dtype).startswith('str') else a.wd
     return (-a.ws * np.cos(np.radians(pd.to_numeric(d, errors='coerce')))).fillna(a.ws.where(a.ws < .3, np.nan) * 0)
-ov = vcomp(A[o]); ev = pd.read_csv(f'{D}/../../archive/5_top5pct_180events/data/speed_events_all.csv').set_index('event'); c = pd.read_csv(f'{D}/synoptic_clues.csv').set_index('event'); R = []
+ov = vcomp(A[o]); ev = pd.read_csv(f'{D}/speed_events_226.csv').set_index('event'); c = pd.read_csv(f'{D}/synoptic_clues.csv').set_index('event'); R = []
 for r in sp.itertuples():
     h = pd.date_range(r.start, r.end, freq='h'); v, s = V.reindex(h), SPD.reindex(h); d = dict(event=r.event, start=r.start, end=r.end, night=np.mean((h.hour >= 17) | (h.hour <= 7)))
     for k, n in (('kat', 'katsuura'), ('mito', 'mito'), ('kuma', 'kumagaya')): d['v_' + k] = v[n].median(); d['sp_' + k] = s[n].median()

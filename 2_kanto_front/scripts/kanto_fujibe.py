@@ -75,8 +75,7 @@ if __name__ == '__main__':
 
     SP = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
     EVc = pd.read_csv(f'{D}/speed_events.csv').set_index('event')['class']
-    BE = pd.read_csv(f'{D}/nm_events_base.csv'); BE['start'] = pd.to_datetime(BE.start + ':00'); BE['end'] = pd.to_datetime(BE.end + ':00')
-    for lab, E in ((f'局地前線(速度の解析、{len(SP)}事例)', SP), (f'統計の事例(nm_events_base.csv、{len(BE)}事例)', BE)):
+    for lab, E in [(f'局地前線({len(SP)}事例)', SP)]:
         c = np.array([count(r.start, r.end) for r in E.itertuples()])
         E['n_warm'], E['n_cold'] = c[:, 0], c[:, 1]
         L += [f'## {lab}: 事例の期間(前後3時間を含む)に通過のあった地点の数', '',
@@ -101,19 +100,18 @@ if __name__ == '__main__':
             a, b = h.index.min(), h.index.max(); x = P[(P.sign == s) & (P.t >= a) & (P.t <= b)]
             if x.station.nunique() >= NMIN:
                 ov_s = ((SP.start - pd.Timedelta(f'{PAD}h') <= b) & (SP.end + pd.Timedelta(f'{PAD}h') >= a)).any()
-                ov_b = ((BE.start - pd.Timedelta(f'{PAD}h') <= b) & (BE.end + pd.Timedelta(f'{PAD}h') >= a)).any()
                 C.append(dict(sign=s, start=a, end=b, n_stn=x.station.nunique(), n_pass=len(x), month=a.month, start_hour=a.hour,
-                              grid_distinct=int(ov_s), grid_base=int(ov_b)))
+                              grid_distinct=int(ov_s)))
     C = pd.DataFrame(C).sort_values('start'); C.to_csv(f'{D}/fujibe_candidates.csv', index=False)
     w = C[C.sign > 0]; c_ = C[C.sign < 0]
     L += ['## 藤部型の候補(同じ向きの通過が8地点以上。目視の確認と「移動する線」の確認はしていない)', '',
-          f'- 暖かい空気の通過: {len(w)} 候補(1冬あたり {len(w) / 16:.1f})。うち格子法の統計の事例と重なる {w.grid_base.mean() * 100:.0f}%、'
-          f'局地前線と重なる {w.grid_distinct.mean() * 100:.0f}%',
-          f'- 冷たい空気の通過: {len(c_)} 候補(1冬あたり {len(c_) / 16:.1f})。うち格子法の統計の事例と重なる {c_.grid_base.mean() * 100:.0f}%',
+          f'- 暖かい空気の通過: {len(w)} 候補(1冬あたり {len(w) / 16:.1f})。うち'
+          f'局地前線の事例と重なる {w.grid_distinct.mean() * 100:.0f}%',
+          f'- 冷たい空気の通過: {len(c_)} 候補(1冬あたり {len(c_) / 16:.1f})。うち局地前線の事例と重なる {c_.grid_distinct.mean() * 100:.0f}%',
           f'- 藤部 (1992) は11年で暖かい空気の通過190事例(1年あたり約17、通年)、冷たい空気の通過177事例。', '',
           '暖かい空気の通過の候補の月別: ' + '、'.join(f'{m}月 {n}' for m, n in w.month.value_counts().reindex([11, 12, 1, 2, 3]).fillna(0).astype(int).items()),
           '暖かい空気の通過の候補の開始時刻(6時間ごと): ' + '、'.join(f'{h}〜{h + 5}時 {n}' for h, n in (w.start_hour // 6 * 6).value_counts().reindex([0, 6, 12, 18]).fillna(0).astype(int).items()), '']
     y = C[(C.start >= '2023-11-01') & (C.start < '2024-04-01')]
-    L += ['## 2023/24冬の候補(確認用)', '', '| 向き | 期間 | 地点数 | 格子法(統計)と重なる | 局地前線と重なる |', '|---|---|---|---|---|']
-    L += [f"| {'上昇' if r.sign > 0 else '下降'} | {r.start:%m-%d %H}〜{r.end:%m-%d %H}時 | {r.n_stn} | {'○' if r.grid_base else ''} | {'○' if r.grid_distinct else ''} |" for r in y.itertuples()]
+    L += ['## 2023/24冬の候補(確認用)', '', '| 向き | 期間 | 地点数 | 局地前線と重なる |', '|---|---|---|---|']
+    L += [f"| {'上昇' if r.sign > 0 else '下降'} | {r.start:%m-%d %H}〜{r.end:%m-%d %H}時 | {r.n_stn} | {'○' if r.grid_distinct else ''} |" for r in y.itertuples()]
     open(f'{D}/fujibe_summary.md', 'w').write('\n'.join(L)); print('\n'.join(L))

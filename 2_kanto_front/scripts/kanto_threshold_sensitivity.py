@@ -7,7 +7,7 @@ import kanto_front_line as FL, kanto_profile_events as PE, kanto_profile_runs as
 from kanto_profile_eval import truth, hit, events
 D, LP, OUT = sys.argv[1:4]; P = pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True); f = PR.flags_of(P); I = f.index; T = truth(D)
 L = pd.read_csv(LP, parse_dates=['t']); L = L[(L.len >= 50) & FL.is_line(L)]; X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); now = X[X.excluded.isna()]; bad = X[X.excluded.notna()]
-G = pd.read_csv('../data/trial/event_exclusions_275.csv', parse_dates=['start', 'end']); l = G.label.fillna(''); good = G[G.excluded.isna() & l.str.contains('局地前線に見える|^局地前線\\(|^局地前線だけ|^CAD|暖域内の局地前線\\(|による局地前線|影響を受けた局地前線')]
+G = pd.read_csv(f'{D}/events_275_judged.csv', parse_dates=['start', 'end']); l = G.label.fillna(''); good = G[G.excluded.isna() & l.str.contains('局地前線に見える|^局地前線\\(|^局地前線だけ|^CAD|暖域内の局地前線\\(|による局地前線|影響を受けた局地前線')]
 ov = lambda E, q: np.array([bool(((q.start <= b) & (q.end >= a)).any()) for a, b in zip(E.start, E.end)], bool); SW = {}
 for v in (3, 4, 5, 6, 7): PR.SEA = v; SW[v] = (PR.sea_wind(P, 'cho'), PR.sea_wind(P, 'tat'))
 

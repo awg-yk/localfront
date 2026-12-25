@@ -6,7 +6,7 @@
   p5_zoom.png          拡大: 前線形成関数の帯の真ん中を通る等温線(T = T*)と前線ライン
   p6_section.png       南北の断面: 気温と T*、前線形成関数、線を引く位置
   まとめ(explain_grid_method.png) 6枚を並べたもの
-背景は viewer/map.jpg(地理院タイル・淡色地図、ズーム10)。以前の引き方(温度傾度の山の頂上)の図は archive/4_condition_tests/scripts/explain_grid_method_tfp.py。
+背景は viewer/map.jpg(地理院タイル・淡色地図、ズーム10)。以前の引き方(温度傾度の山の頂上)の図は b96880c:archive/4_condition_tests/scripts/explain_grid_method_tfp.py。
 使い方: python3 explain_grid_panels.py <hourly.pkl> <stations.csv> <data> <viewer フォルダ> <出力フォルダ> <まとめの png>
 """
 import sys, pickle, numpy as np, pandas as pd

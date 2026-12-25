@@ -82,10 +82,8 @@ E['month'] = E.start.dt.month
 # 300事例との重なり
 F = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
 E['front'] = [((F.start <= b) & (F.end >= a)).sum() for a, b in zip(E.start, E.end)]
-C9 = pd.read_csv(f'{D}/../../archive/2_cad_trials/data/cad_events_226.csv', parse_dates=['start', 'end']); C9 = C9[C9.cad]
 F['dur'] = ((F.end - F.start) / pd.Timedelta('1h')).astype(int) + 1
 F['ohara'] = [((E.start <= b) & (E.end >= a)).any() for a, b in zip(F.start, F.end)]
-C9['ohara'] = [((E.start <= b) & (E.end >= a)).any() for a, b in zip(C9.start, C9.end)]
 H = pd.DataFrame({'lap': lap, 'c1': c1, 'c2': c2, 'c3': c3, 'c4': c4, 'c5': c5, 'th_maebashi': TH['前橋'], 'th_choshi': TH['銚子']}, index=IDX)
 H.round(4).to_csv(f'{D}/cad_ohara_hourly.csv.gz', index_label='time')
 E.assign(start=E.start.dt.strftime('%Y-%m-%d %H'), end=E.end.dt.strftime('%Y-%m-%d %H')).to_csv(f'{D}/cad_ohara_events.csv', index=False)
@@ -106,7 +104,6 @@ L = ['# Ohara and Yamazaki (2024) の方法による CAD(16冬 2009/10〜2024/25
      '## 局地前線(300事例)との関係', '',
      f'- CAD のうち、300事例の前線と期間が重なるもの: **{(E.front > 0).sum()} / {len(E)}**({(E.front > 0).mean() * 100:.0f}%)',
      f'- 300事例のうち、CAD と期間が重なるもの: {F.ohara.sum()} / {len(F)}({F.ohara.mean() * 100:.0f}%)',
-     f'- 以前の条件(地衡風と内陸の気圧の高まり)の CAD 9事例のうち、Ohara の CAD と重なるもの: {C9.ohara.sum()} / 9'
-     + '(重ならない: ' + '、'.join(C9[~C9.ohara].start.dt.strftime('%Y-%m-%d %H')) + ')', '',
+     '',
      '## 事例の一覧', '', E.assign(start=E.start.dt.strftime('%Y-%m-%d %H'), end=E.end.dt.strftime('%m-%d %H')).to_string(index=False)]
 open(f'{D}/cad_ohara_summary.md', 'w').write('\n'.join(L)); print('\n'.join(L[:24]))

@@ -9,12 +9,12 @@
 3. 1 と 2 をどちらも満たす時刻が6時間以上続く(1時間の途切れは可)
 4. 総観規模の前線の形(熊谷の寒気の層が600 m 以上の時刻が半分以上で、風向が上空へ反時計回りに30°以上。CAD型は除く)の24事例を外す。熊谷の上空の観測がない15事例は判定できないまま残している
 
-- 位置・月と時刻・移動速度・停滞・空港・ブートストラップ・藤部の方法との比べ・上空の構造の確かめは、すべて300事例で作ってある(2026-12-25)。前の234事例の結果は `archive/6_profile_234events/`。
-- しきい値を1つずつ変えた比べは `data/trial/threshold_sensitivity.csv`。事例数は変わるが、線の緯度と継続時間の中央値はほとんど変わらない。
+- 位置・月と時刻・移動速度・停滞・空港・ブートストラップ・藤部の方法との比べ・上空の構造の確かめは、すべて300事例で作ってある(2026-12-25)。
+- しきい値を1つずつ変えた比べは `data/threshold_sensitivity.csv`。事例数は変わるが、線の緯度と継続時間の中央値はほとんど変わらない。
 - 答え合わせ(天気図などの判定。300事例): 局地前線 19/20、局地前線ではない 0/10、総観規模の前線 1/15。自動の検出(316)だけでは 19/20・3/10・8/15。
 - CAD は分けない(300事例のうち34事例が、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なる)。
 - **以前の条件(上位5%、226事例)のまま**のもの: 観測点を抜く試し(助言①)、風の条件の比べ(助言③)、条件を切り替えるページ(`3_explorer/`)。
-- **関東の10分値は扱わない**(2026-12-25)。前線の位置と速さは時別値だけで求める。10分値は、羽田・成田の風向急変の統計だけに使う。試した結果は `archive/7_10min/`。
+- **関東の10分値は扱わない**(2026-12-25)。前線の位置と速さは時別値だけで求める。10分値は、羽田・成田の風向急変の統計だけに使う。
 - 残る課題: 257事例は目で未確認(2022年10月以降の48事例は天気図も手元にない)。**73事例は前線の線がほぼ鹿島灘の海岸だけ**(97%は大島が北寄りの風。北東の風の型)。観測点を抜く試しを今の条件でやり直していない。
 
 ## フォルダ
@@ -24,7 +24,6 @@
 | `1_haneda_narita/` | 第1段階(完了): 羽田・成田の風向急変の統計。まとめは `REPORT.md` |
 | `2_kanto_front/` | **第2段階(進行中): 関東の局地前線。今の方法だけを置く** |
 | `3_explorer/` | 条件を変えながら結果を見るページと、そのデータを作るスクリプト |
-| `archive/` | 採用しなかった方法と古い結果。テーマ別(`archive/README.md`) |
 | `NOTES.md` | 作業の記録(決めたこと・結果・経緯を時系列で) |
 
 `1_`・`2_` の中は `scripts/`(Python)、`data/`(数値の結果)、`figures/`(図)に分かれる。
@@ -41,6 +40,8 @@
 
 ## スクリプト・結果・図の対応(`2_kanto_front/`)
 △ = 以前の条件での確認(根拠の記録で、作り直しは不要)。
+
+採用しなかった方法・以前の条件の結果は、2026-12-25 に削除した。見たいときは、消す前のコミット `b96880c` から取り出せる(例: `git show b96880c:archive/README.md`)。スクリプトの説明にある `b96880c:archive/...` も同じ意味。
 
 ### 1. データを読む
 | スクリプト | 役目 |
@@ -66,20 +67,19 @@
 | `kanto_event_select.py` | 目で見て総観規模の前線などと判定した16事例を外す | `event_exclusions.csv`、`speed_spans.csv` |
 | `kanto_profile_other.py` | 検出と同じ条件を4〜10月に当てはめる(193事例。目での確認はしていない) | `events_other.csv` |
 | `kanto_line_continuity.py` | 線の飛び飛びの度合い | `line_continuity.csv` |
-| `archive/4_condition_tests/scripts/` の `check_kashima_events.py`、`kanto_profile_tune.py`、`kanto_profile_tune2.py`、`kanto_warm_split.py` | 条件①の決め方の比べと、高温域が2つに分かれる度合い(前の271事例での試し) | `archive/4_condition_tests/data/katsuura_wind/` |
 
 ### 3b. 条件の根拠(以前の条件での試しを含む)
 | スクリプト | 役目 | 結果 |
 |---|---|---|
-| `kanto_nm_compare.py` | 条件を変えて比べる。以前の226事例の一覧も作る △ | `nm_events_base.csv`、`nm_compare.md`、図 `2_frequency/nm_*` |
-| `kanto_grid_thresholds.py`、`kanto_grid_thresholds_plot.py` | しきい値の根拠の図 △ | 図 `1_method/thr_*` |
+| `kanto_threshold_lines.py` → `kanto_threshold_sensitivity.py` | しきい値(海からの風、温度傾度、前線形成関数)を1つずつ変えた比べ | `threshold_sensitivity.csv`(確認済みの前線は `events_275_judged.csv`) |
+| `kanto_ff_peak_vs_line.py`、`kanto_line_cross_section.py`、`kanto_ff_terms.py` | 線の引き方の根拠: 前線形成関数の山の頂上に引いた場合との比べ、線の両側の気温と風、式の各項の大きさ | 図 `1_method/ff_peak_vs_line.png`、`line_cross_section.png` |
 | `kanto_thinning.py`、`kanto_thinning_summary.py` | 観測点を6地点抜いて検出し直す試し、1地点ずつ隠した気温の誤差(助言①) | `thinning/`(まとめは `summary.md`)、図 `4_compare/thinning_*` |
 | `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
 | `make_slide_reliability.py`、`make_slide_synoptic.py`、`make_slide_thresholds.py` | 説明スライド用の図(助言①②、総観規模の前線の形、しきい値) | (スライドに直接入れる。保存しない) |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
 | `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、300事例との重なり | `cad_ohara_*` |
 
-目視のラベルは `data/front_event_labels.csv`(条件の調整には使わない)。
+目視のラベルは `data/front_event_labels.csv`(条件の調整には使わない)。 CAD の判定(ユーザー)は `cad_checklist_judged.xlsx`、`cad_chart_labels.csv`、`cad_226_labels.csv`。以前の226事例の一覧は `speed_events_226.csv`。
 
 ### 4. どこに・いつ多いか
 | スクリプト | 結果 |
@@ -109,7 +109,7 @@
 | `kanto_airport_share.py` | 空港の風向急変のうち、事例の期間中の割合 | `airport_share.md` |
 | `kanto_missed_fronts.py` | 時別値で見逃す急変 △ | `missed_fronts*` |
 | `kanto_fujibe.py`、`kanto_crossing.py` | 藤部 (1992) の方法との比べ(標高150 m未満の55地点) | `fujibe_*`、`crossing_*` |
-| `windprofiler_criterion.py`、`windprofiler_compare.py`、`windprofiler_case_plot.py` | 上空の風との比べ(しきい値の比べは以前の条件 △) | `wp_compare*`、図 `5_windprofiler/` |
+| `windprofiler_criterion.py`、`windprofiler_case_plot.py` | 上空に前線の縦の構造があるかの判定と、1事例の時間高度断面の図 | `wp_front_structure_hourly.csv`、図 `5_windprofiler/wp_case_20231215.png` |
 | `windprofiler_check_events.py` | 300事例の時刻に、上空にも前線の構造があるか | `wp_check_events.md` |
 | `kanto_wp_depth.py`、`kanto_synoptic_clues.py`、`make_synoptic_checklist.py` | 天気図で確かめるための手がかりと一覧表(助言④) | `wp_depth_*`、`synoptic_*` |
 | `synoptic_chart_sheets.py`、`synoptic_chart_distance.py`、`synoptic_chart_match.py` → `synoptic_chart_draft.py` | 助言④。天気図の画像(別のリポジトリ weather-pattern-classification-data)を事例ごとに並べ、描かれた前線と関東・検出した線の距離を色から測り、3つに分ける下書きを作る | `synoptic_chart_distance.csv`、`synoptic_chart_match.csv`、`synoptic_draft_all.csv`(182事例)、`synoptic_draft47.xlsx` |
