@@ -1,6 +1,6 @@
 """羽田・成田の10分値の風向急変のうち、時別値の格子法(局地前線 B)が見逃している「前線らしい急変」がどれだけあるかを調べる。
 
-1. 急変: 3_explorer と同じ基本条件(風向差90°以上・急変後5 m/s以上・10分以内・30分以上継続)、11〜3月(2009/10〜2024/25冬)。
+1. 急変: kanto_airport_share.py と同じ基本条件(風向差90°以上・急変後5 m/s以上・10分以内・30分以上継続)、11〜3月(2009/10〜2024/25冬)。
 2. 前線らしい急変: 北寄り→南寄り(急変前の南風成分<0、後>0)で前後60分の平均気温が DT ℃以上上がる、
    または南寄り→北寄りで DT ℃以上下がるもの(DT = 1, 2, 3 ℃で比べる)。
 3. 前線らしい急変を、時別値の前線検出と照らし合わせて4つに分ける(急変の時刻の前後1時間を見る)。
@@ -43,9 +43,27 @@ def near_hours(sel, lat, lon, dmax=20):
     return out
 
 # ---- 10分値の急変 ----
-sys.path.insert(0, f'{ROOT}/3_explorer/scripts')
-src = open(f'{ROOT}/3_explorer/scripts/make_explorer_data.py').read()
-ns = {'np': np, 'pd': pd}; exec(src[src.index('def angdiff'):src.index('A_AX =')], ns); detect = ns['detect']
+def angdiff(a, b):
+    return np.abs((a - b + 180) % 360 - 180)
+
+
+def detect(df, diff=90, ws_min=5.0, gap=0, m=3, nb=3, merge=6):
+    th = np.deg2rad(df.wdir.values); x, y = np.cos(th), np.sin(th)
+    s = pd.DataFrame({'x': x, 'y': y, 'ws': df.ws.values}, index=df.index)
+    rb = s.rolling(nb, min_periods=nb).mean(); ra = s.rolling(m, min_periods=m).mean()
+    bd = (np.rad2deg(np.arctan2(rb.y.shift(gap + 1), rb.x.shift(gap + 1))) % 360)
+    ad = (np.rad2deg(np.arctan2(ra.y.shift(-(m - 1)), ra.x.shift(-(m - 1)))) % 360)
+    cond = angdiff(ad, bd) >= diff
+    for j in range(m):
+        cond &= angdiff(df.wdir.shift(-j), bd) >= diff
+    cond &= ra.ws.shift(-(m - 1)) >= ws_min
+    cand = np.flatnonzero(cond.fillna(False).values); starts = []; last = -10 ** 9
+    for i in cand:
+        if i - last > max(merge, gap + m): starts.append(i)
+        last = i
+    return df.index[starts], bd.values[starts], ad.values[starts]
+
+
 A = pickle.load(open(HP, 'rb'))
 rows = []
 for stn, (jp, lat, lon) in AIR.items():
