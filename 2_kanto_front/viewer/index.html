@@ -116,7 +116,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>表示</h2>
 <p class="note" style="margin:0 0 6px">背景: 灰色が濃いほど標高が高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
 <label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数</option><option value="none">なし</option></select></label>
-<label style="display:block;margin-bottom:2px">監視局(大気汚染) <select id="aq" style="margin-left:6px"><option value="" selected>表示しない</option><option value="TEMP">気温</option><optgroup label="暖気側で高い"><option value="OX">OX(ほぼオゾン)</option><option value="PO">OX + NO2</option></optgroup><optgroup label="寒気側で高い"><option value="NMHC">非メタン炭化水素</option><option value="NO2">NO2(二酸化窒素)</option><option value="CH4">メタン</option><option value="CO">CO(一酸化炭素)</option><option value="PM25">PM2.5</option><option value="NO">NO(一酸化窒素)</option><option value="SPM">SPM(細かいちり)</option></optgroup><optgroup label="はっきりした違いがない"><option value="SO2">SO2(二酸化硫黄)</option></optgroup></select></label>
+<label style="display:block;margin-bottom:2px">監視局(大気汚染) <select id="aq" style="margin-left:6px"><option value="" selected>表示しない</option><option value="TEMP">気温</option><option value="OX">OX(ほぼオゾン。暖気側で高い)</option><option value="NO2">NO2(二酸化窒素。寒気側で高い)</option></select></label>
 <div id="aqbox" style="margin:4px 0 6px"><div id="aqleg"><div id="aqbar" style="height:12px;border:1px solid var(--line)"></div><div class="ticks"><span id="a0"></span><span id="an"></span><span id="a1"></span></div></div><label><input type="checkbox" id="c-aw"> 監視局の風の矢羽根(青。重なる局は間引く)</label></div>
 <p class="note" id="aqnote" style="margin:0 0 6px"></p>
 <label><input type="checkbox" id="c-p"> 等圧線(海面気圧、1 hPa ごと)</label>
@@ -398,14 +398,13 @@ function draw() {
 
 // ---- 大気汚染の常時監視局(scripts/make_viewer_aeros.py の aq_<No>.json。見るためだけで、検出には使っていない)
 // [名前, 単位, 色の下限, 色の上限, 色, 小数の桁]。値のファイルは 10^桁 倍した整数
-const AQG = {pu:[[252, 251, 253], [188, 189, 220], [128, 125, 186], [63, 0, 125]], gr:[[255, 255, 229], [173, 221, 142], [49, 163, 84], [0, 69, 41]], br:[[255, 255, 229], [254, 196, 79], [204, 76, 2], [102, 37, 6]]};
-const AQK = {TEMP:['気温', '℃', 0, 0, null, 1], NO2:['NO2', 'ppb', 0, 50, AQG.pu, 0], NO:['NO', 'ppb', 0, 60, AQG.pu, 0], OX:['OX', 'ppb', 0, 50, AQG.gr, 0], PO:['OX + NO2', 'ppb', 20, 60, AQG.gr, 0], CO:['CO', 'ppm', 0, 1, AQG.br, 1], NMHC:['非メタン炭化水素', 'ppmC', 0, .5, AQG.br, 2], CH4:['メタン', 'ppmC', 1.9, 2.3, AQG.br, 2], SPM:['SPM', 'µg/m³', 0, 60, AQG.br, 0], PM25:['PM2.5', 'µg/m³', 0, 40, AQG.br, 0], SO2:['SO2', 'ppb', 0, 6, AQG.br, 0]};
+const AQK = {TEMP:['気温', '℃', 0, 0, null, 1], OX:['OX', 'ppb', 0, 50, [[255, 255, 229], [173, 221, 142], [49, 163, 84], [0, 69, 41]], 0], NO2:['NO2', 'ppb', 0, 50, [[252, 251, 253], [188, 189, 220], [128, 125, 186], [63, 0, 125]], 0]};
 let AQ = null; const aqSrc = new Map();
 const aqCol = (k, v) => { if (k === 'TEMP') return `rgb(${col((v / 10 - range[0]) / (range[1] - range[0]))})`; const [, , a, b, C, n] = AQK[k], u = Math.max(0, Math.min(1, (v / 10 ** n - a) / (b - a))) * 3, i = Math.min(2, Math.floor(u)); return `rgb(${C[i].map((c, j) => Math.round(c + (C[i + 1][j] - c) * (u - i)))})`; };
 const unz = q => q.z ? new Response(new Blob([Uint8Array.from(atob(q.z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json() : q;   // 圧縮したもの(scripts/pack_viewer.py)を戻す
 async function loadAq() {   // 選んだときだけ読む
   const id = cur.id, e = M.events.find(x => x.id === id), k = $('aq').value; AQ = null; $('aqtip').textContent = ''; $('aqbox').style.display = k && e.aq ? '' : 'none';
-  $('aqnote').textContent = !e.aq ? 'この事例には、監視局のデータがありません。' : k ? `丸が監視局(標高200 m以下)。触れると局名と値が出ます。値は正時をはさむ2時間の平均。${k === 'TEMP' ? '色は地図の気温と同じ。' : `${k === 'PO' ? '車などから出る NO がオゾンを消しても変わらない合計。' : k === 'PM25' ? '2012年度ごろまでは局が少ない。' : ''}見やすいように、地図の色分けは消しています。`}黒線はアメダスだけで引いた線で、監視局は検出に使っていません。` : '項目を選ぶと、アメダスとは別の観測を地図に重ねて、前線ラインの位置を確かめられます。';
+  $('aqnote').textContent = !e.aq ? 'この事例には、監視局のデータがありません。' : k ? `丸が監視局(標高200 m以下)。触れると局名と値が出ます。値は正時をはさむ2時間の平均。${k === 'TEMP' ? '色は地図の気温と同じ。' : '見やすいように、地図の色分けは消しています。'}黒線はアメダスだけで引いた線で、監視局は検出に使っていません。` : '項目を選ぶと、アメダスとは別の観測を地図に重ねて、前線ラインの位置を確かめられます。';
   if (!k || !e.aq) return;
   const [n, u, a, b] = AQK[k]; $('aqleg').style.display = k === 'TEMP' ? 'none' : ''; if (k !== 'TEMP') { $('aqbar').style.background = grad(q => aqCol(k, (a + (b - a) * q) * 10 ** AQK[k][5])); $('a0').textContent = a ? `${a} 以下` : 0; $('an').textContent = `${n} (${u})`; $('a1').textContent = `${b} 以上`; }
   const key = M.pack ? `aq_${M.pack[id]}.json` : `aq_${id}.json`;
