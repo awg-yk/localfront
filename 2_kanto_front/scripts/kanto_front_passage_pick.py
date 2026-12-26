@@ -12,11 +12,11 @@ from kanto_front_passage_kum import series
 H = pd.Timedelta('1h'); C = -.05; KEEP = (77, 183)
 CHART = [36, 39, 42, 45, 51, 54, 58, 63, 66, 68, 72, 73, 79, 97, 103, 104, 108, 109, 122, 131, 132, 139, 141, 142, 149, 150, 152, 162, 165, 166, 167, 168, 176, 184, 185, 187, 194, 196, 199, 204, 207, 210, 211, 214, 216, 219, 222, 226, 228, 238, 243, 245, 249, 254, 256, 259, 261, 270, 273, 275, 276, 280, 282, 288, 294, 299]
 HAND = {68: ('2013-03-10 12:00', '9時の天気図では前線はまだ西。前橋が12時に北北西10 m/sに変わる'), 167: ('2018-03-05 16:00', 'ユーザーが以前に16〜22時を総観規模の前線と判定(以前の No.128)。寒気移流も16時から続く'), 184: ('2019-01-28 22:00', '1本目の寒冷前線は開始の前に抜けている。21時の天気図で2本目が関東の北にあり、1000 m の風が22時に西北西16 m/sに強まる'), 187: ('2019-02-07 20:00', '強い寒気移流は20時から。21時の天気図で前線が関東にある'), 219: ('2021-01-19 02:00', '21時の天気図では前線はまだ新潟付近。1000 m の風が02時に西14 m/sに強まる'), 249: ('2022-11-30 00:00', '1000 m の風が00時に西に変わり、東京は01時に北西の風')}
-HOLD = {63: '天気図で「暖域内の局地前線」と確認済み。前線が入る前は4時間しかない'}
-UND = {155: '9時の天気図で前線の端は北陸。東京・銚子の風は変わらない', 269: '9時の天気図で前線の端は東北の南。東京の風は変わらない'}
+USER = {63: ('2013-01-25 11:00', '11時に寒冷前線が熊谷を通過'), 203: ('2020-02-13 07:00', '7時ごろに温暖前線が勝浦を通過'), 269: ('2023-11-24 09:00', '9時ごろに寒冷前線が入る')}   # ユーザーが天気図と風を見て決めた時刻(2026-12-26)
+KEEP_U = {155: 'ユーザーが天気図で確認: 寒冷前線はまだ熊谷まで入っていない'}
 
 NOAIR = {87: ('2014-01-26 09:00', '9時の天気図で寒冷前線が北関東にかかる。東京が09時に北の風、熊谷が10時に北西7 m/sに変わる'), 93: ('2014-03-05 18:00', '南岸の低気圧が21時の天気図で房総の東にある。館山が18時に北北西8 m/sに変わる。水戸の上空に同じ規則をあてても18時'), 169: ('2018-03-16 09:00', '9時の天気図で寒冷前線が北関東にかかる。前橋が09時に北7 m/s、宇都宮が北北東5 m/sに変わる'), 253: ('2023-01-14 16:00', '寒冷前線は1月14日9時に能登付近、15日9時に関東の南。水戸の上空に同じ規則をあてた時刻。銚子は14時に北西の風に変わる')}
-UND2 = {203: '9時の天気図で低気圧が伊豆付近、温暖前線が関東の南岸にある', 292: '9時の天気図で停滞前線が関東のすぐ南にある', 293: '9時の天気図で停滞前線が関東のすぐ南にある'}
+UND2 = {292: '9時の天気図で停滞前線が関東のすぐ南にある', 293: '9時の天気図で停滞前線が関東のすぐ南にある'}
 
 
 def pick(Z, u, v, s, e):
@@ -46,18 +46,18 @@ if __name__ == '__main__':
         if r.event in HAND: t, why = pd.Timestamp(HAND[r.event][0]), HAND[r.event][1]
         else: why = ''
         x = Z.loc[r.start:r.end].A.notna().mean() if c or r.event in CHART else 1
-        if r.event in NOAIR: t, why = pd.Timestamp(NOAIR[r.event][0]), NOAIR[r.event][1]; k = '切る' if (t - r.start) / H >= 6 else '外す(入る前が6時間未満)'
-        elif not c: k = '変わらない' if Z.loc[r.start:r.end].A.notna().mean() >= .5 else '保留' if r.event in UND2 else '上空の値が足りない(天気図と地上の風で、前線は期間の中に入らない)'; why = UND2.get(r.event, '')
-        elif r.event in HOLD: k, why = '保留', HOLD[r.event]
-        elif r.event in UND: k, why = '保留', UND[r.event]
+        if r.event in USER: t, why = pd.Timestamp(USER[r.event][0]), USER[r.event][1]; k = '切る' if (t - r.start) / H >= 6 else '外す(入る前が6時間未満)'
+        elif r.event in NOAIR: t, why = pd.Timestamp(NOAIR[r.event][0]), NOAIR[r.event][1]; k = '切る' if (t - r.start) / H >= 6 else '外す(入る前が6時間未満)'
+        elif not c: k = '変わらない' if Z.loc[r.start:r.end].A.notna().mean() >= .5 else '判断できない(目視)' if r.event in UND2 else '上空の値が足りない(天気図と地上の風で、前線は期間の中に入らない)'; why = UND2.get(r.event, '')
+        elif r.event in KEEP_U: t, k, why = pd.NaT, '切らない(ユーザーが確認)', KEEP_U[r.event]
         elif r.event not in CHART: k = '天気図で寒冷前線が通らない'
         elif t != t or t > r.end: k = '前線が入るのは期間の後'
         else: k = '切る' if (t - r.start) / H >= 6 else '外す(入る前が6時間未満)'
         o.append((r.event, r.start, r.end, c, t, k, why))
     F = pd.DataFrame(o, columns='event start end cand front_in result note'.split()); F['before'] = (F.front_in - F.start) / H; assert set(CHART) <= set(F[F.cand].event); F.to_csv(f'{D}/front_passage_pick.csv', index=False)
     Q = pd.read_csv(f'{D}/event_front_passage.csv'); Q = Q[(Q.event <= 30) | Q.event.isin(KEEP)]; N = F[F.result.str.startswith(('切る', '外す'))]
-    N = pd.DataFrame(dict(event=N.event, front_in=N.front_in.dt.strftime('%Y-%m-%d %H:%M'), note=[f'熊谷の上空の値が足りないので、天気図と地上の風で決めた。{w}' if e in NOAIR else '熊谷の約700〜1000 mが寒気移流に変わり1000 mの風が西〜北に変わった時刻(天気図で寒冷前線の通過を確認)' + (f'。{w}' if w else '') for e, w in zip(N.event, N.note)]))
+    N = pd.DataFrame(dict(event=N.event, front_in=N.front_in.dt.strftime('%Y-%m-%d %H:%M'), note=[f'ユーザーが天気図と風を見て決めた。{w}' if e in USER else f'熊谷の上空の値が足りないので、天気図と地上の風で決めた。{w}' if e in NOAIR else '熊谷の約700〜1000 mが寒気移流に変わり1000 mの風が西〜北に変わった時刻(天気図で寒冷前線の通過を確認)' + (f'。{w}' if w else '') for e, w in zip(N.event, N.note)]))
     pd.concat([Q, N]).sort_values('event').to_csv(f'{D}/event_front_passage.csv', index=False)
     G = F[(F.event > 30) & ~F.event.isin(KEEP)]; print(len(G), G.result.value_counts().to_dict())
-    for k in ('切る', '外す(入る前が6時間未満)', '前線が入るのは期間の後', '保留'): q = G[G.result == k]; print(k, len(q)); print('  ' + '\n  '.join(f'{r.event} {r.start:%Y-%m-%d %H}〜{r.end:%d %H} ' + (f' → {r.front_in:%d %H} 前{r.before:.0f}' if r.front_in == r.front_in else '') for r in q.itertuples()))
+    for k in ('切る', '外す(入る前が6時間未満)', '前線が入るのは期間の後', '切らない(ユーザーが確認)', '判断できない(目視)'): q = G[G.result == k]; print(k, len(q)); print('  ' + '\n  '.join(f'{r.event} {r.start:%Y-%m-%d %H}〜{r.end:%d %H} ' + (f' → {r.front_in:%d %H} 前{r.before:.0f}' if r.front_in == r.front_in else '') for r in q.itertuples()))
     print('上空の値が足りない', G[G.result.str.startswith('上空の値が足りない')].event.tolist())
