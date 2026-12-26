@@ -5,7 +5,7 @@
 import sys, io, os, glob, zipfile
 import numpy as np, pandas as pd
 TJ, TM, YR, OUT = sys.argv[1:5]
-IT = {'TEMP': .1, 'WS': .1, 'WD': 1, 'NO2': 1, 'SPM': 1, 'OX': 1, 'NO': 1}
+IT = {'TEMP': .1, 'WS': .1, 'WD': 1, 'NO2': 1, 'SPM': 1, 'OX': 1, 'NO': 1, 'SO2': 1, 'CO': .1, 'PM25': 1, 'NMHC': .01, 'CH4': .01}   # 出力の単位: ℃、m/s、ppb(NO2・OX・NO・SO2)、ppm(CO)、ppmC(NMHC・CH4)、µg/m³
 LIM = {'TEMP': (-20, 45), 'WS': (0, 60), 'WD': (1, 17)}   # この範囲の外は欠測とする(-49.9 ℃ や風向 112 のような値がある)
 rd = lambda b: pd.read_csv(io.BytesIO(b), encoding='cp932', dtype=str, skipinitialspace=True)
 # 局の位置: その年度の測定局データになければ(2011年度の栃木・群馬、2015年度の埼玉・千葉・東京・神奈川・群馬はサイトにない。位置が空の局もある)、近い年度のもので補う
