@@ -21,5 +21,5 @@ for k in range(0, len(ids), 6) if C else ():
 for k in range(0, len(ids), 6) if Q else ():
     q = {i: json.load(open(f'{Q}/aq_{i}.json')) for i in ids[k:k + 6] if os.path.exists(f'{Q}/aq_{i}.json')}
     if q: json.dump({'z': base64.b64encode(gzip.compress(json.dumps(q, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)).decode()}, open(f'{O}/aq_{k // 6}.json', 'w'))
-json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); [shutil.copy(f'{V}/{f}', O) for f in ('index.html', 'map_relief.jpg', 'charts.json')]
+json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); [shutil.copy(f'{V}/{f}', O) for f in ('index.html', 'map_relief.jpg', 'charts.json', 'adv.json')]
 print(len(ids), '事例', len(glob.glob(f'{O}/pk_*.json')), 'ファイル', round(sum(os.path.getsize(p) for p in glob.glob(f'{O}/*')) / 1e6, 1), 'MB')
