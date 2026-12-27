@@ -1,0 +1,22 @@
+"""前線帯が地点にまたがると、隣どうしの組では気温差の一部しか測れないことの説明図。左 = 前線を横切る断面の模式図、右 = 実際の前線の位置と地点で、前線帯の幅を 10 km としたときに、組ごとに測れる割合。
+使い方: python3 explain_pair_straddle.py <hourly.pkl> <地点.csv> <viewer> <標高タイル> <出力.png> <時刻>"""
+import sys, pickle
+HP, SPT, VW, DEM, OUT, TM = sys.argv[1:7]; sys.argv = ['x', '', '', '', '', 'D']
+import numpy as np, pandas as pd, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+import kanto_grid as K, kanto_front_line as FL, kanto_pair5_test as Q, kanto_pair_straddle as PS
+from kanto_common import load_stations
+from kanto_dem import load_dem
+P = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in P]; t = pd.Timestamp(TM); g = lambda k: np.array([float(P[n][k][~P[n].index.duplicated()].get(t, np.nan)) for n in N]); T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); del P; V, U = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd))
+xy = PS.xy = K.station_xy(S, N); mask = K.make_mask(xy); L = max(FL.lines(*(K.interp(xy, z, mask) for z in (T, V, U)), [0.0], 50), key=lambda m: m['len']); s, _ = PS.side(L['xy'], L['wn']); A, B = np.triu_indices(len(N), 1); k = Q.pairs(xy); A, B = A[k], B[k]; k = (s[A] * s[B] < 0) & np.isfinite(T[A]) & np.isfinite(T[B]); A, B = A[k], B[k]; z = np.clip(s / 10 + .5, 0, 1); r = np.abs(z[A] - z[B]); print(len(A), '全部測れる', (r > .99).sum(), '割合', np.sort(r).round(2))
+F_, PT, INK, BAND = '#C1121F', '#2A6FB0', '#14213D', '#F7D9B8'; plt.rcParams.update({'font.family': 'IPAGothic', 'font.size': 16}); fig = plt.figure(figsize=(16.5, 9)); a = fig.add_axes([.055, .17, .42, .62]); b = fig.add_axes([.53, .07, .46, .80])
+a.axvspan(-5, 5, color=BAND, lw=0); x = np.array([-22, -5, 5, 24]); a.plot(x, [0, 0, 5, 5], color=INK, lw=3); a.set_xlim(-22, 24); a.set_ylim(-2.6, 7.2); a.text(0, 6.85, '前線帯(幅 10 km)', ha='center', va='top', fontsize=16)
+for y, p, c, l in ((-.95, (-9, 9), F_, '両方が帯の外: 5 ℃'), (-1.95, (-13, 0), PT, '片方が帯の中: 2.5 ℃ だけ')): a.plot(p, [y, y], '-o', color=c, lw=3, ms=11, mec='white'); a.text(10.2, y, l, color=c, va='center', fontsize=15)
+for u, c in ((-9, F_), (9, F_), (-13, PT), (0, PT)): v = float(np.clip((u + 5) / 10, 0, 1) * 5); a.plot([u], [v], 'o', ms=12, color=c, mec='white', zorder=4)
+a.set_xlabel('前線からの距離 [km](左が寒気側、右が暖気側)'); a.set_ylabel('気温差 [℃]'); a.set_yticks(range(0, 6)); a.grid(axis='y', color='#E3E1DA'); a.set_axisbelow(True); [a.spines[q].set_visible(False) for q in ('top', 'right')]
+E, sea, px, py = load_dem(VW, DEM); b.imshow(sea.astype(float), cmap=ListedColormap(['#F6F4EE', '#D3E4F2']), extent=(0, E.shape[1], E.shape[0], 0), interpolation='nearest'); X, Y = np.array([px(S[n][1]) for n in N]), np.array([py(S[n][0]) for n in N]); q = L['xy']; lo, la = q[:, 0] / K.KX + 140, q[:, 1] / K.KY + 36; kx = abs(px(140 + 1 / K.KX) - px(140)); fx, fy = np.array([px(v) for v in lo]), np.array([py(v) for v in la])
+fig.canvas.draw(); b.set_xlim(px(139.0), px(140.95)); b.set_ylim(min(py(34.95), E.shape[0]), py(36.4)); b.set_xticks([]); b.set_yticks([]); [i.set_visible(False) for i in b.spines.values()]; fig.canvas.draw(); w = abs(b.transData.transform((10 * kx, 0))[0] - b.transData.transform((0, 0))[0]) * 72 / fig.dpi
+b.plot(fx, fy, color=BAND, lw=w, solid_capstyle='butt', zorder=1); b.plot(fx, fy, color='#111', lw=3.5, zorder=2)
+for i, j, v in sorted(zip(A, B, r), key=lambda e: e[2]): c = F_ if v > .99 else PT; b.plot([X[i], X[j]], [Y[i], Y[j]], color=c, lw=3.2, zorder=3); v > .99 or b.text((X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2, f'{v * 100:.0f}%', color=c, fontsize=13.5, ha='center', va='center', zorder=6, bbox=dict(boxstyle='round,pad=.12', fc='white', ec='none', alpha=.92))
+b.plot(X, Y, 'o', ms=7, color=INK, mec='white', mew=.9, zorder=5); b.set_title(f'{t:%Y年%-m月%-d日 %-H時}の前線。{len(A)}組のうち{(r > .99).sum()}組はすべて測れる', loc='left', fontsize=17, color=INK, pad=8, x=-.06)
+fig.text(.02, .945, '地点が前線帯の中に入ると、その組は気温差の一部しか測れない', fontsize=23, color=INK); fig.text(.055, .83, '前線を横切る断面(模式図。気温差 5 ℃ の前線)', fontsize=17, color=INK); fig.legend(handles=[plt.Line2D([], [], color='#111', lw=3.5, label='前線ライン'), plt.Line2D([], [], color=BAND, lw=12, label='前線帯(幅 10 km と仮定)'), plt.Line2D([], [], color=F_, lw=3, label='すべて測れる組'), plt.Line2D([], [], color=PT, lw=3, label='一部しか測れない組(数字 = 測れる割合)')], loc='lower left', ncol=4, frameon=False, bbox_to_anchor=(.02, 0), fontsize=15); fig.savefig(OUT, dpi=110, facecolor='white')
