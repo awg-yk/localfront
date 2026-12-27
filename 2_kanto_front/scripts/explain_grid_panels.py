@@ -102,7 +102,7 @@ a1.text(36.2, st[np.argmin(abs(la - 36.3))] + .7, f'帯の中の平均気温(約
 x = np.linspace(la[0], la[-1], 2000); hx = np.interp(x, la, h); a2.fill_between(x, 0, hx, where=hx >= FL.FMIN, color='#B7A5D6'); a2.plot(la, h, color='#6A51A3', lw=3); a2.axhline(FL.FMIN, color='#B9471A', ls=':', lw=2.2)
 a2.text(36.2, FL.FMIN + 1.2, 'しきい値 1 ℃/100 km/時', color='#B9471A', fontsize=17); a2.set_ylabel('前線形成関数\n(℃/100 km/時)', fontsize=17); a2.set_ylim(-4, 23)
 for a in (a1, a2): a.axvline(y0, color='k', lw=3, alpha=.6); a.grid(alpha=.3); a.tick_params(labelsize=15)
-a2.text(y0 + .02, 20.3, '前線ライン', fontsize=17); a2.set_xlim(35.05, 36.8); a2.set_xlabel(f'緯度(°N)。東経{K.LON[j]:.2f}°に沿った断面(左が南、右が北)', fontsize=16)
+a2.text(y0 + .02, 20.3, '不連続線', fontsize=17); a2.set_xlim(35.05, 36.8); a2.set_xlabel(f'緯度(°N)。東経{K.LON[j]:.2f}°に沿った断面(左が南、右が北)', fontsize=16)
 fig.savefig(f'{O}/p6_section.png', dpi=110, bbox_inches='tight', pad_inches=.12); plt.close(fig)
 
 # まとめ
@@ -110,5 +110,5 @@ fig = plt.figure(figsize=(16, 11.6)); gs = fig.add_gridspec(2, 40, height_ratios
 for g, n, s in [(gs[0, 0:10], 'p1_stations', '① 60地点の気温(℃)'), (gs[0, 10:20], 'p2_interp', '② 約5 kmの格子に補間'), (gs[0, 20:30], 'p3_gradient', f'③ 温度傾度(斜線 = {THR:.1f} ℃/100 km 以上)'), (gs[0, 30:40], 'p4_frontogenesis', '④ 前線形成関数(紫)と風、前線(黒)'),
                 (gs[1, 14:40], 'p6_section', '⑥ 南北の断面: 気温が「帯の中の平均気温」になる所に線を引く'), (gs[1, 0:14], 'p5_zoom', '⑤ ④の青枠を拡大(灰色 = 等温線)')]:
     ax = fig.add_subplot(g); ax.imshow(np.asarray(Image.open(f'{O}/{n}.png'))); ax.set_anchor('NW'); ax.set_axis_off(); ax.set_title(s, fontsize=13, loc='left')
-fig.suptitle('前線ラインの引き方(2023年12月15日21時、暫定の条件)', fontsize=19, x=.01, ha='left', y=.975); fig.savefig(ALL, dpi=100, bbox_inches='tight', pad_inches=.15)
+fig.suptitle('不連続線(前線ライン)の引き方(2023年12月15日21時)', fontsize=19, x=.01, ha='left', y=.975); fig.savefig(ALL, dpi=100, bbox_inches='tight', pad_inches=.15)
 print('THR', THR, 'lines', [(r['ty'], round(r['len']), round(r['G'], 1), round(r['ff'], 1)) for r in L], 'section', round(y0, 3), 'T*', round(t0, 2), 'near', round(near, 4), 'ff peak lat', la[np.nanargmax(h)], np.nanmax(h).round(1))

@@ -5,24 +5,20 @@
   検出の条件を海からの風に変えたとき(2026-12-24)も、この判定はそのまま引き継ぐ(ユーザー)。
 今の番号での目視の判定(events_judged_new.csv)は label に書く。天気図で確認して「総観規模の前線」とした事例は外す。
 期間の途中で総観規模の寒冷前線が関東に入る事例(event_front_passage.csv。天気図で確かめた事例だけ、入った時刻 front_in を記録)は、入る前の時刻までで期間を切る。残りが6時間未満なら外す(理由「寒冷前線が入る前が6時間未満」。一覧の期間は切る前のまま)。
-気温差の条件(2026-12-27、ユーザー。沿岸前線の定義 = 約5〜10 ℃/10 km、AMS Glossary): 海からの風(5 m/s 以上)が続く期間(1時間の途切れは可。長さは問わない。前線を引く前の候補)のうちに、関東のどこかの隣どうしの2地点の気温差が一度でも T_MIN 以上になること(pair5_any.csv.gz。kanto_pair_any.py)。前線の線をはさむ組かどうかは問わない。
-  手順の説明の順序は ①風(続く時間は問わない) → ②気温差 → 事例を選ぶ → ③前線の線が6時間以上続く → ④総観規模の前線を外す。ここでは③のあとの事例に②を当てはめるが、結果は同じ(kanto_flow_order.py)
-入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、pair5_any.csv.gz、毎時の風(kanto_profile_runs.flags)
+気温差の条件(2026-12-27、ユーザー。沿岸前線の定義 = 約5〜10 ℃/10 km、AMS Glossary): 事例の期間(途中で寒冷前線が入る事例は切ったあと)のうちに、関東のどこかの隣どうしの2地点の気温差が一度でも T_MIN 以上になること(pair5_any.csv.gz。kanto_pair_any.py)。線をはさむ組かどうかは問わない。
+  説明では、①海からの風 ②気温差 ③不連続線(検出の線。50 km 以上)が、6時間以上続く同じ期間にそろうもの、と書く
+入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、pair5_any.csv.gz
 出力: <data>/event_exclusions.csv(全事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no。
 使い方: python3 kanto_event_select.py <data>
 """
 import sys
 import pandas as pd
-import kanto_profile_runs as PR
-from kanto_profile_eval import events
 BAD = ('総観規模の前線', '局地前線ではない'); PAD = pd.Timedelta('6h'); MIN_H = 6; T_MIN = 5.0
 
 
 
-def pair_max(D, E):   # 事例を含む、海からの風の候補の期間での、隣どうしの気温差の最大(E の start・end は前線の前で切る前でも後でもよい)
-    f = PR.flags(D); W = events((f.sea_cho | f.sea_tat).values, f.index, 1); c = pd.read_csv(f'{D}/pair5_any.csv.gz', parse_dates=['t']).set_index('t')['dt']; o = []
-    for a, b in zip(E.start, E.end): w = W[(W.start <= a) & (W.end >= b)]; assert len(w) == 1, (a, b); o.append(c[w.start.iloc[0]:w.end.iloc[0]].max())
-    return o
+def pair_max(D, E):   # 事例の期間での、隣どうしの気温差の最大
+    c = pd.read_csv(f'{D}/pair5_any.csv.gz', parse_dates=['t']).set_index('t')['dt']; return [c[a:b].max() for a, b in zip(E.start, E.end)]
 
 
 if __name__ == '__main__':
