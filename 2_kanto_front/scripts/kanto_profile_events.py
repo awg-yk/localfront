@@ -16,7 +16,7 @@ from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
 PCT, L_MIN, DUR, T_MIN = 20, 50, 6, 5.0
 COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 総観規模の前線の形(cold_types)
-SEEN = r'局地前線に見える|局地前線\(|局地前線だけ|CAD|暖域内の局地前線|冬型の気圧配置による局地前線|総観規模の前線の影響を受けた局地前線'
+SEEN = r'局地前線に見える|局地前線\(|局地前線だけ|CAD|暖域内の局地前線|冬型の気圧配置による局地前線|総観規模の前線の影響を受けた局地前線|判断できない\(天気図では寒冷前線の位置が不明'
 LINE = {k: (lambda R, k=k: (R['ty'] == k) & FL.is_line(R)) for k in '南東'}
 
 
