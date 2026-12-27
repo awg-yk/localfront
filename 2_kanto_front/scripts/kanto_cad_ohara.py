@@ -79,7 +79,7 @@ for a, b in ev:                                         # 12時間以内に続�
 E = pd.DataFrame(M, columns=['start', 'end']); E['dur'] = ((E.end - E.start) / pd.Timedelta('1h')).astype(int) + 1
 E['winter'] = [a.year if a.month >= 11 else a.year - 1 for a in E.start]
 E['month'] = E.start.dt.month
-# 300事例との重なり
+# 局地前線の事例との重なり
 F = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end'])
 E['front'] = [((F.start <= b) & (F.end >= a)).sum() for a, b in zip(E.start, E.end)]
 F['dur'] = ((F.end - F.start) / pd.Timedelta('1h')).astype(int) + 1
@@ -101,9 +101,9 @@ L = ['# Ohara and Yamazaki (2024) の方法による CAD(16冬 2009/10〜2024/25
      '| この研究(1冬あたり) | ' + ' | '.join(f'{(E.month == m).sum() / 16:.2f}' for m in MON) + f' | {len(E) / 16:.2f} |',
      '| Ohara and Yamazaki (2024)(1年あたり、1980〜2019) | ' + ' | '.join(f'{OH[m] / 40:.2f}' for m in MON) + f' | {sum(OH.values()) / 40:.2f} |', '',
      '冬ごとの事例数: ' + '、'.join(f'{w}/{str(w + 1)[2:]} {(E.winter == w).sum()}' for w in range(2009, 2025)), '',
-     '## 局地前線(300事例)との関係', '',
-     f'- CAD のうち、300事例の前線と期間が重なるもの: **{(E.front > 0).sum()} / {len(E)}**({(E.front > 0).mean() * 100:.0f}%)',
-     f'- 300事例のうち、CAD と期間が重なるもの: {F.ohara.sum()} / {len(F)}({F.ohara.mean() * 100:.0f}%)',
+     '## 局地前線(局地前線の事例)との関係', '',
+     f'- CAD のうち、局地前線の事例の前線と期間が重なるもの: **{(E.front > 0).sum()} / {len(E)}**({(E.front > 0).mean() * 100:.0f}%)',
+     f'- 局地前線の事例のうち、CAD と期間が重なるもの: {F.ohara.sum()} / {len(F)}({F.ohara.mean() * 100:.0f}%)',
      '',
      '## 事例の一覧', '', E.assign(start=E.start.dt.strftime('%Y-%m-%d %H'), end=E.end.dt.strftime('%m-%d %H')).to_string(index=False)]
 open(f'{D}/cad_ohara_summary.md', 'w').write('\n'.join(L)); print('\n'.join(L[:24]))

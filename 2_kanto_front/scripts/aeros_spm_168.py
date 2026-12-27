@@ -1,4 +1,4 @@
-"""No.168(2018年3月8〜9日)で SPM が寒気側より暖気側で高い理由を調べた図(試し、2026-12-26、ユーザーの疑問)。検出の条件には使わない。
+"""No.168(300事例のときの番号。今は No.151。番号の対応は data/event_number_map_274.csv。2018年3月8〜9日)で SPM が寒気側より暖気側で高い理由を調べた図(試し、2026-12-26、ユーザーの疑問)。検出の条件には使わない。
 (a) 急に暖まった局(2時間で4 ℃以上)を、一番暖まった時刻でそろえた SPM の中央値と上位25%の境、PM2.5 の中央値 (b) 銚子栄(ずっと暖気側)の SPM と風速 (c) 300事例: 寒気側と暖気側の SPM
 使い方: python3 -W ignore aeros_spm_168.py <時間値 pkl(2017年度の3月分、SPM・PM25・TEMP・HUM・WS)> <線の両側の平均 pkl> <出力.png> <アメダス hourly.pkl>"""
 import sys, numpy as np, pandas as pd, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
