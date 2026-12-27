@@ -70,11 +70,11 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div><div id="aqtip" role="status"></div></div>
 <section id="p5sec" style="margin-top:16px;display:none">
-<h2>気温差の条件: 期間中に、隣どうしの2地点で5 ℃以上に達する</h2>
+<h2>気温差の条件: 海からの風が続く間に一度でも、隣どうしの2地点で5 ℃以上</h2>
 <p id="p5v" style="margin:0 0 4px;font-weight:600"></p>
 <p id="p5w" style="margin:0 0 8px;font-size:14px"></p>
 <canvas id="p5c" style="height:190px;cursor:pointer" role="img" aria-label="時刻ごとの、前線をはさむ隣どうしの気温差の最大"></canvas>
-<p class="note" style="margin-top:6px">棒 = 前線ラインをはさむ隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。オレンジ = 5 ℃以上、灰色 = 5 ℃未満、棒がない = 前線ラインなし。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
+<p class="note" style="margin-top:6px">棒(参考) = 前線ラインをはさむ隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。オレンジ = 5 ℃以上、灰色 = 5 ℃未満、棒がない = 前線ラインなし。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
 </section>
 <section id="chsec" style="margin-top:16px">
 <h2>天気図(事例の前後)。押すと拡大</h2>
@@ -426,7 +426,7 @@ async function loadAq() {   // 選んだときだけ読む
 }
 // ---- 前線ラインをはさむ隣どうしの2地点の気温差(scripts/make_viewer_pair.py の pair.json)
 let P5 = null;
-const P5R = {in:'5 ℃に達する', out:'5 ℃に達しない(外す)'};
+const P5R = {in:'満たす・前線の所でも5 ℃以上', near:'満たす・前線の所では5 ℃未満', out:'満たさない(外す)'};
 const p5in = (c, id) => { const q = P5 && P5.e[id]; return !!q && 'p5' + q.k === c; };
 async function loadP5() {
   try { P5 = await (await fetch('pair.json')).json(); } catch (err) { console.error(err); return; }   // なくても、ほかの表示は使える
@@ -445,8 +445,8 @@ function drawP5(d) {
 const P5C = {l: 30, r: 6, t: 8, b: 40};
 function drawP5c() {
   const q = P5 && P5.e[cur.id]; $('p5sec').style.display = q ? '' : 'none'; if (!q) return;
-  $('p5v').textContent = q.k === 'in' ? '5 ℃に達する' : '5 ℃に達しない(局地前線から外す)'; $('p5v').style.color = q.k === 'in' ? '' : 'var(--acc)';
-  $('p5w').textContent = `期間${q.h}時間のうち、5 ℃以上は${q.h5}時間。最大は ${(q.m / 10).toFixed(1)} ℃。`;
+  $('p5v').textContent = q.k === 'out' ? '満たさない(局地前線から外す)' : '満たす'; $('p5v').style.color = q.k === 'out' ? 'var(--acc)' : '';
+  $('p5w').textContent = `海からの風が続く間の、関東のどこかの隣どうしの最大は ${(q.a / 10).toFixed(1)} ℃。前線ラインをはさむ組では最大 ${(q.m / 10).toFixed(1)} ℃(期間${q.h}時間のうち、5 ℃以上は${q.h5}時間)。`;
   const c = $('p5c'), g = c.getContext('2d'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 190; if (!W) return; c.width = W * dpr; c.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cs = getComputedStyle(document.documentElement), ink = getComputedStyle(document.body).color, mute = getComputedStyle($('chnote')).color, n = q.f.length, w = (W - P5C.l - P5C.r) / n, mx = Math.max(8, ...q.f.map(f => (f[0] || 0) / 10)), y = v => P5C.t + (H - P5C.t - P5C.b) * (1 - Math.max(v, 0) / mx), y0 = y(0);
   g.font = '12px Geist, sans-serif';
@@ -717,12 +717,12 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の300事例。次の2つをどちらも満たす状態が6時間以上続いたもの(1時間の途切れは可)。① 海からの風: 銚子が北北東〜南西で5 m/s以上、または館山が東〜西南西で5 m/s以上(Fujibe 1990・1992 の条件)。② 前線の線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)の帯の真ん中を通る線を引き、そのうち前線形成関数が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続く(熊谷が線の暖かい側に入り、気温も線より高い線は、山すそに沿った山と平野の気温差なので使わない)。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)は除いた。熊谷の上空の観測がない15事例は、この形かどうかを判定できないまま残している。条件は確定した(2026-12-25)。番号は古い順の1〜300で、あとで総観規模の前線を外しても、残りの番号は変えない。 このほか、期間中に、前線の線をはさむ隣どうしの2地点の気温差が一度でも5 ℃以上になることを条件にする(達しない9事例は、確認が終わるまで一覧に残してある)。';
+const NOTE = '局地前線の300事例。次の2つをどちらも満たす状態が6時間以上続いたもの(1時間の途切れは可)。① 海からの風: 銚子が北北東〜南西で5 m/s以上、または館山が東〜西南西で5 m/s以上(Fujibe 1990・1992 の条件)。② 前線の線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)の帯の真ん中を通る線を引き、そのうち前線形成関数が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続く(熊谷が線の暖かい側に入り、気温も線より高い線は、山すそに沿った山と平野の気温差なので使わない)。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)は除いた。熊谷の上空の観測がない15事例は、この形かどうかを判定できないまま残している。条件は確定した(2026-12-25)。番号は古い順の1〜300で、あとで総観規模の前線を外しても、残りの番号は変えない。 このほか、海からの風が続く間に一度でも、関東のどこかの隣どうしの2地点で気温差が5 ℃以上になることを条件にする(満たさない No.134 は、確認が終わるまで一覧に残してある)。';
 const NOTE_AD = '前の条件の一覧になかった94事例。前の条件(熊谷の地上と上空の風、館山の風)では拾えず、海からの風の条件に変えて加わったもの。No.189 と No.205 のほかは、まだ目で確認していない。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない257事例。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_OUT = '局地前線に入れていない87事例(番号は901から)。天気図や上空の風を見て外した16事例(総観規模の前線、局地前線ではないもの)と、条件を変えて当てはまらなくなった71事例(多くは、銚子と館山の海からの風が5 m/sより弱い)。外した理由は一覧に書いてある。';
 const NOTE_CAD = 'CAD(34事例): 300事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
-const NOTE_P5 = '気温差の条件: 期間中に、前線ラインをはさむ隣どうしの2地点の1組以上で、気温差が一度でも5 ℃以上になること(沿岸前線の定義 約5〜10 ℃/10 km による)。5 ℃に達しない9事例は局地前線から外すが、300事例の確認が終わるまで、番号と一覧はそのままにしてある。';
+const NOTE_P5 = '気温差の条件: 海からの風が6時間以上続く間に一度でも、関東のどこかの隣どうしの2地点で気温差が5 ℃以上になること(沿岸前線の定義 約5〜10 ℃/10 km による)。前線ラインの所での気温差は参考。満たさない No.134 は局地前線から外すが、300事例の確認が終わるまで、番号と一覧はそのままにしてある。';
 const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、300事例と同じ引き方の線。番号は1001からで、300事例の番号とは別。';
 async function loadList() {
   try { CH = await (await fetch('charts.json')).json(); } catch (err) { console.error(err); }   // 天気図がなくても、ほかの表示は使える
