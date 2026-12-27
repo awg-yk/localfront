@@ -35,4 +35,4 @@ if __name__ == '__main__':
     os.makedirs(O, exist_ok=True); M = json.load(open(f'{V}/events.json'))['events']
     with ProcessPoolExecutor(4) as p: C = {i: t for i, t in p.map(one, M, chunksize=4) if t}
     json.dump(C, open(f'{V}/charts.json', 'w'), separators=(',', ':')); s = [os.path.getsize(f'{O}/ch_{i}.webp') for i in C]
-    print(len(C), '/', len(M), '事例', sum(map(len, C.values())), '枚', round(sum(s) / 1e6, 1), 'MB、最大', round(max(s) / 1e6, 2), 'MB'); print('局地前線のうち天気図なし', sum(e['id'] < 800 and e['id'] not in C for e in M))
+    print(len(C), '/', len(M), '事例', sum(map(len, C.values())), '枚', round(sum(s) / 1e6, 1), 'MB、最大', round(max(s) / 1e6, 2), 'MB'); print('局地前線のうち天気図なし', sum(e['id'] < 700 and e['id'] not in C for e in M))

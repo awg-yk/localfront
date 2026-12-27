@@ -1,9 +1,10 @@
 """海からの風(藤部 1990・1992)と前線形成関数の線で、局地前線の事例を検出する(2026-12-24 ユーザーが採用。以前は熊谷の上下の風で選んでいた。その版は b96880c:archive/4_condition_tests/scripts/kanto_profile_events.py)。
-次の2つをどちらも満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とする。
+次の3つをすべて満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とする(2026-12-27 確定。説明では ①風 ②気温差 ③不連続線 の順に書く)。
   1. 海からの風: 銚子が北北東〜南西で 5 m/s 以上、または館山が東〜西南西で 5 m/s 以上
      (銚子の東北東〜南西と館山の向き・風速は Fujibe (1992) の海からの流れ込みの条件、銚子の北北東〜東北東は Fujibe (1990) の NE レジーム)
   2. 線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)の帯の真ん中を通る線のうち、前線形成関数 ≥ 1 ℃/100 km/時で温度傾度 上位20%以上の部分が50 km以上続き(kanto_front_line.py)、
      寒気側から暖気側へ南風成分か、東側が暖かいときの東風成分が増える
+  3. 気温差: 関東のどこかの隣どうしの2地点の気温差が T_MIN = 5 ℃ 以上(pair5_any.csv.gz。kanto_pair_any.py)。沿岸前線の定義(約5〜10 ℃/10 km、AMS Glossary)による。届かない時刻は局地前線とみなさない
 外すもの: 総観規模の前線の形 = 熊谷の寒気の層(下から続く北風の層)が600 m 以上ある時刻が半分以上で、風向が上空へ反時計回りに30°以上回る事例。CAD型(線を越えるときの風の変わり方が、南北より東西で大きい)は外さない。熊谷の上空の観測がない事例は判定できないので外さない(nowp = 1)。
 使わないもの(2026-12-24 にやめた。ユーザーの判断): 熊谷の地上風(寒気側の弱い風は向きが定まらず、海からの風に見えることがある)、熊谷の上空の南風(満たさない事例の多くは西風)、上空の観測の抜けの割合と2014年1〜3月の除外(よい事例でも拾えない)、館山の 2 m/s。
 出力: <data>/profile_events.csv(no 番号、ctype 冷気層の型、old = 重なる以前の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、cho・tat = 銚子・館山の海からの風がある時刻の割合。番号は event_numbers.csv を期間の重なりで引き継ぎ、重ならない事例は新しい番号)
@@ -13,9 +14,15 @@ import numpy as np, pandas as pd
 import kanto_front_line as FL
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
-PCT, L_MIN, DUR = 20, 50, 6
+PCT, L_MIN, DUR, T_MIN = 20, 50, 6, 5.0
 COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 総観規模の前線の形(cold_types)
 LINE = {k: (lambda R, k=k: (R['ty'] == k) & FL.is_line(R)) for k in '南東'}
+
+
+def satisfied(D, f):
+    """3つの条件をすべて満たす時刻(毎時の True / False)"""
+    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]]; c = pd.read_csv(f'{D}/pair5_any.csv.gz', parse_dates=['t']).set_index('t')['dt'].reindex(f.index)
+    return pd.Series((f.sea_cho | f.sea_tat).values & np.asarray(f.index.isin(R.t)) & (c >= T_MIN).values, f.index)
 
 
 def cold_types(D, f, E):
@@ -47,7 +54,7 @@ def front_lines(D, ty=None):
 
 if __name__ == '__main__':
     D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]]
-    E = events((f.sea_cho | f.sea_tat).values & np.asarray(f.index.isin(R.t)), f.index, DUR); n = len(E); E = E.join(cold_types(D, f, E)); syn = E.ctype == 2; print('外す(総観規模の前線の形)', E.start[syn].dt.strftime('%Y-%m-%d').tolist()); E = E[~syn].reset_index(drop=True); print('6時間以上', n, ' 総観規模の前線の形を外す', len(E)); E.insert(2, 'ty', '南東')
+    E = events(satisfied(D, f).values, f.index, DUR); n = len(E); E = E.join(cold_types(D, f, E)); syn = E.ctype == 2; print('外す(総観規模の前線の形)', E.start[syn].dt.strftime('%Y-%m-%d').tolist()); E = E[~syn].reset_index(drop=True); print('6時間以上', n, ' 総観規模の前線の形を外す', len(E)); E.insert(2, 'ty', '南東')
     X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int); E['cho'], E['tat'] = ([round(f[k][a:b].mean(), 2) for a, b in span] for k in ('sea_cho', 'sea_tat')); E['nowp'] = [int(f.dep[a:b].notna().sum() == 0) for a, b in span]

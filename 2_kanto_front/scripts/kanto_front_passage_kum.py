@@ -17,7 +17,7 @@ def series(D):
 
 if __name__ == '__main__':
     D = sys.argv[1]; Z = series(D); E = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); o = []
-    for e in E[E.event < 800].itertuples():
+    for e in E[E.event < 700].itertuples():
         q = Z.loc[e.start:e.end]; h = q.index[q.hit]; t = h[0] if len(h) else pd.NaT; H = pd.Timedelta('1h'); o.append((e.event, e.start, e.end, e.hours, t, (t - e.start) / H if len(h) else np.nan, (e.end - t) / H + 1 if len(h) else np.nan, round(q.a1.notna().mean(), 2)))
     F = pd.DataFrame(o, columns=['event', 'start', 'end', 'hours', 'front_kum', 'before', 'after', 'valid']); F.to_csv(f'{D}/front_passage_kum.csv', index=False)
     print(F[F.event <= 30].to_string()); print('途中で入る', F.front_kum.notna().sum(), ' 前が6時間未満', (F.before < 6).sum(), ' 後ろが3時間以上', (F.after >= 3).sum(), ' 上空の値が半分未満', (F.valid < .5).sum()); print(F[F.event.isin([77, 183])].to_string())
