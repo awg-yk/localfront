@@ -4,23 +4,23 @@
   ただし、外さないと判定・分類した以前の事例にも重なるときは残す(2つの事例が1つにつながったもの)。
   検出の条件を海からの風に変えたとき(2026-12-24)も、この判定はそのまま引き継ぐ(ユーザー)。
 今の番号での目視の判定(events_judged_new.csv)は label に書く。天気図で確認して「総観規模の前線」とした事例は外す。
-期間の途中で総観規模の寒冷前線が関東に入る事例(event_front_passage.csv。天気図で確かめた事例だけ、入った時刻 front_in を記録)は、入る前の時刻までで期間を切る。残りが6時間未満なら外す(理由「寒冷前線が入る前が6時間未満」。一覧の期間は切る前のまま)。
-気温差の条件(隣どうしの2地点で 5 ℃ 以上)は、2026-12-27 から検出の毎時の条件に入れた(kanto_profile_events.satisfied)。寒冷前線の前で切ったあとも、3つの条件が6時間以上続くことを確かめる
-入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、pair5_any.csv.gz
+期間の途中で総観規模の寒冷前線が関東に入る事例(event_front_passage.csv。天気図で確かめた事例だけ、入った時刻 front_in を記録)は、入る前の時刻までで期間を切る。前線が入った後の時間だけの事例(until = 判定したときの期間の終わり、までに始まるもの)も外す。残りが6時間未満なら外す(理由「寒冷前線が入る前が6時間未満」。一覧の期間は切る前のまま)。
+気温差の条件(不連続線をはさむ隣どうしの2地点で 5 ℃ 以上)は、2026-12-27 から検出の毎時の条件に入れた(kanto_profile_events.satisfied)。寒冷前線の前で切ったあとも、3つの条件が6時間以上続くことを確かめる
+入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、pair5_lines.csv.gz
 出力: <data>/event_exclusions.csv(全事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no。
 使い方: python3 kanto_event_select.py <data>
 """
 import sys
 import pandas as pd
-from kanto_profile_events import satisfied, T_MIN
+from kanto_profile_events import satisfied, pair_line, T_MIN
 from kanto_profile_eval import events
 from kanto_profile_runs import flags
 BAD = ('総観規模の前線', '局地前線ではない'); PAD = pd.Timedelta('6h'); MIN_H = 6
 
 
 
-def pair_max(D, E):   # 事例の期間での、隣どうしの気温差の最大
-    c = pd.read_csv(f'{D}/pair5_any.csv.gz', parse_dates=['t']).set_index('t')['dt']; return [c[a:b].max() for a, b in zip(E.start, E.end)]
+def pair_max(D, E):   # 事例の期間での、不連続線をはさむ隣どうしの気温差の最大
+    c = pair_line(D, pd.date_range('2009-10-31', '2025-04-02', freq='h')); return [c[a:b].max() for a, b in zip(E.start, E.end)]
 
 
 if __name__ == '__main__':
@@ -36,6 +36,8 @@ if __name__ == '__main__':
         i = i[0]; q = SAT[E.start[i]:e]; v = events(q.values, q.index, MIN_H) if len(q) else []
         if not len(v): E.loc[i, 'excluded'] = E.excluded[i] or '寒冷前線が入る前が6時間未満'
         else: assert v.start.iloc[0] == E.start[i], r; E.loc[i, ['end', 'hours']] = [v.end.iloc[0], int((v.end.iloc[0] - E.start[i]) / pd.Timedelta('1h')) + 1]
+    for r in pd.read_csv(f'{D}/event_front_passage.csv', parse_dates=['front_in', 'until']).itertuples():   # 寒冷前線が入ったあと、もとの期間の終わり(until)までに始まる事例
+        E.loc[(E.start >= r.front_in) & (E.start <= r.until) & (E.excluded == ''), 'excluded'] = '寒冷前線が入った後'
     E['dt_max'] = pair_max(D, E)
     E.to_csv(f'{D}/event_exclusions.csv', index=False); k = E[E.excluded == '']; k[['event', 'start', 'end', 'ty']].to_csv(f'{D}/speed_spans.csv', index=False)
     print('型', k.ty.value_counts().to_dict()); print('検出', len(E), ' 外した', E.excluded[E.excluded != ''].value_counts().to_dict(), ' 残り', len(k)); print('残した事例: 目で確かめた', int((k.label != '').sum()), ' 未確認', int((k.label == '').sum()), ' 以前の226事例に重なる', int((~k.new).sum()), ' 新しい', int(k.new.sum()), ' CAD(論文)と重なる', int(k.cad.sum()), ' 2022-10以降の未確認', int(((k.label == '') & (k.start >= '2022-10-01')).sum()))
