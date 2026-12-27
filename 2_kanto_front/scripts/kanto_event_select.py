@@ -5,13 +5,15 @@
   検出の条件を海からの風に変えたとき(2026-12-24)も、この判定はそのまま引き継ぐ(ユーザー)。
 今の番号での目視の判定(events_judged_new.csv)は label に書く。天気図で確認して「総観規模の前線」とした事例は外す。
 期間の途中で総観規模の寒冷前線が関東に入る事例(event_front_passage.csv。天気図で確かめた事例だけ、入った時刻 front_in を記録)は、入る前の時刻までで期間を切る。残りが6時間未満なら外す(理由「寒冷前線が入る前が6時間未満」。一覧の期間は切る前のまま)。
-入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv
+気温差の条件(2026-12-27、ユーザー。沿岸前線の定義 = 約5〜10 ℃/10 km、AMS Glossary): 期間中(寒冷前線の前で切ったあと)に、前線ラインをはさむ隣どうしの2地点の1組以上で、気温差(暖気側 − 寒気側)が T_MIN 以上の時刻が1つもない事例は外す。
+  隣どうし = ドロネー三角形分割の辺で 40 km 以内。10 km より近い組だけ 10 km あたりに直す。毎時の値は pair5_lines.csv.gz(kanto_pair5_test.py の出力、NB = D。k = 1 が今の前線ライン、c1 が最大の組)
+入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、pair5_lines.csv.gz
 出力: <data>/event_exclusions.csv(全事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no。
 使い方: python3 kanto_event_select.py <data>
 """
 import sys
 import pandas as pd
-BAD = ('総観規模の前線', '局地前線ではない'); PAD = pd.Timedelta('6h'); MIN_H = 6
+BAD = ('総観規模の前線', '局地前線ではない'); PAD = pd.Timedelta('6h'); MIN_H = 6; T_MIN = 5.0
 
 if __name__ == '__main__':
     D = sys.argv[1]; E = pd.read_csv(f'{D}/profile_events.csv', parse_dates=['start', 'end']).rename(columns=dict(no='event')); J = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); lab, exc = [], []
@@ -26,5 +28,6 @@ if __name__ == '__main__':
         i = i[0]; n = int((e - E.start[i]) / pd.Timedelta('1h')) + 1; assert E.start[i] <= e, r
         if n < MIN_H: E.loc[i, 'excluded'] = '寒冷前線が入る前が6時間未満'
         else: E.loc[i, ['end', 'hours']] = [e, n]
+    L = pd.read_csv(f'{D}/pair5_lines.csv.gz', parse_dates=['t']); c = L[L.k == 1].groupby('t').c1.max(); E['dt_max'] = [c[a:b].max() for a, b in zip(E.start, E.end)]; E.loc[(E.excluded == '') & ~(E.dt_max >= T_MIN), 'excluded'] = '気温差が5 ℃に達しない'
     E.to_csv(f'{D}/event_exclusions.csv', index=False); k = E[E.excluded == '']; k[['event', 'start', 'end', 'ty']].to_csv(f'{D}/speed_spans.csv', index=False)
     print('型', k.ty.value_counts().to_dict()); print('検出', len(E), ' 外した', E.excluded[E.excluded != ''].value_counts().to_dict(), ' 残り', len(k)); print('残した事例: 目で確かめた', int((k.label != '').sum()), ' 未確認', int((k.label == '').sum()), ' 以前の226事例に重なる', int((~k.new).sum()), ' 新しい', int(k.new.sum()), ' CAD(論文)と重なる', int(k.cad.sum()), ' 2022-10以降の未確認', int(((k.label == '') & (k.start >= '2022-10-01')).sum()))

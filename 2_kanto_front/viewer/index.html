@@ -70,11 +70,11 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div><div id="aqtip" role="status"></div></div>
 <section id="p5sec" style="margin-top:16px;display:none">
-<h2>試し: 温度の条件を「隣どうしの2地点で5 ℃以上」にすると</h2>
+<h2>気温差の条件: 期間中に、隣どうしの2地点で5 ℃以上に達する</h2>
 <p id="p5v" style="margin:0 0 4px;font-weight:600"></p>
 <p id="p5w" style="margin:0 0 8px;font-size:14px"></p>
 <canvas id="p5c" style="height:190px;cursor:pointer" role="img" aria-label="時刻ごとの、前線をはさむ隣どうしの気温差の最大"></canvas>
-<p class="note" style="margin-top:6px">棒 = 前線をはさむ隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。オレンジ = 5 ℃以上、灰色 = 5 ℃未満。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が今の事例の期間。棒を押すとその時刻へ移る。どちらも満たす時刻が6時間以上続くと、事例として残る(1時間の途切れは可)。</p>
+<p class="note" style="margin-top:6px">棒 = 前線ラインをはさむ隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。オレンジ = 5 ℃以上、灰色 = 5 ℃未満、棒がない = 前線ラインなし。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
 </section>
 <section id="chsec" style="margin-top:16px">
 <h2>天気図(事例の前後)。押すと拡大</h2>
@@ -95,7 +95,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(300事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(34事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(99事例)</option><option value="middle">中間(97事例)</option><option value="moving">移動(99事例)</option></optgroup><optgroup label="これから確認"><option value="ad">今回の条件で加わった(94事例)</option><option value="un">まだ目で確認していない(257事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(87事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="試し: 隣どうしで5 ℃以上の条件" id="p5g"></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(300事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(34事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(99事例)</option><option value="middle">中間(97事例)</option><option value="moving">移動(99事例)</option></optgroup><optgroup label="これから確認"><option value="ad">今回の条件で加わった(94事例)</option><option value="un">まだ目で確認していない(257事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(87事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup><optgroup label="気温差の条件(隣どうしの2地点で5 ℃以上)" id="p5g"></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -135,11 +135,11 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 前線ライン(黒線)</label>
-<label><input type="checkbox" id="c-p5"> 試し: 隣どうしの気温差(℃)</label>
+<label><input type="checkbox" id="c-p5"> 隣どうしの気温差(℃)</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1 ℃/100 km/時 未満と、弱めている所は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(前線形成関数の帯の、真ん中の気温の等温線。そのうち前線形成関数が1 ℃/100 km/時以上で、温度傾度が上位20% = 13.0 ℃/100 km以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
-<div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差(「試し」を選ぶと出る): 前線をはさむ隣どうしの2地点を結ぶ線。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)。黒い点線は、温度傾度の下限をなくしたときの前線ライン</div>
+<div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 前線ラインをはさむ隣どうしの2地点を結ぶ線。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><canvas id="bkey" width="1" height="1" style="flex:none;width:150px;height:44px" role="img" aria-label="矢羽根の見本。短い羽根が1、長い羽根が2、三角が10メートル毎秒"></canvas></div>
@@ -424,20 +424,18 @@ async function loadAq() {   // 選んだときだけ読む
   try { const q = await aqSrc.get(key); if (cur.id === id && $('aq').value === k) { AQ = M.pack ? q[id] : q; draw(); } }
   catch (err) { console.error(err); $('aqnote').textContent = '監視局のデータを読み込めませんでした。項目を選び直してください。'; }
 }
-// ---- 試し: 前線をはさむ隣どうしの2地点の気温差(scripts/make_viewer_pair.py の pair.json)。検出には使っていない
+// ---- 前線ラインをはさむ隣どうしの2地点の気温差(scripts/make_viewer_pair.py の pair.json)
 let P5 = null;
-const P5R = {out:'落ちる事例すべて', p0:'落ちる: 一度も5 ℃に届かない', p1:'落ちる: 5 ℃以上が続くのは1〜3時間', p2:'落ちる: 5 ℃以上が続くのは4〜5時間', p3:'落ちる: 総観規模の前線の形になる', keep:'残る事例'};
-const p5in = (c, id) => { const q = P5 && P5.e[id]; return !!q && (c === 'p5out' ? q.k !== 'keep' : 'p5' + q.k === c); };
+const P5R = {in:'5 ℃に達する', out:'5 ℃に達しない(外す)'};
+const p5in = (c, id) => { const q = P5 && P5.e[id]; return !!q && 'p5' + q.k === c; };
 async function loadP5() {
   try { P5 = await (await fetch('pair.json')).json(); } catch (err) { console.error(err); return; }   // なくても、ほかの表示は使える
-  P5.n.out = P5.n.p0 + P5.n.p1 + P5.n.p2 + P5.n.p3;
   for (const k of Object.keys(P5R)) { const o = document.createElement('option'); o.value = 'p5' + k; o.textContent = `${P5R[k]}(${P5.n[k]}事例)`; $('p5g').append(o); }
   draw();
 }
 const p5f = () => { const q = cur && P5 && P5.e[cur.id]; return q ? q.f[fi] : null; };
 function drawP5(d) {
   const q = p5f(); if (!q) return;
-  for (const l of q[3]) { cx.beginPath(); l.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.setLineDash([7 * d, 5 * d]); cx.strokeStyle = '#111'; cx.lineWidth = 2.2 * d; cx.stroke(); cx.setLineDash([]); }
   const L = [...q[2]].sort((a, b) => a[2] - b[2]), at = k => P(M.st[k].lon, M.st[k].lat);
   for (const [a, b, v] of L) for (const [c, w] of [['rgba(255,255,255,.9)', 7], [v >= 50 ? '#d0021b' : '#1f5fa8', v >= 50 ? 4.5 : 2.5]]) { cx.beginPath(); cx.moveTo(...at(a)); cx.lineTo(...at(b)); cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); }
   cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `700 ${13 * d}px Geist, sans-serif`;
@@ -447,8 +445,8 @@ function drawP5(d) {
 const P5C = {l: 30, r: 6, t: 8, b: 40};
 function drawP5c() {
   const q = P5 && P5.e[cur.id]; $('p5sec').style.display = q ? '' : 'none'; if (!q) return;
-  $('p5v').textContent = q.k === 'keep' ? '残る' : '落ちる'; $('p5v').style.color = q.k === 'keep' ? '' : 'var(--acc)';
-  $('p5w').textContent = `${{keep: `5 ℃以上が${q.run}時間続く。`, p0: '期間中に5 ℃以上になる時刻が一度もない。', p1: `5 ℃以上が続くのは最長${q.run}時間で、6時間に届かない。`, p2: `5 ℃以上が続くのは最長${q.run}時間で、6時間に少し足りない。`, p3: `5 ℃以上は${q.run}時間続くが、期間が変わって、熊谷の上空の風が総観規模の前線の形と判定される。`}[q.k]}今の期間${q.h}時間のうち、5 ℃以上は${q.h5}時間。`;
+  $('p5v').textContent = q.k === 'in' ? '5 ℃に達する' : '5 ℃に達しない(局地前線から外す)'; $('p5v').style.color = q.k === 'in' ? '' : 'var(--acc)';
+  $('p5w').textContent = `期間${q.h}時間のうち、5 ℃以上は${q.h5}時間。最大は ${(q.m / 10).toFixed(1)} ℃。`;
   const c = $('p5c'), g = c.getContext('2d'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 190; if (!W) return; c.width = W * dpr; c.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cs = getComputedStyle(document.documentElement), ink = getComputedStyle(document.body).color, mute = getComputedStyle($('chnote')).color, n = q.f.length, w = (W - P5C.l - P5C.r) / n, mx = Math.max(8, ...q.f.map(f => (f[0] || 0) / 10)), y = v => P5C.t + (H - P5C.t - P5C.b) * (1 - Math.max(v, 0) / mx), y0 = y(0);
   g.font = '12px Geist, sans-serif';
@@ -719,12 +717,12 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の300事例。次の2つをどちらも満たす状態が6時間以上続いたもの(1時間の途切れは可)。① 海からの風: 銚子が北北東〜南西で5 m/s以上、または館山が東〜西南西で5 m/s以上(Fujibe 1990・1992 の条件)。② 前線の線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)の帯の真ん中を通る線を引き、そのうち前線形成関数が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続く(熊谷が線の暖かい側に入り、気温も線より高い線は、山すそに沿った山と平野の気温差なので使わない)。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)は除いた。熊谷の上空の観測がない15事例は、この形かどうかを判定できないまま残している。条件は確定した(2026-12-25)。番号は古い順の1〜300で、あとで総観規模の前線を外しても、残りの番号は変えない。';
+const NOTE = '局地前線の300事例。次の2つをどちらも満たす状態が6時間以上続いたもの(1時間の途切れは可)。① 海からの風: 銚子が北北東〜南西で5 m/s以上、または館山が東〜西南西で5 m/s以上(Fujibe 1990・1992 の条件)。② 前線の線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)の帯の真ん中を通る線を引き、そのうち前線形成関数が1 ℃/100 km/時以上で温度傾度が上位20%(13.0 ℃/100 km)以上の部分が50 km以上続く(熊谷が線の暖かい側に入り、気温も線より高い線は、山すそに沿った山と平野の気温差なので使わない)。熊谷の寒気の層が厚く(600 m以上が半分以上)、風向が上空へ向かって反時計回りに30°以上回る事例(総観規模の前線の形。CAD型を除く)は除いた。熊谷の上空の観測がない15事例は、この形かどうかを判定できないまま残している。条件は確定した(2026-12-25)。番号は古い順の1〜300で、あとで総観規模の前線を外しても、残りの番号は変えない。 このほか、期間中に、前線の線をはさむ隣どうしの2地点の気温差が一度でも5 ℃以上になることを条件にする(達しない9事例は、確認が終わるまで一覧に残してある)。';
 const NOTE_AD = '前の条件の一覧になかった94事例。前の条件(熊谷の地上と上空の風、館山の風)では拾えず、海からの風の条件に変えて加わったもの。No.189 と No.205 のほかは、まだ目で確認していない。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない257事例。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_OUT = '局地前線に入れていない87事例(番号は901から)。天気図や上空の風を見て外した16事例(総観規模の前線、局地前線ではないもの)と、条件を変えて当てはまらなくなった71事例(多くは、銚子と館山の海からの風が5 m/sより弱い)。外した理由は一覧に書いてある。';
 const NOTE_CAD = 'CAD(34事例): 300事例のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
-const NOTE_P5 = '試し: 300事例の検出の条件のうち、温度の条件(温度傾度 上位20%)だけを「前線をはさむ隣どうしの2地点のうち、1組以上で気温差が5 ℃以上」に置き換えたときに、残る事例と落ちる事例。300事例の番号と一覧は変えていない。置き換えで新しく加わる事例は、ここには入っていない。';
+const NOTE_P5 = '気温差の条件: 期間中に、前線ラインをはさむ隣どうしの2地点の1組以上で、気温差が一度でも5 ℃以上になること(沿岸前線の定義 約5〜10 ℃/10 km による)。5 ℃に達しない9事例は局地前線から外すが、300事例の確認が終わるまで、番号と一覧はそのままにしてある。';
 const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、300事例と同じ引き方の線。番号は1001からで、300事例の番号とは別。';
 async function loadList() {
   try { CH = await (await fetch('charts.json')).json(); } catch (err) { console.error(err); }   // 天気図がなくても、ほかの表示は使える
