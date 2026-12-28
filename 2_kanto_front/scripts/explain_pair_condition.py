@@ -1,4 +1,4 @@
-"""条件①②の説明図(スライド用、2023-12-15 21時JST = No.239 の途中。explain_grid_panels.py と同じ時刻・同じ範囲)。
+"""条件①②の説明図(スライド用、2023-12-15 21時JST = No.286 の途中。explain_grid_panels.py と同じ時刻・同じ範囲)。
 60地点の気温と、隣どうしの2地点(ドロネー、40 km 以内)の線。黒 = 不連続線。不連続線をはさみ、気温差(暖気側 − 寒気側)が 5 ℃以上の組を赤い太線で示す(10 km より近い組だけ ℃/10 km)。銚子・館山の風を矢印で示す。背景は explain_station_pairs.py と同じ(海岸線と標高200 m)。
 使い方: python3 explain_pair_condition.py <hourly.pkl> <地点.csv> <data> <viewer> <標高タイル> <出力png>"""
 import sys, pickle

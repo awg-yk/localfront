@@ -1,7 +1,7 @@
-"""前線の見つけ方(格子法)の説明図。手順ごとの図と、それをまとめた1枚を作る(2023-12-15 21時JST = No.239 の途中、日本語ラベル)。線の引き方は検出と同じ kanto_front_line.py。
+"""前線の見つけ方(格子法)の説明図。手順ごとの図と、それをまとめた1枚を作る(2023-12-15 21時JST = No.286 の途中、日本語ラベル)。線の引き方は検出と同じ kanto_front_line.py。
   p1_stations.png      観測点の気温(60地点)
   p2_interp.png        0.05°格子に補間した気温と等温線
-  p3_gradient.png      温度傾度と、しきい値(上位20% = 13.0 ℃/100 km)以上の所
+  p3_gradient.png      温度傾度(前線形成関数のもとになる量。しきい値は使わない)
   p4_frontogenesis.png 前線形成関数と、観測点の風、前線ライン、拡大する範囲
   p5_zoom.png          拡大: 前線形成関数の帯の真ん中を通る等温線(T = T*)と前線ライン
   p6_section.png       南北の断面: 気温と T*、前線形成関数、線を引く位置
@@ -19,7 +19,7 @@ from kanto_common import load_stations
 from kanto_grid_cells_gsi import merc, tile_xy, LON0, LAT1
 
 A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2])
-THR = threshold(sys.argv[3])                    # 上位20%(採用した条件)
+THR = threshold(sys.argv[3])                    # 0 = 温度傾度のしきい値は使わない
 VW, O, ALL = sys.argv[4:7]
 names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
 t = pd.Timestamp('2023-12-15 21:00')
@@ -65,8 +65,7 @@ def bar(fig, pm, label, ticks):
     cax = fig.add_axes([0.06, 0.06, 0.38, 0.02]); cb = plt.colorbar(pm, cax=cax, orientation='horizontal', ticks=ticks); cb.set_label(label, fontsize=15); cb.ax.tick_params(labelsize=13)
     cb.ax.xaxis.set_label_position('top')
 pm = ax.pcolormesh(PX, PY, np.ma.masked_invalid(G), cmap='Greys', vmin=0, vmax=50, shading='nearest', alpha=.85, zorder=2)
-ax.contourf(PX, PY, Gz, levels=[THR, 999], colors='none', hatches=['///'], zorder=3); ax.contour(PX, PY, Gz, levels=[THR], colors='#B9471A', linewidths=2, zorder=3)
-bar(fig, pm, '温度傾度(℃/100 km)', [0, 13, 25, 50]); credit(ax); fig.savefig(f'{O}/p3_gradient.png', dpi=110); plt.close(fig)
+bar(fig, pm, '温度傾度(℃/100 km)', [0, 25, 50]); credit(ax); fig.savefig(f'{O}/p3_gradient.png', dpi=110); plt.close(fig)
 
 # p4 前線形成関数
 Z = (139.65, 140.25, 35.5, 36.0); W = dict(path_effects=[pe.Stroke(linewidth=8, foreground='w'), pe.Normal()])
@@ -107,7 +106,7 @@ fig.savefig(f'{O}/p6_section.png', dpi=110, bbox_inches='tight', pad_inches=.12)
 
 # まとめ
 fig = plt.figure(figsize=(16, 11.6)); gs = fig.add_gridspec(2, 40, height_ratios=[1, 1.02], hspace=.1, wspace=.3, left=.01, right=.99, top=.9, bottom=.01)
-for g, n, s in [(gs[0, 0:10], 'p1_stations', '① 60地点の気温(℃)'), (gs[0, 10:20], 'p2_interp', '② 約5 kmの格子に補間'), (gs[0, 20:30], 'p3_gradient', f'③ 温度傾度(斜線 = {THR:.1f} ℃/100 km 以上)'), (gs[0, 30:40], 'p4_frontogenesis', '④ 前線形成関数(紫)と風、前線(黒)'),
+for g, n, s in [(gs[0, 0:10], 'p1_stations', '① 60地点の気温(℃)'), (gs[0, 10:20], 'p2_interp', '② 約5 kmの格子に補間'), (gs[0, 20:30], 'p3_gradient', '③ 温度傾度'), (gs[0, 30:40], 'p4_frontogenesis', '④ 前線形成関数(紫)と風、前線(黒)'),
                 (gs[1, 14:40], 'p6_section', '⑥ 南北の断面: 気温が「帯の中の平均気温」になる所に線を引く'), (gs[1, 0:14], 'p5_zoom', '⑤ ④の青枠を拡大(灰色 = 等温線)')]:
     ax = fig.add_subplot(g); ax.imshow(np.asarray(Image.open(f'{O}/{n}.png'))); ax.set_anchor('NW'); ax.set_axis_off(); ax.set_title(s, fontsize=13, loc='left')
 fig.suptitle('不連続線(前線ライン)の引き方(2023年12月15日21時)', fontsize=19, x=.01, ha='left', y=.975); fig.savefig(ALL, dpi=100, bbox_inches='tight', pad_inches=.15)

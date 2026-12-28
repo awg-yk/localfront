@@ -1,5 +1,5 @@
 """11〜3月のすべての時刻に、前線形成関数の線を引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
-線 = 前線形成関数の帯の真ん中を通る線のうち、前線形成関数 > 0 で温度傾度がしきい値(11〜3月の全格子・全時刻の上位20% = 13.0 ℃/100 km)以上の部分(kanto_front_line.py)。30 km 以上の線を残す(型の向きの条件はかけない)。
+線 = 前線形成関数の帯の真ん中を通る線のうち、前線形成関数 > 0 の部分(温度傾度のしきい値は、2026-12-28 から使わない)(kanto_front_line.py)。30 km 以上の線を残す(型の向きの条件はかけない)。
   2026-12-24 までは、熊谷の上下の風の形を満たす時刻だけで、上位30%・40%の線も書き出していた(b96880c:archive/4_condition_tests/ の古い試しは、そのファイルを使う。作り直すには、git の履歴 8269a41 のこのスクリプトを使う)。
 出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均)、profile_runs_cells.npz
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
@@ -8,14 +8,15 @@ from multiprocessing import Pool
 import numpy as np, pandas as pd
 import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
-PCT = (20,)
+PCT = (100,)   # 温度傾度のしきい値(上位何%か)。100 = しきい値なし(2026-12-28 から。それまで 20)
 SEA = 5   # 海からの風の下限(m/s。藤部 1990・1992)
 SEA_DIR = dict(cho=(22.5, 225), tat=(90, 247.5))   # 海からの風の向き: 銚子 北北東〜南西、館山 東〜西南西
 SEA_S = 2   # 以前の条件の館山の風速(m/s)。今は使わない(archive の試し用)
 
 
-def threshold(D, pct=20):
-    """11〜3月の全格子・全時刻の温度傾度の上位 pct% の値(℃/100 km)"""
+def threshold(D, pct=100):
+    """11〜3月の全格子・全時刻の温度傾度の上位 pct% の値(℃/100 km)。100 = しきい値なし(0。今の条件)、20 = 2026-12-28 までの条件(13.0)"""
+    if pct >= 100: return 0.0
     h = np.load(f'{D}/nm_grad_hist.npz'); a, b = h['hist'], h['bins']; a = a.sum(0) if a.ndim > 1 else a; return float(b[np.searchsorted(np.cumsum(a) / a.sum(), 1 - pct / 100)])
 
 

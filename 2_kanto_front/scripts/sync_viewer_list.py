@@ -20,13 +20,13 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     e.pop('un',None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
-A=pd.read_csv(D+'event_number_map_259.csv').set_index('new').no206   # ad = 前線形成関数の条件を0より大きい所に変えて加わった事例(前の206事例にない)
+A=pd.read_csv(D+'event_number_map_310.csv').set_index('new')   # ad = 前線形成関数の条件を0より大きい所に変えて加わった事例(前の206事例にない)、ag = 温度傾度のしきい値をなくして加わった事例(前の259事例にない)
 for e in M['events']:
-    e.pop('ad',None)
-    if e['cls'] in FR and not A[e['id']]<=206: e['ad']=1
+    e.pop('ad',None); e.pop('ag',None)
+    if e['cls'] in FR: a,b=A.no259[e['id']]<=259,A.no206[e['id']]<=206; e.update({} if a and b else {'ad':1} if a else {'ag':1})
 json.dump(M,open('events.json','w'),ensure_ascii=False,separators=(',',':')); n=lambda k:sum(1 for e in f if e.get(k)); N=len(f); ex=sum(e['cls']=='ex' for e in M['events'])
 s=open('index.html').read(); old=int(re.search(r'局地前線\((\d+)事例\)',s)[1]); s=s.replace(f'{old}事例',f'{N}事例')
 c=lambda k:sum(e['cls']==k for e in f)
-for pat,v in ((r'(満たすが外した)\d+(事例\(901)',ex),(r'(当てはまらない)\d+(事例\(701)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(局地前線のうち、まだ目で確認していない)\d+(事例)',n('un')),(r'(>今回加わった\()\d+(事例\))',n('ad')),(r'(今回加わった)\d+(事例: )',n('ad')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(観測がない)\d+(事例は)',n('nowp')),(r'(CAD と重なる\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad'))):
+for pat,v in ((r'(満たすが外した)\d+(事例\(901)',ex),(r'(当てはまらない)\d+(事例\(701)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(局地前線のうち、まだ目で確認していない)\d+(事例)',n('un')),(r'(>前線形成関数の条件を変えて加わった\()\d+(事例\))',n('ad')),(r'(変えて加わった)\d+(事例: )',n('ad')),(r'(>線をFが正の範囲まで引いて加わった\()\d+(事例\))',n('ag')),(r'(引いて加わった)\d+(事例: )',n('ag')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(観測がない)\d+(事例は)',n('nowp')),(r'(CAD と重なる\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad'))):
     s,k=re.subn(pat,rf'\g<1>{v}\g<2>',s); assert k==1,(pat,k)
-open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('cad','un','ad','nowp')},'外れた',RM)
+open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('cad','un','ad','ag','nowp')},'外れた',RM)
