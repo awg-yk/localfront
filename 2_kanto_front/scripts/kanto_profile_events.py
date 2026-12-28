@@ -33,7 +33,7 @@ def satisfied(D, f):
 
 def detect(c):
     """つながりごとに、6時間以上(1時間の途切れは可)続くものを事例とする"""
-    E = [events((q == k).values, q.index, DUR) for k, q in ((k, c[g.index[0]:g.index[-1]]) for k, g in c[c > 0].groupby(c[c > 0]))]; return pd.concat(E).sort_values('start').reset_index(drop=True)
+    E = [events((q == k).values, q.index, DUR) for k, q in ((k, c[g.index[0]:g.index[-1]]) for k, g in c[c > 0].groupby(c[c > 0]))]; return pd.concat([e for e in E if len(e)]).sort_values('start').reset_index(drop=True)
 
 
 def cold_types(D, f, E):
