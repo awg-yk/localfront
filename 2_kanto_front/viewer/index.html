@@ -134,11 +134,11 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 前線ライン(黒線)</label>
-<label><input type="checkbox" id="c-pl" checked> 試し: ±1 ℃のずれを許した線(赤紫)</label>
+<label><input type="checkbox" id="c-pl" checked> 試し: F値の重み付き平均の線、20 km(赤紫)</label>
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの気温差(℃)</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。0以下(風が温度傾度を弱めている所)は塗らない。気温と風を10 kmの幅でならして計算</div>
-<div class="key"><i style="border-top:4px solid #c2187a"></i>試し(まだ採用していない): 前線ラインの等温線から±1 ℃までのずれを許し、その範囲の中で前線形成関数が強い所を通した線。風の収束の線に近づく。事例の期間中だけ描く</div>
+<div class="key"><i style="border-top:4px solid #c2187a"></i>試し(まだ採用していない): 実際の気温が、まわり(20 km = アメダスの間隔くらい)の気温を前線形成関数で重み付けして平均した値と、同じになる所を結んだ線。5 ℃以上の組と交わり、続く時刻の離れが20 km以内のものを、事例の期間中だけ描く</div>
 <div class="key"><i></i>前線ライン(等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が0より大きい(風が温度傾度を強めている)部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)。5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ラインと交わるもの。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい。前線ラインと同じく、10 kmの幅でならした気温から引くので、地点の数字とは少しずれることがある</div>
@@ -357,7 +357,7 @@ function draw() {
   });
   if (AK) drawAq(AK, d);
   // 前線ライン(5 ℃以上の組と交わる線だけ。ok は scripts/make_viewer_pair.py)
-  // 試し: 等温線から ±1 ℃ までのずれを許して、前線形成関数が強い所を通した線(scripts/kanto_path_line_test.py → path.json)。黒い線の下に描く
+  // 試し: 前線形成関数の重み付き平均の気温の線、平均の範囲 20 km(scripts/kanto_weighted_line_test.py → path.json)。黒い線の下に描く
   if ($('c-pl').checked && f.in && PTH[f.t] && cur.id <= 700) {
     cx.beginPath(); PTH[f.t].forEach(([a, b], i) => { const [x, y] = P(138 + a / 1000, 34 + b / 1000); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.setLineDash([]); cx.lineCap = cx.lineJoin = 'round';
     cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 7.5 * d; cx.stroke(); cx.strokeStyle = '#c2187a'; cx.lineWidth = 4.5 * d; cx.stroke();
