@@ -14,6 +14,12 @@ for e in M['events']:
         for f in q['frames']: f.update(v=SPD.get((i,f['t'])),**{'in':int(a<=f['t']<=b)})
         for w in (q['prof'] or {}).values(): w['u'],w['v']=[w['u'][j] for j in k],[w['v'][j] for j in k]
         json.dump(q,open(p,'w'),separators=(',',':')); e.update(start=a,end=b,dur=int((pd.Timestamp(b)-pd.Timestamp(a))/pd.Timedelta('1h'))+1); print('期間を変えた',i,a,b,len(k))
+for e in M['events']:   # 毎時の速さを data/speed_hourly.csv に合わせる
+    if e['cls'] in ('rm','cadoh','loose'): continue
+    p=f"ev_{e['id']}.json"; q=json.load(open(p)); w=[SPD.get((e['id'],f['t'])) for f in q['frames']]
+    if w!=[f.get('v') for f in q['frames']]:
+        for f,v in zip(q['frames'],w): f['v']=v
+        json.dump(q,open(p,'w'),separators=(',',':'))
 f=[e for e in M['events'] if e['cls'] in FR]; RM=sum(e['cls']=='rm' for e in M['events'])
 for e in M['events']:
     if 'fr' in e: q=X[X.excluded.isna()&(X.start<=e['end']+':00')&(X.end>=e['start']+':00')]; e['fr']=q.index.tolist()

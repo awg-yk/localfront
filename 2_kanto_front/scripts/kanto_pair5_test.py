@@ -5,25 +5,20 @@
 使い方: python3 kanto_pair5_test.py <hourly.pkl> <地点.csv> <data> <出力.csv> [組の作り方 NB = km の数、既定20 / D = 隣どうし]"""
 import sys, pickle
 from multiprocessing import Pool
-from scipy.spatial import Delaunay
 import numpy as np, pandas as pd
 import kanto_grid as K, kanto_front_line as FL, kanto_profile_runs as PR, kanto_profile_events as PE
 from kanto_profile_eval import truth, hit, events
 from kanto_common import load_stations
-NB = sys.argv[5] if len(sys.argv) > 5 else '20'; DMAX = 40   # D(隣どうし)のとき、これより長い線は使わない(山や海を大きくまたぐ外周の線)
+import kanto_strong_lines as SL
+from kanto_strong_lines import sides, DMAX     # 組と線の交わり
+NB = sys.argv[5] if len(sys.argv) > 5 else '20'
 
 
 def pairs(xy):
     """組にするか(np.triu_indices の順)。NB が数 = その km 以内、D = 隣どうし(ドロネー三角形分割の辺で DMAX km 以内)"""
     A, B = np.triu_indices(len(xy), 1); d = np.hypot(*(xy[A] - xy[B]).T)
     if NB != 'D': return d <= float(NB)
-    E = {tuple(sorted((int(t[a]), int(t[b])))) for t in Delaunay(xy).simplices for a, b in ((0, 1), (1, 2), (0, 2))}; return (d <= DMAX) & np.array([(int(a), int(b)) in E for a, b in zip(A, B)])
-
-
-def sides(xy, A, B, m):
-    """組(A, B)を結ぶ線分が線 m と交わるか。0 = 交わらない(2回交わる = 同じ側にある、も含む)、+1 = A が暖気側、-1 = B が暖気側"""
-    c = lambda o, u, v: (u[..., 0] - o[..., 0]) * (v[..., 1] - o[..., 1]) - (u[..., 1] - o[..., 1]) * (v[..., 0] - o[..., 0]); a, b, q, r = xy[A][:, None], xy[B][:, None], m['xy'][None, :-1], m['xy'][None, 1:]
-    x = (c(q, r, a) * c(q, r, b) < 0) & (c(a, b, q) * c(a, b, r) < 0); return np.where(x.sum(1) % 2 == 1, np.sign(((xy[A] - xy[B]) * m['wn'][x.argmax(1)]).sum(1)), 0)
+    return SL.neighbours(xy)
 
 
 def one(i):
