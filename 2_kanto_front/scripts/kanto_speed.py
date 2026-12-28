@@ -51,7 +51,7 @@ def hour_state(t, types='南東'):
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    runs = strong(FL.lines(F, V, U, THR, L_MIN, types), xy, T)     # 5 ℃以上の組と交わる線だけ(ビューアに描く線と同じ)
+    pk = PICK.get(t); runs = strong(FL.lines(F, V, U, THR, L_MIN, types, pick=pk), xy, T) if pk else []     # 前後の線とつながるように選んだ線(kanto_profile_runs.py。ビューアに描く線と同じ)
     if not runs: return None
     ax = (K.GY[:, 0], K.GX[0])
     I = {k: RegularGridInterpolator(ax, np.nan_to_num(a, nan=np.nan), bounds_error=False, fill_value=np.nan)
@@ -90,7 +90,7 @@ def profiler_hourly(files):
 
 if __name__ == '__main__':
     A = pickle.load(open(sys.argv[1], 'rb')); S = load_stations(sys.argv[2]); D, Fg = sys.argv[3], sys.argv[4]
-    names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy); THR = threshold(D)
+    names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy); THR = threshold(D); PICK = FL.picks(D)
     E_ = pd.read_csv(f'{D}/speed_spans.csv', parse_dates=['start', 'end']); spans = list(zip(E_.event, E_.start, E_.end)); TY = dict(zip(E_.event, E_.ty)); print('事例', len(spans), ' しきい値', THR, flush=True)
 
     inland = [n for n in names if S[n][0] >= 36.0]

@@ -30,9 +30,9 @@ PAD = 3
 
 
 def init(a, s, d):
-    global A, S, names, xy, mask, THR
+    global A, S, names, xy, mask, THR, PICK
     A, S = a, s; names = [n for n in S if n in A]; xy = K.station_xy(S, names); mask = K.make_mask(xy)
-    THR = threshold(d)
+    THR = threshold(d); PICK = FL.picks(d)
 
 
 def sides(t):
@@ -42,7 +42,7 @@ def sides(t):
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     out_s = np.zeros(len(names), int); out_d = np.full(len(names), np.nan)
     if np.isfinite(T).sum() < 30: return out_s, out_d
-    runs = FL.lines(*(K.interp(xy, Z, mask) for Z in (T, Vs, Us)), THR, L_MIN)
+    runs = FL.lines(*(K.interp(xy, Z, mask) for Z in (T, Vs, Us)), THR, L_MIN, pick=PICK[t]) if t in PICK else []
     if not runs: return out_s, out_d
     best = np.full(len(names), np.inf)
     for _, q, n in FL.ext_lines(runs):

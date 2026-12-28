@@ -1,6 +1,6 @@
 """解析に使う事例(kanto_event_select.py の300事例)が、どこに・何月に・何時に多いか。
 
-【場所】 0.05°セルごとに、期間中に一度でも前線の線(線に沿った前線形成関数の合計が一番大きい等温線、50 km以上)が通った事例の数。
+【場所】 0.05°セルごとに、期間中に一度でも前線の線(線に沿った前線形成関数の合計が大きい等温線、50 km以上、前後の線との離れが20 km以内)が通った事例の数。
 【月・時刻】 事例の開始の月と時刻。4〜10月(2010〜2025年の16年)は、同じ条件で検出した events_other.csv(kanto_profile_other.py)。人の判断では外していない。
 出力: <data>/event_freq.md、event_freq_cells.csv、
       <figures>/2_frequency/events_map.png(地図)、events_month_hour.png(月・時刻)

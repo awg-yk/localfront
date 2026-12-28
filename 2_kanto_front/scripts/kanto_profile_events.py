@@ -2,9 +2,9 @@
 次の3つをすべて満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とする(2026-12-27 確定。説明では ①風 ②気温差 ③不連続線 の順に書く)。
   1. 海からの風: 銚子が北北東〜南西で 5 m/s 以上、または館山が東〜西南西で 5 m/s 以上
      (銚子の東北東〜南西と館山の向き・風速は Fujibe (1992) の海からの流れ込みの条件、銚子の北北東〜東北東は Fujibe (1990) の NE レジーム)
-  2. 線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)> 0 の部分が50 km以上続く等温線のうち、線に沿った前線形成関数の合計が一番大きい等温線(1時刻に1本。kanto_front_line.py)。
+  2. 線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)> 0 の部分が50 km以上続く等温線のうち、線に沿った前線形成関数の合計が大きい等温線(1時刻に1本。kanto_front_line.py)。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ(kanto_profile_runs.py。2026-12-28)。離れが20 kmを超えて続かないときは、そこで事例を分ける。
      寒気側から暖気側へ南風成分か、東側が暖かいときの東風成分が増える
-  3. 気温差: 2 の線をはさむ(結ぶ線分が線と交わる。kanto_pair5_test.sides)隣どうしの2地点(ドロネーの網、40 km 以内)の1組以上で、気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)が T_MIN = 5 ℃ 以上(pair5_lines.csv.gz の c1。kanto_pair5_test.py)。沿岸前線の定義(約5〜10 ℃/10 km、AMS Glossary)による。届かない時刻は局地前線とみなさない
+  3. 気温差: 2 の線をはさむ(結ぶ線分が線と交わる。kanto_pair5_test.sides)隣どうしの2地点(ドロネーの網、40 km 以内)の1組以上で、気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)が T_MIN = 5 ℃ 以上(profile_runs.csv.gz の c1)。沿岸前線の定義(約5〜10 ℃/10 km、AMS Glossary)による。届かない時刻は局地前線とみなさない
 外すもの: 総観規模の前線の形 = 熊谷の寒気の層(下から続く北風の層)が600 m 以上ある時刻が半分以上で、風向が上空へ反時計回りに30°以上回る事例。CAD型(線を越えるときの風の変わり方が、南北より東西で大きい)は外さない。熊谷の上空の観測がない事例は判定できないので外さない(nowp = 1)。目で局地前線と確かめた事例(events_judged_new.csv)は、この自動の判定では外さない。
 使わないもの(2026-12-24 にやめた。ユーザーの判断): 熊谷の地上風(寒気側の弱い風は向きが定まらず、海からの風に見えることがある)、熊谷の上空の南風(満たさない事例の多くは西風)、上空の観測の抜けの割合と2014年1〜3月の除外(よい事例でも拾えない)、館山の 2 m/s。
 出力: <data>/profile_events.csv(no 番号、ctype 冷気層の型、old = 重なる以前の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、cho・tat = 銚子・館山の海からの風がある時刻の割合。番号は event_numbers.csv を期間の重なりで引き継ぎ、重ならない事例は新しい番号)
@@ -22,13 +22,18 @@ LINE = {k: (lambda R, k=k: (R['ty'] == k) & FL.is_line(R)) for k in '南東'}
 
 def pair_line(D, t):
     """線をはさむ隣どうしの気温差の、毎時の最大(線かはさむ組がない時刻は NaN)。使う線は front_lines の線だけ"""
-    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]][['t', 'len']].drop_duplicates(); L = pd.read_csv(f'{D}/pair5_lines.csv.gz', parse_dates=['t']); m = R.merge(L[L.k == 1][['t', 'len', 'c1']].rename(columns=dict(len='l')), on='t'); return m[(m.len - m.l).abs() < .01].groupby('t').c1.max().reindex(t)
+    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]]; return R.groupby('t').c1.max().reindex(t)
 
 
 def satisfied(D, f):
-    """3つの条件をすべて満たす時刻(毎時の True / False)"""
-    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]]; c = pair_line(D, f.index)
-    return pd.Series((f.sea_cho | f.sea_tat).values & np.asarray(f.index.isin(R.t)) & (c >= T_MIN).values, f.index)
+    """3つの条件をすべて満たす時刻の、線のつながりの番号(毎時。満たさない時刻は 0)。続く線の離れが20 kmを超えると、別のつながりになる"""
+    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R = R[R.core == 1]; w = f.sea_cho | f.sea_tat; assert w[R.t].all() and (R.c1 >= T_MIN).all() and (R.len >= L_MIN).all()
+    return R.groupby('t').chain.first().reindex(f.index).fillna(0).astype(int)
+
+
+def detect(c):
+    """つながりごとに、6時間以上(1時間の途切れは可)続くものを事例とする"""
+    E = [events((q == k).values, q.index, DUR) for k, q in ((k, c[g.index[0]:g.index[-1]]) for k, g in c[c > 0].groupby(c[c > 0]))]; return pd.concat(E).sort_values('start').reset_index(drop=True)
 
 
 def cold_types(D, f, E):
@@ -65,7 +70,7 @@ def front_lines(D, ty=None):
 
 if __name__ == '__main__':
     D = sys.argv[1]; f = flags(D); T = truth(D); R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).iloc[front_lines(D)[3]]
-    E = events(satisfied(D, f).values, f.index, DUR); n = len(E); E = E.join(cold_types(D, f, E)); syn = (E.ctype == 2) & ~np.array(confirmed(D, E)); print('外す(総観規模の前線の形)', E.start[syn].dt.strftime('%Y-%m-%d').tolist()); E = E[~syn].reset_index(drop=True); print('6時間以上', n, ' 総観規模の前線の形を外す', len(E)); E.insert(2, 'ty', '南東')
+    E = detect(satisfied(D, f)); n = len(E); E = E.join(cold_types(D, f, E)); syn = (E.ctype == 2) & ~np.array(confirmed(D, E)); print('外す(総観規模の前線の形)', E.start[syn].dt.strftime('%Y-%m-%d').tolist()); E = E[~syn].reset_index(drop=True); print('6時間以上', n, ' 総観規模の前線の形を外す', len(E)); E.insert(2, 'ty', '南東')
     X = pd.read_csv(f'{D}/events_226_judged.csv', parse_dates=['start', 'end']); C = T['CAD85']; span = list(zip(E.start, E.end)); ov = lambda q, a, b: q[(q.start <= b) & (q.end >= a)]
     E['old'] = [';'.join(f'{r.event}' + ('' if pd.isna(r.excluded) else f'(外した: {r.excluded})') for r in ov(X, a, b).itertuples()) for a, b in span]; E['new'] = E.old == ''; E['cad'] = [len(ov(C, a, b)) > 0 for a, b in span]
     E['hours'] = ((E.end - E.start) / pd.Timedelta('1h') + 1).astype(int); E['cho'], E['tat'] = ([round(f[k][a:b].mean(), 2) for a, b in span] for k in ('sea_cho', 'sea_tat')); E['nowp'] = [int(f.dep[a:b].notna().sum() == 0) for a, b in span]

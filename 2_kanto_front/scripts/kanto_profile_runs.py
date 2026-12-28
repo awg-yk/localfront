@@ -1,12 +1,12 @@
 """11〜3月のすべての時刻に、前線形成関数の線を引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
-線 = 線に沿った前線形成関数の合計が一番大きい等温線(1時刻に1本。前線形成関数 > 0 の部分が50 km以上)(kanto_front_line.py)。南と東の両方の型に当てはまる線は、型ごとに1行ずつ書く。
+線 = 線に沿った前線形成関数の合計が大きい等温線(1時刻に1本。前線形成関数 > 0 の部分が50 km以上、5 ℃以上の隣どうしの組と交わる)。続く時刻の離れを20 km以内とし、合計の和が一番大きくなるつながりを選ぶ(kanto_front_line.py の chain、choose)。南と東の両方の型に当てはまる線は、型ごとに1行ずつ書く。
   2026-12-24 までは、熊谷の上下の風の形を満たす時刻だけで、上位30%・40%の線も書き出していた(b96880c:archive/4_condition_tests/ の古い試しは、そのファイルを使う。作り直すには、git の履歴 8269a41 のこのスクリプトを使う)。
-出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均)、profile_runs_cells.npz
-使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
-import sys, pickle
+出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら3つの条件(海からの風・気温差・線)を満たす時刻)、profile_runs_cells.npz、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
+使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data> [候補.pkl(なければ作り、あれば読む)]"""
+import os, sys, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL
+import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL
 from kanto_common import load_stations
 PCT = (100,)   # 温度傾度のしきい値(上位何%か)。100 = しきい値なし(2026-12-28 から。それまで 20)
 SEA = 5   # 海からの風の下限(m/s。藤部 1990・1992)
@@ -60,14 +60,60 @@ def flags_of(P):
 
 
 def one(i):
-    F = K.interp(xy, T[i], mask); V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask)
-    return [(H[i], PCT[r['k']], r['ty'], r['len'], r['G'], r['dv'], r['de'], r['lat'], r['lon'], r['nx'], r['ny'], FL.cells(r['xy'])) for r in FL.lines(F, V, U, THR, 50, check=False)]
+    """1時刻の候補のうち、5 ℃以上の組と交わる線"""
+    F, V, U = (K.interp(xy, z[i], mask) for z in (T, Vs, Us)); o = []
+    if np.isnan(F).all() or np.isnan(V).all(): return o
+    for m in FL.candidates(FL.prepare(F, V, U)):
+        s = SL.sides(xy, A, B, m); d = (T[i][A] - T[i][B]) * s; k = (s != 0) & np.isfinite(d)
+        if not k.any(): continue
+        c1 = (d / np.minimum(DS, 10) * 10)[k].max().round(3)
+        if c1 >= SL.T_MIN: o.append(dict(w=m['ff'] * m['len'], q=m['xy'][::2].astype(np.float32), c=m['c'], ty=m['ty'], len=m['len'], G=m['G'], ff=m['ff'], dv=m['dv'], de=m['de'], lat=m['lat'], lon=m['lon'], nx=m['nx'], ny=m['ny'], pairs=int(k.sum()), d1=d[k].max().round(3), c1=c1, cells=FL.cells(m['xy'])))
+    return o
+
+
+def runs_of(on):
+    """on の時刻の、1時間の途切れまでを許した続き [(初め, 終わり + 1), …]"""
+    k = np.flatnonzero(on); e = np.flatnonzero(np.diff(k) > 2); return [] if not len(k) else [(int(k[a]), int(k[b]) + 1) for a, b in zip(np.r_[0, e + 1], np.r_[e, len(k) - 1])]
+
+
+def pick_run(a):
+    """続き a = (初め, 候補) を、つながりに分ける。一番合計の大きいつながりを選び、その前と後ろで繰り返す"""
+    s, Q = a; o, todo = [], [(0, len(Q))]
+    while todo:
+        i, j = todo.pop(); p = FL.chain(Q[i:j])
+        if p: p = [(k + i, m) for k, m in p]; o.append([(k + s, m) for k, m in p]); todo += [(i, p[0][0]), (p[-1][0] + 1, j)]
+    return o
+
+
+def choose(C, on, pool):
+    """C = 毎時の候補、on = 海からの風がある時刻。戻り値 {時刻の番号: (候補の番号, つながりの番号, core)}。core 1 = 3つの条件を満たす時刻だけでつないだ線(検出に使う)、0 = そのほかの時刻(ビューアに描くだけ。まず core の線から前後へ JUMP km 以内でたどり、残りは風の条件なしで同じようにつなぐ)"""
+    S = {}; has = np.array([len(q) > 0 for q in C]); n = 0; w = lambda q: [(z['w'], z['q']) for z in q]
+    def run(ok, core):
+        nonlocal n
+        L = [(a, [w(C[i]) if ok[i] else [] for i in range(a, b)]) for a, b in runs_of(ok)]
+        for ch in (c for r in pool.imap(pick_run, L, chunksize=8) for c in r):
+            n += 1
+            for k, m in ch: S[k] = (m, n, core)
+    run(has & on, 1); g = lambda k: C[k][S[k][0]]['q']; core = sorted(S); near = lambda i, k: FL.away(g(i), k) <= FL.JUMP if i in S else True; back = lambda k, i: FL.away(k, g(i)) <= FL.JUMP if i in S else True
+    for st in (1, -1):
+        for k0 in (core if st == 1 else core[::-1]):
+            k = k0 + st
+            while 0 <= k < len(C) and k not in S and has[k]:
+                q = [(z['w'], m) for m, z in enumerate(C[k]) if near(k - 1, z['q']) and back(z['q'], k + 1)]
+                if not q: break
+                S[k] = (max(q)[1], S[k0][1], 0); k += st
+    run(has & ~np.isin(np.arange(len(C)), list(S)), 0); return S
 
 
 if __name__ == '__main__':
-    HP, SPT, D = sys.argv[1:4]; f = flags(D); H = f.index; print('時刻', len(H))
-    A = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in A]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([A[n][k][~A[n].index.duplicated()].reindex(H).values for n in N]).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd'))
-    Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del A
-    THR = [threshold(D, p) for p in PCT]; print('しきい値', dict(zip(PCT, np.round(THR, 1))))
-    with Pool(4) as p: R = [x for r in p.imap(one, range(len(H)), chunksize=32) for x in r]
-    d = pd.DataFrame([x[:11] for x in R], columns=['t', 'pct', 'ty', 'len', 'G', 'dv', 'de', 'lat', 'lon', 'nx', 'ny']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(x[11]) for x in R], cells=np.concatenate([x[11] for x in R]).astype(np.int32)); print(len(d), '線のある時刻', d.t.nunique())
+    HP, SPT, D = sys.argv[1:4]; CP = sys.argv[4] if len(sys.argv) > 4 else None; f = flags(D); H = f.index; print('時刻', len(H), flush=True)
+    if CP and os.path.exists(CP): C = pickle.load(open(CP, 'rb'))
+    else:
+        P = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in P]; xy = K.station_xy(S, N); mask = K.make_mask(xy); g = lambda k: np.array([P[n][k][~P[n].index.duplicated()].reindex(H).values for n in N], float).T; T, ws, wd = g('temp'), g('ws'), np.radians(g('wd'))
+        Vs, Us = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); del P; A, B = np.triu_indices(len(N), 1); k = SL.neighbours(xy); A, B = A[k], B[k]; DS = np.hypot(*(xy[A] - xy[B]).T)
+        with Pool(4) as p: C = list(p.imap(one, range(len(H)), chunksize=32))
+        if CP: pickle.dump(C, open(CP, 'wb'))
+    with Pool(4) as p: S = choose(C, (f.sea_cho | f.sea_tat).values, p)
+    X = [(H[k], PCT[0], ty, m, S[k][1], S[k][2]) for k in sorted(S) for m in [C[k][S[k][0]]] for ty in m['ty']]; COL = 'len G dv de lat lon nx ny c ff c1 pairs d1'.split()
+    d = pd.DataFrame([(t, p, ty, *[m[c] for c in COL], ch, core) for t, p, ty, m, ch, core in X], columns=['t', 'pct', 'ty', *COL, 'chain', 'core']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(x[3]['cells']) for x in X], cells=np.concatenate([x[3]['cells'] for x in X]).astype(np.int32))
+    q = d[d.core == 1].drop_duplicates('t'); q.assign(k=1)['t k len G dv de lat lon pairs d1 c1'.split()].round(3).to_csv(f'{D}/pair5_lines.csv.gz', index=False); print('線のある時刻', d.t.nunique(), ' 3つの条件を満たす時刻', len(q), ' つながり', q.chain.nunique())

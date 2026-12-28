@@ -3,7 +3,7 @@
 速度の解析の事例(kanto_speed.py の speed_spans.csv、234事例。事例の作成は make_viewer_events.py から呼ぶ)について、事例の3時間前から3時間後までの1時間ごとに
   - 格子(0.05°)の気温(格子法と同じ薄板スプライン補間。観測点から遠い格子は空)
   - 60地点の気温・風向・風速
-  - 前線ライン(lines): 線に沿った前線形成関数の合計が一番大きい等温線(1時刻に1本。前線形成関数 > 0 の部分が50 km以上)(kanto_front_line.py)。ty = 型(南・東)
+  - 前線ライン(lines): 線に沿った前線形成関数の合計が大きい等温線(1時刻に1本。前線形成関数 > 0 の部分が50 km以上。前後の線との離れが20 km以内)(kanto_front_line.py)。ty = 型(南・東)
   - iso: 2026-12-28 からは延ばさないので、前線ラインと同じ(画面には出さない)
   - その時刻の前線の速度(kanto_speed_summary.py と同じ3時間の移動平均、冷たい側へ進むと正)
   - 藤部 (1992) の通過の条件 (a)〜(g) を満たした地点(kanto_fujibe.py の fujibe_passages.csv)。その時刻に通過した地点と、気温が上がったか下がったか
@@ -59,13 +59,16 @@ def load_wp(D, hours):
 
 
 
+PICK = {}     # 選んだ線(FL.picks)。make_viewer_events.py が、並列計算の前に入れる
+
+
 def frame(t):
     T = np.array([A[n].temp.get(t, np.nan) for n in names]); ws = np.array([A[n].ws.get(t, np.nan) for n in names])
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     F = K.interp(xy, T, mask); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
     pt = lambda p: [[round(a, 3), round(b, 3)] for a, b in zip(p[:, 0] / K.KX + 140, p[:, 1] / K.KY + 36)]
-    L = FL.lines(F, V, U, THR)
+    L = FL.lines(F, V, U, THR, pick=PICK.get(t))     # 前後の線とつながるように選んだ線。なければ、その時刻だけで合計が一番大きい線(描かない。make_viewer_pair.py が ok = 0 にする)
     lines = [dict(ok=1, ty=r['ty'], len=round(r['len']), G=round(r['G']), p=pt(r['xy'])) for r in L]; iso = [dict(ty=ty, p=pt(q)) for ty, q, _ in FL.ext_lines(L)]
     g = F[mask]
     q = lambda a, s=10: [None if not np.isfinite(v) else int(round(v * s)) for v in a]

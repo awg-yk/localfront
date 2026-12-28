@@ -1,6 +1,6 @@
 """ビューアに、隣どうしの2地点の気温差をつける。前線ラインをはさむ組の毎時の気温差と、5 ℃以上(気温差の条件。kanto_profile_events.py)が期間のうち何時間あったか。
 毎時(ev_<No>.json の frames と同じ時刻)に前線ラインを引き、線をはさむ隣どうし(kanto_pair5_test.py の D、sides = 結ぶ線分が線と交わる)の組の気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)を書き出す。論文の方法の CAD(1001〜)のほかの全事例。
-画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。c = 等温線の温度。地図に出す組も、描く線と交わるものだけ。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
+画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線と、前後の線から20 kmより離れているので選ばれない線(kanto_profile_runs.py)は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。c = 等温線の温度。地図に出す組も、描く線と交わるものだけ。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
 出力: <viewer>/pair.json = {e: {No: {h5 線をはさむ組で5 ℃以上の時間, h 期間の時間, m 線をはさむ組の期間中の最大×10, f: [[最大の差×10(描かない線も含む), 海からの風, [[地点, 地点, 差×10(切り捨て)], …]], …]}}}
 使い方: python3 make_viewer_pair.py <hourly.pkl> <地点.csv> <data> <viewer>"""
 import sys, json, pickle
@@ -16,18 +16,20 @@ fl = lambda v: int(np.floor(v * 10 + 1e-6))
 def one(t):
     if t not in AT.index: return t, None, [], []
     T, V, U = (D.loc[t].values.astype(float) for D in (AT, AV, AU)); o, w, z5 = {}, {}, []
-    for m in FL.lines(*(K.interp(xy, z, mask) for z in (T, V, U)), [G13], 50):
+    pk = PICK.get(t)
+    for m in FL.lines(*(K.interp(xy, z, mask) for z in (T, V, U)), [G13], 50, pick=pk):
         s = Q.sides(xy, A, B, m); q = {}
         for k in np.flatnonzero((s != 0) & np.isfinite(T[A] - T[B])): v = round(float((T[A[k]] - T[B[k]]) * s[k] / min(DS[k], 10) * 10), 3); key = (int(A[k]), int(B[k])); q[key] = v
-        ok = int(bool(q) and max(q.values()) >= T_MIN); z5.append((round(m['len']), ok, m['c']))
+        ok = int(pk is not None and bool(q) and max(q.values()) >= T_MIN); z5.append((round(m['len']), ok, m['c']))
         for key, v in q.items():
             o[key] = max(v, o.get(key, -99))
             if ok: w[key] = max(v, w.get(key, -99))
+    if pk is None and o and max(o.values()) >= T_MIN: o = {}     # 5 ℃以上でも、前後の線から離れているので使わない線
     return t, (max(o.values()) if o else None), [[*k, fl(v)] for k, v in w.items()], z5
 
 
 if __name__ == '__main__':
-    HP, SPT, D, VW = A_; M = json.load(open(f'{VW}/events.json')); X = pd.DataFrame([(e['id'], pd.Timestamp(e['start']), pd.Timestamp(e['end'])) for e in M['events']], columns=['event', 'start', 'end']); F = {i: [pd.Timestamp(f['t']) for f in json.load(open(f'{VW}/ev_{i}.json'))['frames']] for i in X.event}; f = PR.flags(D); w = f.sea_cho | f.sea_tat; G13 = PR.threshold(D)
+    HP, SPT, D, VW = A_; M = json.load(open(f'{VW}/events.json')); X = pd.DataFrame([(e['id'], pd.Timestamp(e['start']), pd.Timestamp(e['end'])) for e in M['events']], columns=['event', 'start', 'end']); F = {i: [pd.Timestamp(f['t']) for f in json.load(open(f'{VW}/ev_{i}.json'))['frames']] for i in X.event}; f = PR.flags(D); w = f.sea_cho | f.sea_tat; G13 = PR.threshold(D); PICK = FL.picks(D)
     P = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in P]; assert [s['n'].split('（')[0] for s in M['st']] == [n.split('（')[0] for n in N]; xy = K.station_xy(S, N); mask = K.make_mask(xy); A, B = np.triu_indices(len(N), 1); k = Q.pairs(xy); A, B = A[k], B[k]; DS = np.hypot(*(xy[A] - xy[B]).T)
     g = lambda c: pd.DataFrame({n: P[n][~P[n].index.duplicated()][c]['2009-10-31':'2025-04-02'] for n in N}); AT, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); del P; AV, AU = ((-ws * fn(wd)).mask(ws == 0, 0.0) for fn in (np.cos, np.sin))
     with Pool(4) as p: R = {r[0]: r[1:] for r in p.map(one, sorted({t for v in F.values() for t in v}), chunksize=50)}
