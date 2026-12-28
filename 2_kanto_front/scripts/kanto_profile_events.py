@@ -63,9 +63,9 @@ def numbers(D, E):
 
 
 def front_lines(D, ty=None):
-    """採用した条件の線(海からの風の条件はかけていない)。ty = 型(南・東。省くと両方)。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
+    """3つの条件を満たす時刻の線(core = 1)。ty = 型(南・東。省くと両方)。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
     R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); z = np.load(f'{D}/profile_runs_cells.npz'); off = np.r_[0, np.cumsum(z['n'])]
-    sel = np.flatnonzero(((R.pct == PCT) & (R.len >= L_MIN) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)])).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
+    sel = np.flatnonzero(((R.core == 1) & (R.pct == PCT) & (R.len >= L_MIN) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)])).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
 
 
 if __name__ == '__main__':

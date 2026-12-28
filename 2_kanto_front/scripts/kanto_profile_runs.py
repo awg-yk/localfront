@@ -71,6 +71,9 @@ def one(i):
     return o
 
 
+PAD = 3     # 時間(ビューアが事例の前後に表示する長さ)
+
+
 def runs_of(on):
     """on の時刻の、1時間の途切れまでを許した続き [(初め, 終わり + 1), …]"""
     k = np.flatnonzero(on); e = np.flatnonzero(np.diff(k) > 2); return [] if not len(k) else [(int(k[a]), int(k[b]) + 1) for a, b in zip(np.r_[0, e + 1], np.r_[e, len(k) - 1])]
@@ -86,7 +89,7 @@ def pick_run(a):
 
 
 def choose(C, on, pool):
-    """C = 毎時の候補、on = 海からの風がある時刻。戻り値 {時刻の番号: (候補の番号, つながりの番号, core)}。core 1 = 3つの条件を満たす時刻だけでつないだ線(検出に使う)、0 = そのほかの時刻(ビューアに描くだけ。まず core の線から前後へ JUMP km 以内でたどり、残りは風の条件なしで同じようにつなぐ)"""
+    """C = 毎時の候補、on = 海からの風がある時刻。戻り値 {時刻の番号: (候補の番号, つながりの番号, core)}。core 1 = 3つの条件を満たす時刻だけでつないだ線(検出に使う)、0 = そのほかの時刻(ビューアに描くだけ。まず core の線から前後へ JUMP km 以内でたどり、core の線とその続きから PAD 時間より離れた残りは、風の条件なしで同じようにつなぐ)"""
     S = {}; has = np.array([len(q) > 0 for q in C]); n = 0; w = lambda q: [(z['w'], z['q']) for z in q]
     def run(ok, core):
         nonlocal n
@@ -102,7 +105,8 @@ def choose(C, on, pool):
                 q = [(z['w'], m) for m, z in enumerate(C[k]) if near(k - 1, z['q']) and back(z['q'], k + 1)]
                 if not q: break
                 S[k] = (max(q)[1], S[k0][1], 0); k += st
-    run(has & ~np.isin(np.arange(len(C)), list(S)), 0); return S
+    used = np.zeros(len(C), bool); used[list(S)] = True; used = np.convolve(used, np.ones(2 * PAD + 1), 'same') > .5     # 選んだ線の前後 PAD 時間(途切れの時刻も)には、20 kmを超えて離れた別の線を入れない
+    run(has & ~used, 0); return S
 
 
 if __name__ == '__main__':
