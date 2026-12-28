@@ -73,7 +73,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>気温差の条件: 前線ラインをはさむ隣どうしの2地点で5 ℃以上</h2>
 <p id="p5v" style="margin:0 0 4px;font-weight:600"></p>
 <canvas id="p5c" style="height:190px;cursor:pointer" role="img" aria-label="時刻ごとの、前線をはさむ隣どうしの気温差の最大"></canvas>
-<p class="note" style="margin-top:6px">棒 = 前線ラインをはさむ(結ぶ直線が前線ラインと交わる)隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。オレンジ = 5 ℃以上、灰色 = 5 ℃未満、棒がない = 前線ラインなし。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
+<p class="note" style="margin-top:6px">棒 = 前線ラインをはさむ(結ぶ直線が前線ラインと交わる)隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。オレンジ = 5 ℃以上、灰色 = 5 ℃未満、棒がない = 線がない。5 ℃未満の時刻は、地図に前線ラインを描かない。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
 </section>
 <section id="chsec" style="margin-top:16px">
 <h2>天気図(事例の前後)。押すと拡大</h2>
@@ -137,7 +137,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの気温差(℃)</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。0以下(風が温度傾度を弱めている所)は塗らない。気温と風を10 kmの幅でならして計算</div>
-<div class="key"><i></i>前線ライン(前線形成関数の帯の、真ん中の気温の等温線。そのうち前線形成関数が0より大きい(風が温度傾度を強めている)部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)</div>
+<div class="key"><i></i>前線ライン(前線形成関数の帯の、真ん中の気温の等温線。そのうち前線形成関数が0より大きい(風が温度傾度を強めている)部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)。5 ℃以上の組(赤)と少なくとも1つ交わる線だけを描く</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ラインと交わるもの。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
@@ -353,7 +353,7 @@ function draw() {
     cx.strokeText(t_, x - 46 * d, y + 12 * d); cx.fillStyle = '#6a3d9a'; cx.fillText(t_, x - 46 * d, y + 12 * d);
   });
   if (AK) drawAq(AK, d);
-  // 前線ライン(条件を満たす線だけ)
+  // 前線ライン(5 ℃以上の組と交わる線だけ。ok は scripts/make_viewer_pair.py)
   for (const L of f.lines) {
     if (!L.ok || !$('c-g').checked) continue;
     cx.beginPath();
@@ -399,7 +399,7 @@ function draw() {
   $('o-in').textContent = f.in ? '期間中' : '期間外(前後3時間)';
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
-  $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : 'なし';
+  $('o-l').textContent = ok.length ? `${ok.length} 本(最長 ${Math.max(...ok.map(l => l.len))} km)` : f.lines.length ? 'なし(線をはさむ組が5 ℃未満)' : 'なし';
   $('o-sea').textContent = sea(f).map(q => `${q.n} ${q.ws == null ? '欠測' : q.ws === 0 ? '静穏' : `${q.wd == null ? '' : D16[Math.round(q.wd / 22.5) % 16]} ${(q.ws / 10).toFixed(1)} m/s`}${q.ok ? '(満たす)' : ''}`).join('、');
   $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.nowp ? '(熊谷の上空の観測なし)' : ''}${FRONT.has(e.cls) && e.un ? '(まだ目で確認していない)' : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(局地前線 No.${e.fr.join('・')} と重なる)` : '(局地前線とは重ならない)') : ''}`;
   $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'ad' ? NOTE_AD : $('cls').value === 'ag' ? NOTE_AG : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
