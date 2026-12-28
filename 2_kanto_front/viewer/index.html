@@ -139,7 +139,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。0以下(風が温度傾度を弱めている所)は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が0より大きい(風が温度傾度を強めている)部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ)。5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ラインと交わるもの。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
-<div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい</div>
+<div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい。前線ラインと同じく、10 kmの幅でならした気温から引くので、地点の数字とは少しずれることがある</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
 <div class="key"><canvas id="bkey" width="1" height="1" style="flex:none;width:150px;height:44px" role="img" aria-label="矢羽根の見本。短い羽根が1、長い羽根が2、三角が10メートル毎秒"></canvas></div>
 <p class="note">風の矢羽根(地図と上空の風で共通): 短い羽根 = 1 m/s、長い羽根 = 2 m/s、三角 = 10 m/s を足した値。羽根の付いた側から、反対の端へ向かって吹く。丸は0.5 m/s未満。天気図の矢羽根(ノット)とは目盛りが違う。</p>
@@ -262,10 +262,11 @@ function ffMean(f) {
   }
   return n ? s / n : null;
 }
-// 気温の等値線(1 ℃ ごと)。地図の色と同じ格子の気温から引く
+// 気温の等値線(1 ℃ ごと)。前線ラインと同じく、10 km の幅でならした気温から引く(地図の色と地点の数字は、ならす前)
 function tempLines(f) {
-  const Z = M.lat.map(() => Array(M.lon.length).fill(null)); let a = Infinity, b = -Infinity;
-  M.cells.forEach(([i, j], k) => { const v = f.g[k]; if (v != null) { Z[i][j] = v / 10; a = Math.min(a, v / 10); b = Math.max(b, v / 10); } });
+  const t0 = M.lat.map(() => Array(M.lon.length).fill(null)); let a = Infinity, b = -Infinity;
+  M.cells.forEach(([i, j], k) => { if (f.g[k] != null) t0[i][j] = f.g[k] / 10; });
+  const Z = smooth10(t0); for (const q of Z) for (const v of q) if (v != null) { a = Math.min(a, v); b = Math.max(b, v); }
   const L = []; for (let v = Math.ceil(a); v <= b; v++) L.push(v);
   return gridLines(Z, L);
 }
