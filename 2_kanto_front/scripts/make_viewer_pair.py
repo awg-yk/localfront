@@ -1,6 +1,6 @@
 """ビューアに、隣どうしの2地点の気温差をつける。前線ラインをはさむ組の毎時の気温差と、5 ℃以上(気温差の条件。kanto_profile_events.py)が期間のうち何時間あったか。
 毎時(ev_<No>.json の frames と同じ時刻)に前線ラインを引き、線をはさむ隣どうし(kanto_pair5_test.py の D、sides = 結ぶ線分が線と交わる)の組の気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)を書き出す。論文の方法の CAD(1001〜)のほかの全事例。
-画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。地図に出す組も、描く線と交わるものだけ。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
+画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。c = 等温線の温度。地図に出す組も、描く線と交わるものだけ。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
 出力: <viewer>/pair.json = {e: {No: {h5 線をはさむ組で5 ℃以上の時間, h 期間の時間, m 線をはさむ組の期間中の最大×10, f: [[最大の差×10(描かない線も含む), 海からの風, [[地点, 地点, 差×10(切り捨て)], …]], …]}}}
 使い方: python3 make_viewer_pair.py <hourly.pkl> <地点.csv> <data> <viewer>"""
 import sys, json, pickle
@@ -19,7 +19,7 @@ def one(t):
     for m in FL.lines(*(K.interp(xy, z, mask) for z in (T, V, U)), [G13], 50):
         s = Q.sides(xy, A, B, m); q = {}
         for k in np.flatnonzero((s != 0) & np.isfinite(T[A] - T[B])): v = round(float((T[A[k]] - T[B[k]]) * s[k] / min(DS[k], 10) * 10), 3); key = (int(A[k]), int(B[k])); q[key] = v
-        ok = int(bool(q) and max(q.values()) >= T_MIN); z5.append((round(m['len']), ok))
+        ok = int(bool(q) and max(q.values()) >= T_MIN); z5.append((round(m['len']), ok, m['c']))
         for key, v in q.items():
             o[key] = max(v, o.get(key, -99))
             if ok: w[key] = max(v, w.get(key, -99))
@@ -35,8 +35,8 @@ if __name__ == '__main__':
     for i, ts in F.items():
         p = f'{VW}/ev_{i}.json'; d = json.load(open(p))
         for f_, t in zip(d['frames'], ts):
-            assert [l['len'] for l in f_['lines']] == [a for a, _ in R[t][2]], (i, t)
-            for l, (_, ok) in zip(f_['lines'], R[t][2]): l['ok'] = ok; n += 1; h += ok
+            assert [l['len'] for l in f_['lines']] == [a[0] for a in R[t][2]], (i, t)
+            for l, (_, ok, c) in zip(f_['lines'], R[t][2]): l['ok'] = ok; l['c'] = c; n += 1; h += ok
         json.dump(d, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
     print('線', n, '描く', h); CO = {e['id'] for e in M['events'] if e['cls'] == 'cadoh'}
     for e in X[~X.event.isin(CO)].itertuples():
