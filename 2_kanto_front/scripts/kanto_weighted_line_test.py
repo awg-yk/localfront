@@ -1,13 +1,13 @@
 """F値(前線形成関数)の重み付き平均の線(band_center)で、平均する範囲を 50 km から LG(20 km = アメダスの間隔とほぼ同じ)に狭めたもの(試し、2026-12-28。等温線から±1 ℃という幅は根拠が曖昧、それなら最初のF値の重み付き平均のほうがよい、F が 0 以上の小さい所で線が合っていない、というユーザーの指摘から)。
 線 = 実際の気温が「まわりの、F値で重みを付けた平均の気温」と同じになる所。今の事例の期間の時刻ごとに、5 ℃以上の組と交わる線を候補にし、本番と同じ chain(続く時刻の離れ 20 km 以内、F の合計の和が最大)で1本選ぶ。
-20 km の線をなるべく等温線と平行にしたい、というユーザーの希望から、20 km と 50 km(線の最低の長さと同じ)の2つの範囲の平均を、F値の重みごと足し合わせる(center)。近くの F値が強い所では 20 km の平均が効き、弱い所では広いほうが効いて、線が等温線に沿う。
-出力: 線が残る時刻の数、続いた長さ、ビューアに重ねる線(viewer/path.json)。使い方: python3 kanto_weighted_line_test.py <hourly.pkl> <地点.csv> <data> <viewer> [範囲 km をコンマで。省けば 20,50]"""
+不採用の案(範囲に 20,50 を渡すと試せる): 20 km と 50 km(線の最低の長さと同じ)の2つの範囲の平均を、F値の重みごと足し合わせる(center)。近くの F値が強い所では 20 km の平均が効き、弱い所では広いほうが効いて、線が等温線に沿う。
+出力: 線が残る時刻の数、続いた長さ、ビューアに重ねる線(viewer/path.json)。使い方: python3 kanto_weighted_line_test.py <hourly.pkl> <地点.csv> <data> <viewer> [範囲 km をコンマで。省けば 20]"""
 import sys, json
 import numpy as np, pandas as pd
 from multiprocessing import Pool
 import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL, kanto_line_method_compare as MC
 from scipy.ndimage import gaussian_filter
-LGS = (20, 50)         # 平均する範囲(ガウス、km)
+LGS = (20,)             # 平均する範囲(ガウス、km)。20 = アメダスの間隔とほぼ同じ
 
 
 def center(T, H, lgs=LGS):
