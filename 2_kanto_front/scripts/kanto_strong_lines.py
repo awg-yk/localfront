@@ -1,5 +1,5 @@
 """隣どうしの2地点の組と、前線ラインのうち「5 ℃以上の組と少なくとも1つ交わる線」を選ぶ関数。
-2026-12-28(ユーザー): ビューアに描く前線ライン(make_viewer_pair.py)と、位置・速さの計算(kanto_speed.hour_state)は、この線だけを使う。5 ℃ は気温差の条件(kanto_profile_events.py)と同じ。"""
+2026-12-28(ユーザー): ビューアに描く前線ライン(make_viewer_pair.py)と、位置・速さの計算(kanto_speed.hour_state)は、この線だけを使う。位置を直した線(kanto_front_line.adjust)では、直す前の等温線(base)で交わりを見る。5 ℃ は気温差の条件(kanto_profile_events.py)と同じ。"""
 import numpy as np
 from scipy.spatial import Delaunay
 DMAX = 40     # これより長い組は使わない(km。山や海を大きくまたぐ外周の線)
@@ -28,6 +28,6 @@ def strong(L, xy, T, tmin=T_MIN):
     if k not in _P: A, B = np.triu_indices(len(xy), 1); q = neighbours(xy); _P[k] = (A[q], B[q], np.hypot(*(xy[A[q]] - xy[B[q]]).T))
     A, B, d = _P[k]; o = []
     for m in L:
-        s = sides(xy, A, B, m); v = (T[A] - T[B]) * s / np.minimum(d, 10) * 10; v = v[(s != 0) & np.isfinite(v)]
+        s = sides(xy, A, B, m.get('base', m)); v = (T[A] - T[B]) * s / np.minimum(d, 10) * 10; v = v[(s != 0) & np.isfinite(v)]
         if len(v) and v.max().round(3) >= tmin: o.append(m)
     return o

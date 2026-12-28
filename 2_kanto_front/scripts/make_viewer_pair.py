@@ -1,6 +1,6 @@
 """ビューアに、隣どうしの2地点の気温差をつける。前線ラインをはさむ組の毎時の気温差と、5 ℃以上(気温差の条件。kanto_profile_events.py)が期間のうち何時間あったか。
 毎時(ev_<No>.json の frames と同じ時刻)に前線ラインを引き、線をはさむ隣どうし(kanto_pair5_test.py の D、sides = 結ぶ線分が線と交わる)の組の気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)を書き出す。論文の方法の CAD(1001〜)のほかの全事例。
-画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線と、前後の線から20 kmより離れているので選ばれない線(kanto_profile_runs.py)は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。c = 等温線の温度。地図に出す組も、描く線と交わるものだけ。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
+画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線と、前後の線から20 kmより離れているので選ばれない線(kanto_profile_runs.py)は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。c = 等温線の温度。地図に出す組も、描く線と交わるものだけ。交わりは、位置を直す前の等温線(kanto_front_line.adjust の base)で見る(検出と同じ)。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
 出力: <viewer>/pair.json = {e: {No: {h5 線をはさむ組で5 ℃以上の時間, h 期間の時間, m 線をはさむ組の期間中の最大×10, f: [[最大の差×10(描かない線も含む), 海からの風, [[地点, 地点, 差×10(切り捨て)], …]], …]}}}
 使い方: python3 make_viewer_pair.py <hourly.pkl> <地点.csv> <data> <viewer>"""
 import sys, json, pickle
@@ -18,7 +18,7 @@ def one(t):
     T, V, U = (D.loc[t].values.astype(float) for D in (AT, AV, AU)); o, w, z5 = {}, {}, []
     pk = PICK.get(t)
     for m in FL.lines(*(K.interp(xy, z, mask) for z in (T, V, U)), [G13], 50, pick=pk):
-        s = Q.sides(xy, A, B, m); q = {}
+        s = Q.sides(xy, A, B, m.get('base', m)); q = {}
         for k in np.flatnonzero((s != 0) & np.isfinite(T[A] - T[B])): v = round(float((T[A[k]] - T[B[k]]) * s[k] / min(DS[k], 10) * 10), 3); key = (int(A[k]), int(B[k])); q[key] = v
         ok = int(pk is not None and bool(q) and max(q.values()) >= T_MIN); z5.append((round(m['len']), ok, m['c']))
         for key, v in q.items():

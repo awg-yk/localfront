@@ -30,7 +30,7 @@ def score(i,q,b,wn,p,Cv):
 def one(i):
     t=C['H'][i]
     if t not in PK: return None
-    F,V,U=[K.interp(xy,C[k][i],C['mask']) for k in 'TVU']; L=FL.lines(F,V,U,0,pick=PK[t])
+    F,V,U=[K.interp(xy,C[k][i],C['mask']) for k in 'TVU']; L=FL.lines(F,V,U,0,pick=PK[t], move=False)
     if not L: return None
     m=L[0]; p=FL.prepare(F,V,U); v,u=FL.smooth(V,10),FL.smooth(U,10); Cv=-(np.gradient(u,K.DX,axis=1)+np.gradient(v,K.DY,axis=0))*100; b=m['xy']; near=lambda L:min((x['xy'] for x in L),key=lambda q:np.median(cKDTree(q).query(b)[0]),default=None); pt=lambda dt,H=p['H']:PL.path(b,m['c'],p['T'],H,dt)
     Q={'今(等温線)':b,'帯の真ん中(以前)':near(FL.band_lines(F,V,U,0)),'Fの尾根':ridge(p,b),'道±1℃':pt(1),'道±2℃':pt(2),'道±3℃':pt(3),'道 制限なし':pt(99),'道±1℃ 収束':pt(1,np.where(np.isfinite(Cv),Cv,np.nan)),'道±2℃ 収束':pt(2,Cv)}

@@ -33,14 +33,12 @@ def path(q, c, T, H, dt=DT):
     p = FL.resample(P[o[::-1]]); s = lambda z: gaussian_filter1d(np.r_[2 * z[0] - z[1:9][::-1], z, 2 * z[-1] - z[-9:-1][::-1]], 2)[8:-8]; return np.c_[s(p[:, 0]), s(p[:, 1])] if len(p) > 9 else p
 
 
-def normal(q, b, wn):
-    """線 q の点ごとの、暖かい側を向く単位ベクトル(向きは、もとの等温線 b の wn に合わせる)"""
-    d = np.gradient(q, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.maximum(np.hypot(*d.T), 1e-9)[:, None]; return n * np.where((n * wn[cKDTree(b).query(q)[1]]).sum(1).mean() >= 0, 1, -1)
+normal = FL.normal
 
 
 def one(i):
     if H[i] not in PK: return None
-    F, V, U = (K.interp(xy, z[i], mask) for z in (T, Vs, Us)); L = FL.lines(F, V, U, 0, pick=PK[H[i]])
+    F, V, U = (K.interp(xy, z[i], mask) for z in (T, Vs, Us)); L = FL.lines(F, V, U, 0, pick=PK[H[i]], move=False)
     if not L: return None
     m = L[0]; p_ = FL.prepare(F, V, U); v, u = FL.smooth(V, FL.SIG), FL.smooth(U, FL.SIG); C = -(np.gradient(u, K.DX, axis=1) + np.gradient(v, K.DY, axis=0)) * 100; o = [H[i]]     # 収束 [10^-5/s]
     for q in (m['xy'], path(m['xy'], m['c'], p_['T'], p_['H'])):

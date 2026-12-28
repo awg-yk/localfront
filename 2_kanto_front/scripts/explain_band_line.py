@@ -3,7 +3,7 @@ import sys
 import numpy as np, pandas as pd, matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import kanto_grid as K, kanto_front_line as FL, kanto_path_line_test as PL, kanto_line_method_compare as MC
-plt.rcParams.update({'font.family': 'IPAGothic', 'font.size': 15}); C = MC.load(*sys.argv[1:4]); t = pd.Timestamp(sys.argv[4]); i = C['H'].get_loc(t); F, V, U = (K.interp(C['xy'], C[k][i], C['mask']) for k in 'TVU'); m = FL.lines(F, V, U, 0, pick=FL.picks(sys.argv[3])[t])[0]; p = FL.prepare(F, V, U); T, H, c = p['T'], p['H'], m['c']; q = PL.path(m['xy'], c, T, H)
+plt.rcParams.update({'font.family': 'IPAGothic', 'font.size': 15}); C = MC.load(*sys.argv[1:4]); t = pd.Timestamp(sys.argv[4]); i = C['H'].get_loc(t); F, V, U = (K.interp(C['xy'], C[k][i], C['mask']) for k in 'TVU'); m = FL.lines(F, V, U, 0, pick=FL.picks(sys.argv[3])[t], move=False)[0]; p = FL.prepare(F, V, U); T, H, c = p['T'], p['H'], m['c']; q = PL.path(m['xy'], c, T, H)
 fig, ax = plt.subplots(1, 3, figsize=(19, 8.9), dpi=130); X, Y = K.GX, K.GY; xy = C['xy']; hm = np.where(H > 0, H, np.nan)
 for k, a in enumerate(ax):
     if k: im = a.pcolormesh(X, Y, hm, cmap='Purples', vmin=0, vmax=5, alpha=1 if k == 1 else .9, zorder=1)

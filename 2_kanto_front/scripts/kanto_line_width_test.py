@@ -22,7 +22,7 @@ def sides(q, n, T, V, U):
 
 def one(i):
     if H[i] not in PK: return None
-    F, V, U = (K.interp(C['xy'], C[k][i], C['mask']) for k in 'TVU'); L = FL.lines(F, V, U, 0, pick=PK[H[i]])
+    F, V, U = (K.interp(C['xy'], C[k][i], C['mask']) for k in 'TVU'); L = FL.lines(F, V, U, 0, pick=PK[H[i]], move=False)
     if not L: return None
     m, p, o = L[0], FL.prepare(F, V, U), []; gx, gy = K.gradients(p['T'])[2:]
     for k in KS:
