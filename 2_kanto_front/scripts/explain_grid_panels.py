@@ -1,4 +1,4 @@
-"""前線の見つけ方(格子法)の説明図。手順ごとの図と、それをまとめた1枚を作る(2023-12-15 21時JST = No.192 の途中、日本語ラベル)。線の引き方は検出と同じ kanto_front_line.py。
+"""前線の見つけ方(格子法)の説明図。手順ごとの図と、それをまとめた1枚を作る(2023-12-15 21時JST = No.239 の途中、日本語ラベル)。線の引き方は検出と同じ kanto_front_line.py。
   p1_stations.png      観測点の気温(60地点)
   p2_interp.png        0.05°格子に補間した気温と等温線
   p3_gradient.png      温度傾度と、しきい値(上位20% = 13.0 ℃/100 km)以上の所
@@ -77,7 +77,7 @@ for r in L: ax.plot(*P(lonf(r['xy'][:, 0]), latf(r['xy'][:, 1])), 'k', lw=4.5, z
 ok = np.isfinite(ws) & (ws > 0); q = ax.quiver(SX[ok], SY[ok], U[ok], V[ok], color='#1F4E79', scale=62, width=.0055, zorder=6, pivot='tail')
 ax.quiverkey(q, .84, .075, 5, '風 5 m/s', coordinates='axes', fontproperties=dict(size=15), labelpos='N')
 bx0, by0 = P(Z[0], Z[3]); bx1, by1 = P(Z[1], Z[2]); ax.plot([bx0, bx1, bx1, bx0, bx0], [by0, by0, by1, by1, by0], color='#2F5D8A', lw=3, zorder=7)
-bar(fig, pm, '前線形成関数(℃/100 km/時)', [1, 10, 20, 30]); fig.axes[-1].set_xlim(1, 30)
+bar(fig, pm, '前線形成関数(℃/100 km/時)', [0, 10, 20, 30]); fig.axes[-1].set_xlim(0, 30)
 credit(ax); fig.savefig(f'{O}/p4_frontogenesis.png', dpi=110); plt.close(fig)
 
 # p5 拡大
@@ -100,7 +100,7 @@ a1.plot(la, tc, color='#C0392B', lw=3.5); a1.plot(la, st, '--', color='0.3', lw=
 a1.set_ylabel('気温(℃)', fontsize=17); a1.set_ylim(6, 23); a1.text(35.2, 21.3, '気温(暖かい空気)', color='#C0392B', fontsize=17); a1.text(36.2, 10.4, '気温(冷たい空気)', color='#C0392B', fontsize=17)
 a1.text(36.2, st[np.argmin(abs(la - 36.3))] + .7, f'帯の中の平均気温(約{t0:.0f} ℃)', color='0.2', fontsize=17)
 x = np.linspace(la[0], la[-1], 2000); hx = np.interp(x, la, h); a2.fill_between(x, 0, hx, where=hx >= FL.FMIN, color='#B7A5D6'); a2.plot(la, h, color='#6A51A3', lw=3); a2.axhline(FL.FMIN, color='#B9471A', ls=':', lw=2.2)
-a2.text(36.2, FL.FMIN + 1.2, 'しきい値 1 ℃/100 km/時', color='#B9471A', fontsize=17); a2.set_ylabel('前線形成関数\n(℃/100 km/時)', fontsize=17); a2.set_ylim(-4, 23)
+a2.text(36.2, FL.FMIN + 1.2, '0 より大きい所', color='#B9471A', fontsize=17); a2.set_ylabel('前線形成関数\n(℃/100 km/時)', fontsize=17); a2.set_ylim(-4, 23)
 for a in (a1, a2): a.axvline(y0, color='k', lw=3, alpha=.6); a.grid(alpha=.3); a.tick_params(labelsize=15)
 a2.text(y0 + .02, 20.3, '不連続線', fontsize=17); a2.set_xlim(35.05, 36.8); a2.set_xlabel(f'緯度(°N)。東経{K.LON[j]:.2f}°に沿った断面(左が南、右が北)', fontsize=16)
 fig.savefig(f'{O}/p6_section.png', dpi=110, bbox_inches='tight', pad_inches=.12); plt.close(fig)

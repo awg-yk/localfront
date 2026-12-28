@@ -4,7 +4,7 @@
 1. 気温 T と風 U・V を、幅 SIG(10 km)のガウスでならす(smooth)。
 2. 前線形成(frontogenesis) FF = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy)/|∇T| [℃/100 km/時]。風が等温線を押し縮めて温度傾度を強める速さ。向きの取り方によらず、弱い風ではほとんど0になる。
 3. 帯の真ん中の気温 T* = 気温を、FF(正のところ)と幅 LG(50 km)のガウスの重みで平均したもの。場所ごとに決まる(前線に沿って気温が変わってもよいように)。
-4. 前線ライン(lines) = T = T* の線のうち、FF が FMIN(1 ℃/100 km/時)以上、温度傾度(ならす前)がしきい値(上位20% = 13.0 ℃/100 km)以上の部分が L_MIN(50 km)以上続くところ。HOLE(20 km)までの途切れはつなぐ。GAP(20 km)以内に並ぶ部分は、長いほうの線だけを残す。
+4. 前線ライン(lines) = T = T* の線のうち、FF が FMIN(0)より大きく(風が温度傾度を強める所。frontogenesis)、温度傾度(ならす前)がしきい値(上位20% = 13.0 ℃/100 km)以上の部分が L_MIN(50 km)以上続くところ。HOLE(20 km)までの途切れはつなぐ。GAP(20 km)以内に並ぶ部分は、長いほうの線だけを残す。
 5. 熊谷が暖かい側に入る線(behind)は使わない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。山に近い線を一律に除くと、強い南風が山すそまで届いた前線も消えるので、しない(b96880c:archive/4_condition_tests/scripts/kanto_mountain_foot_test.py)。
 型(is_line)は線を引いたあとで決める。南 = 寒気側から暖気側へ南風成分が増える。東 = 東風成分が増え、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。両方に当てはまる線もある。
 以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs) → 風の成分 +1.0 m/s の等値線 → 等温線と風の等値線の真ん中(b96880c:archive/4_condition_tests/scripts/kanto_front_line_mid.py) → 今の方法(比較は同じフォルダの kanto_ff_line.py)。
@@ -18,7 +18,7 @@ from scipy.spatial import cKDTree
 import kanto_grid as K
 L_MIN, GAP, STEP, SIDE = 50, 20, 2.5, 30.0
 SIG, HOLE = 10, 20      # ならす幅(ガウス、km) / 条件を外れても、この長さ(km)までの途切れはつなぐ
-FMIN, LG = 1.0, 50      # 前線形成の下限(℃/100 km/時) / 帯の真ん中の気温を決める範囲の幅(ガウス、km)
+FMIN, LG = 0.0, 50      # 前線形成の下限(℃/100 km/時。これより大きい所。0 = 風が温度傾度を強める所。2026-12-28 に 1 から変更) / 帯の真ん中の気温を決める範囲の幅(ガウス、km)
 AX = (K.GY[:, 0], K.GX[0])
 KUMA = np.array([(139.38 - 140) * K.KX, (36.15 - 36) * K.KY])     # 熊谷(km 座標)
 
@@ -113,7 +113,7 @@ def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
     if np.isnan(F).all() or np.isnan(V).all(): return o
     T, Vs, Us = (smooth(Z, SIG) for Z in (F, V, U)); H = frontogenesis(T, Vs, Us); Z = band_center(T, H); f = Field(F, Z); fv, fu = Field(T, Vs), Field(T, -Us); h = RI(AX, H, bounds_error=False); P = []
     for p in contour(Z, 0.0, lmin, f):
-        g, gm = f.at(p)[:2]; r = p[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = f.wx(r) * x + f.wy(r) * y > 0; d = np.gradient(p, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n *= np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y)); P.append((p, g, up & np.isfinite(gm), gm, n, up & (np.nan_to_num(h(r), nan=-9) >= FMIN)))
+        g, gm = f.at(p)[:2]; r = p[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = f.wx(r) * x + f.wy(r) * y > 0; d = np.gradient(p, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n *= np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y)); P.append((p, g, up & np.isfinite(gm), gm, n, up & (np.nan_to_num(h(r), nan=-9) > FMIN)))
     for k, th in enumerate(np.atleast_1d(thr)):
         C = sorted(((p[c:d], n[c:d], i - c, j - c) for p, g, up, gm, n, on in P for i, j, c, d in parts(p, bridge(p, on & (np.nan_to_num(g) >= th)), bridge(p, up & (gm >= th)), lmin)), key=lambda c: -length(c[0][c[2]:c[3]])); seen = []
         for ext, en, i, j in C:

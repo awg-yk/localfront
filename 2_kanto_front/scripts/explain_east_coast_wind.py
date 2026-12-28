@@ -18,7 +18,7 @@ SX, SY = P(np.array([S[n][1] for n in N]), np.array([S[n][0] for n in N])); X, Y
 fig, axs = plt.subplots(1, 2, figsize=(14.4, 9.6)); fig.subplots_adjust(.01, .09, .99, .92, .02)
 for ax, t, head in zip(axs, map(pd.Timestamp, TS), ('東岸が海からの風: 空気がぶつかる', '東岸が南西の風: 線に沿って吹く')):
     g = lambda k: np.array([A[n][k].get(t, np.nan) for n in N], float); T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); V, U = -ws * np.cos(wd), -ws * np.sin(wd); V[ws == 0] = U[ws == 0] = 0; F, Vg, Ug = (K.interp(xy, z, M) for z in (T, V, U))
-    FL.FMIN = 1.0; L = FL.lines(F, Vg, Ug, [TH], 50); FL.FMIN = -99; L0 = FL.lines(F, Vg, Ug, [TH], 50)
+    FL.FMIN = 0.0; L = FL.lines(F, Vg, Ug, [TH], 50); FL.FMIN = -99; L0 = FL.lines(F, Vg, Ug, [TH], 50)
     ax.imshow(img, cmap='gray', alpha=.35); lo, hi = np.nanpercentile(T, [2, 98]); pm = ax.pcolormesh(X, Y, np.ma.masked_invalid(F), cmap='RdYlBu_r', vmin=lo, vmax=hi, shading='nearest', alpha=.6)
     line = lambda m: P(m['xy'][:, 0] / K.KX + 140, m['xy'][:, 1] / K.KY + 36)
     for m in L0: ax.plot(*line(m), color='#C2410C', lw=5, ls=(0, (1.6, 1)), zorder=5, path_effects=[pe.Stroke(linewidth=8, foreground='w'), pe.Normal()])

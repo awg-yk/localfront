@@ -3,7 +3,7 @@
 印: cls = 停滞・中間・移動(speed_events.csv)、分類外(速度が3時間分ない)、ex(外した。理由 ex)、cadoh(論文の CAD)。cad・cadp = CAD と重なる。ct = 熊谷の冷気層が厚い事例の型(1 CAD型、3 冬型など)。nowp = 熊谷の上空の観測がなく、総観規模の前線の形かどうか判定できない。
   ad = 条件を変える前の一覧(5つ目の引数。外したものを含む)のどの事例とも重ならない、今回加わった事例。
   rm = 条件を変える前の一覧にあって、今の条件でなくなった事例(6つ目の引数の表 event, start, end, why。理由 ex = why)。
-使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer> [前の event_exclusions.csv [なくなった事例の表]]   (次に make_viewer_add_slp.py)"""
+使い方: python3 make_viewer_events.py <hourly.pkl> <stations.csv> <data> <viewer> [前の event_exclusions.csv(- なら使わない) [なくなった事例の表]]   (次に make_viewer_add_slp.py)"""
 import sys, json
 from multiprocessing import Pool
 import numpy as np, pandas as pd
@@ -22,7 +22,7 @@ if __name__ == '__main__':
         if r.nowp: e['nowp'] = 1
         if r.ctype: e['ct'] = int(r.ctype)
         J.append(e)
-    if len(sys.argv) > 5:
+    if len(sys.argv) > 5 and sys.argv[5] != "-":
         B = pd.read_csv(sys.argv[5], parse_dates=['start', 'end'])
         for e in J:
             if e['cls'] != 'ex' and not ((B.start <= e['end']) & (B.end >= e['start'])).any(): e['ad'] = 1
