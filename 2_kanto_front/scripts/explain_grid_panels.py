@@ -3,8 +3,8 @@
   p2_interp.png        0.05°格子に補間した気温と等温線
   p3_gradient.png      温度傾度(前線形成関数のもとになる量。しきい値は使わない)
   p4_frontogenesis.png 前線形成関数と、観測点の風、前線ライン、拡大する範囲
-  p5_zoom.png          拡大: 前線形成関数の帯の真ん中を通る等温線(T = T*)と前線ライン
-  p6_section.png       南北の断面: 気温と T*、前線形成関数、線を引く位置
+  p5_zoom.png          拡大: 選んだ等温線(前線ライン)と前線形成関数
+  p6_sum.png           等温線ごとの、線に沿った前線形成関数の合計(平均 × 長さ)。一番大きい等温線が前線ライン
   まとめ(explain_grid_method.png) 6枚を並べたもの
 背景は viewer/map.jpg(地理院タイル・淡色地図、ズーム10)。以前の引き方(温度傾度の山の頂上)の図は b96880c:archive/4_condition_tests/scripts/explain_grid_method_tfp.py。
 使い方: python3 explain_grid_panels.py <hourly.pkl> <stations.csv> <data> <viewer フォルダ> <出力フォルダ> <まとめの png>
@@ -28,7 +28,7 @@ ws = np.array([A[n].ws.get(t, np.nan) for n in names]); wd = np.array([A[n].wd.g
 V = -ws * np.cos(np.radians(wd)); V[ws == 0] = 0
 U = -ws * np.sin(np.radians(wd)); U[ws == 0] = 0
 F, Vg, Ug = (K.interp(xy, z, mask) for z in (T, V, U)); G = K.gradients(F)[0]
-L = FL.lines(F, Vg, Ug, THR); Ts, Vs, Us = (FL.smooth(z, FL.SIG) for z in (F, Vg, Ug)); H = FL.frontogenesis(Ts, Vs, Us); D = FL.band_center(Ts, H)     # D = T - T*
+L = FL.lines(F, Vg, Ug, THR); Ts, Vs, Us = (FL.smooth(z, FL.SIG) for z in (F, Vg, Ug)); H = FL.frontogenesis(Ts, Vs, Us); Q_ = FL.prepare(F, Vg, Ug); CS = np.arange(np.ceil(np.nanmin(Ts) / FL.STEP_T) * FL.STEP_T, np.nanmax(Ts), FL.STEP_T); SUM = [max((m['ff'] * m['len'] / 100 for m in FL.trace(Q_, Ts - c, THR, FL.L_MIN, '南東', True, float(c))), default=0) for c in CS]     # 等温線ごとの合計(℃/時)
 lonf = lambda x: x / K.KX + 140; latf = lambda y: y / K.KY + 36
 slon = np.array([S[n][1] for n in names]); slat = np.array([S[n][0] for n in names])
 vmin, vmax = 6, 22
@@ -90,24 +90,15 @@ ax.set(xlim=Z[:2], ylim=Z[2:]); ax.set_aspect(1 / np.cos(np.radians(36)))
 ax.set_xlabel('経度(°E)', fontsize=15); ax.set_ylabel('緯度(°N)', fontsize=15); ax.tick_params(labelsize=13)
 fig.tight_layout(); fig.savefig(f'{O}/p5_zoom.png', dpi=110); plt.close(fig)
 
-# p6 断面(上下2段。上 = 気温と T*、下 = 前線形成関数)
-j = int(np.argmin(abs(K.LON - 139.95))); la, tc, st, h = K.LAT, Ts[:, j], (Ts - D)[:, j], H[:, j]; d = D[:, j]
-y0 = [la[k] + .05 * d[k] / (d[k] - d[k + 1]) for k in range(len(la) - 1) if d[k] * d[k + 1] < 0 and h[k] >= FL.FMIN]; assert len(y0) == 1; y0 = y0[0]
-near = min(np.hypot(lonf(r['xy'][:, 0]) - K.LON[j], latf(r['xy'][:, 1]) - y0).min() for r in L); assert near < .02, near
-fig, (a1, a2) = plt.subplots(2, 1, figsize=(13, 6.6), sharex=True, gridspec_kw=dict(height_ratios=[1.25, 1], hspace=.1))
-a1.plot(la, tc, color='#C0392B', lw=3.5); a1.plot(la, st, '--', color='0.3', lw=2.2); t0 = np.interp(y0, la, tc); a1.plot(y0, t0, 'o', ms=13, c='k', zorder=5)
-a1.set_ylabel('気温(℃)', fontsize=17); a1.set_ylim(6, 23); a1.text(35.2, 21.3, '気温(暖かい空気)', color='#C0392B', fontsize=17); a1.text(36.2, 10.4, '気温(冷たい空気)', color='#C0392B', fontsize=17)
-a1.text(36.2, st[np.argmin(abs(la - 36.3))] + .7, f'帯の中の平均気温(約{t0:.0f} ℃)', color='0.2', fontsize=17)
-x = np.linspace(la[0], la[-1], 2000); hx = np.interp(x, la, h); a2.fill_between(x, 0, hx, where=hx >= FL.FMIN, color='#B7A5D6'); a2.plot(la, h, color='#6A51A3', lw=3); a2.axhline(FL.FMIN, color='#B9471A', ls=':', lw=2.2)
-a2.text(36.2, FL.FMIN + 1.2, '0 より大きい所', color='#B9471A', fontsize=17); a2.set_ylabel('前線形成関数\n(℃/100 km/時)', fontsize=17); a2.set_ylim(-4, 23)
-for a in (a1, a2): a.axvline(y0, color='k', lw=3, alpha=.6); a.grid(alpha=.3); a.tick_params(labelsize=15)
-a2.text(y0 + .02, 20.3, '不連続線', fontsize=17); a2.set_xlim(35.05, 36.8); a2.set_xlabel(f'緯度(°N)。東経{K.LON[j]:.2f}°に沿った断面(左が南、右が北)', fontsize=16)
-fig.savefig(f'{O}/p6_section.png', dpi=110, bbox_inches='tight', pad_inches=.12); plt.close(fig)
+# p6 等温線ごとの合計
+best = int(np.argmax(SUM)); assert abs(CS[best] - L[0]['c']) < 1e-6; fig, a = plt.subplots(figsize=(13, 6.6)); k = (CS >= 6) & (CS <= 22); a.bar(CS[k], np.array(SUM)[k], width=.38, color=['#14213D' if c == CS[best] else '#B7A5D6' for c in CS[k]])
+a.text(CS[best], SUM[best] * 1.03, f'{CS[best]:.1f} ℃', ha='center', va='bottom', fontsize=24, color='#14213D', fontweight='bold'); a.set_ylim(0, max(SUM) * 1.18); a.set_xlabel('等温線の温度(0.5 ℃おき)', fontsize=20); a.set_ylabel('前線形成関数の合計(℃/時)', fontsize=20); a.tick_params(labelsize=17); a.set_xticks(range(6, 23, 2)); a.grid(axis='y', alpha=.3); a.set_axisbelow(True); [a.spines[x].set_visible(False) for x in ('top', 'right')]
+fig.savefig(f'{O}/p6_sum.png', dpi=110, bbox_inches='tight', pad_inches=.12); plt.close(fig)
 
 # まとめ
 fig = plt.figure(figsize=(16, 11.6)); gs = fig.add_gridspec(2, 40, height_ratios=[1, 1.02], hspace=.1, wspace=.3, left=.01, right=.99, top=.9, bottom=.01)
 for g, n, s in [(gs[0, 0:10], 'p1_stations', '① 60地点の気温(℃)'), (gs[0, 10:20], 'p2_interp', '② 約5 kmの格子に補間'), (gs[0, 20:30], 'p3_gradient', '③ 温度傾度'), (gs[0, 30:40], 'p4_frontogenesis', '④ 前線形成関数(紫)と風、前線(黒)'),
-                (gs[1, 14:40], 'p6_section', '⑥ 南北の断面: 気温が「帯の中の平均気温」になる所に線を引く'), (gs[1, 0:14], 'p5_zoom', '⑤ ④の青枠を拡大(灰色 = 等温線)')]:
+                (gs[1, 14:40], 'p6_sum', '⑥ 等温線ごとに前線形成関数を合計し、一番大きい等温線を選ぶ'), (gs[1, 0:14], 'p5_zoom', '⑤ ④の青枠を拡大(灰色 = 等温線)')]:
     ax = fig.add_subplot(g); ax.imshow(np.asarray(Image.open(f'{O}/{n}.png'))); ax.set_anchor('NW'); ax.set_axis_off(); ax.set_title(s, fontsize=13, loc='left')
 fig.suptitle('不連続線(前線ライン)の引き方(2023年12月15日21時)', fontsize=19, x=.01, ha='left', y=.975); fig.savefig(ALL, dpi=100, bbox_inches='tight', pad_inches=.15)
-print('THR', THR, 'lines', [(r['ty'], round(r['len']), round(r['G'], 1), round(r['ff'], 1)) for r in L], 'section', round(y0, 3), 'T*', round(t0, 2), 'near', round(near, 4), 'ff peak lat', la[np.nanargmax(h)], np.nanmax(h).round(1))
+print('線', [(r['ty'], r['c'], round(r['len']), round(r['G'], 1), round(r['ff'], 1)) for r in L], '合計', {float(c): round(float(v), 1) for c, v in zip(CS, SUM) if v})

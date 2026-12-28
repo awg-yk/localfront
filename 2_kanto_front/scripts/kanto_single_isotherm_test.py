@@ -24,9 +24,9 @@ def one(i):
     key = lambda m, c=np.nan: dict(xy=m['xy'].astype('f4'), len=m['len'], G=m['G'], ff=m['ff'], dt=pairmax(m, TT[i]), wn=m['wn'].astype('f4'), c=c)
     FL.smooth = lambda z, s: S if z is F else Vs if z is V else Us; FL.frontogenesis = lambda *a: H      # ならしと F は1回だけ計算する
     try:
-        FL.band_center = CENTER; o['now'] = [key(m) for m in FL.lines(F, V, U, 0.0)]
+        FL.band_center = CENTER; o['now'] = [key(m) for m in FL.band_lines(F, V, U, 0.0)]
         if not w.any(): return i, o
-        def at(c): FL.band_center = lambda T, H_: T - c; return FL.lines(F, V, U, 0.0)
+        def at(c): FL.band_center = lambda T, H_: T - c; return FL.band_lines(F, V, U, 0.0)
         a, c = float((w * np.nan_to_num(S)).sum() / w.sum()), float(S.flat[w.argmax()]); o['A'] = [key(m, a) for m in at(a)]; o['C'] = [key(m, c) for m in at(c)]
         q = [(m['ff'] * m['len'], float(b), m) for b in np.arange(np.ceil(np.nanmin(S) / STEP_T) * STEP_T, np.nanmax(S), STEP_T) for m in at(b)]
         if q: _, b, m = max(q, key=lambda r: r[0]); o['B'] = [key(m, b)]

@@ -1,5 +1,5 @@
 """11〜3月のすべての時刻に、前線形成関数の線を引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
-線 = 前線形成関数の帯の真ん中を通る線のうち、前線形成関数 > 0 の部分(温度傾度のしきい値は、2026-12-28 から使わない)(kanto_front_line.py)。30 km 以上の線を残す(型の向きの条件はかけない)。
+線 = 線に沿った前線形成関数の合計が一番大きい等温線(1時刻に1本。前線形成関数 > 0 の部分が50 km以上)(kanto_front_line.py)。南と東の両方の型に当てはまる線は、型ごとに1行ずつ書く。
   2026-12-24 までは、熊谷の上下の風の形を満たす時刻だけで、上位30%・40%の線も書き出していた(b96880c:archive/4_condition_tests/ の古い試しは、そのファイルを使う。作り直すには、git の履歴 8269a41 のこのスクリプトを使う)。
 出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均)、profile_runs_cells.npz
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data>"""
@@ -61,7 +61,7 @@ def flags_of(P):
 
 def one(i):
     F = K.interp(xy, T[i], mask); V = K.interp(xy, Vs[i], mask); U = K.interp(xy, Us[i], mask)
-    return [(H[i], PCT[r['k']], r['ty'], r['len'], r['G'], r['dv'], r['de'], r['lat'], r['lon'], r['nx'], r['ny'], FL.cells(r['xy'])) for r in FL.lines(F, V, U, THR, 30, check=False)]
+    return [(H[i], PCT[r['k']], r['ty'], r['len'], r['G'], r['dv'], r['de'], r['lat'], r['lon'], r['nx'], r['ny'], FL.cells(r['xy'])) for r in FL.lines(F, V, U, THR, 50, check=False)]
 
 
 if __name__ == '__main__':

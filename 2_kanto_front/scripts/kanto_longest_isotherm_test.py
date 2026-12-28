@@ -18,10 +18,10 @@ def pairmax(m, T):
 def one(i):
     F, V, U = (K.interp(xy, z[i], mask) for z in (TT, VV, UU)); key = lambda m: dict(xy=m['xy'].astype('f4'), len=m['len'], G=m['G'], ff=m['ff'], dt=pairmax(m, TT[i]), wn=m['wn'].astype('f4'))
     if np.isnan(F).all() or np.isnan(V).all(): return i, [], []
-    FL.band_center = CENTER; now = [key(m) for m in FL.lines(F, V, U, 0.0)]; o = []
+    FL.band_center = CENTER; now = [key(m) for m in FL.band_lines(F, V, U, 0.0)]; o = []
     S = FL.smooth(F, FL.SIG)
     for c in np.arange(np.ceil(np.nanmin(S) / STEP_T) * STEP_T, np.nanmax(S), STEP_T):
-        FL.band_center = lambda T, H, c=c: T - c; L = FL.lines(F, V, U, 0.0)
+        FL.band_center = lambda T, H, c=c: T - c; L = FL.band_lines(F, V, U, 0.0)
         if L: o.append((float(c), L[0]))
     FL.band_center = CENTER; o.sort(key=lambda r: -r[1]['len'])
     return i, now, [dict(key(m), c=c) for c, m in o if m['len'] >= .9 * o[0][1]['len']]      # 一番長い線と、長さがその9割以上のほかの温度の線

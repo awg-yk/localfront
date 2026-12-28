@@ -1,15 +1,13 @@
-"""前線ラインの引き方(2026-12-23 ユーザーが採用)。前線形成の帯の真ん中を通る、等温線の形の線。
-ユーザーの考え: 風の成分の値(1.0 m/s など)の線は、弱い風の向きのばらつきで位置が大きくずれるので、別の指標がいる → 前線形成の帯は「これまでで一番滑らかかつ適切な位置に置かれている」。
+"""前線ライン(不連続線)の引き方(2026-12-28 ユーザーが「案B」で確定)。**線に沿った前線形成関数の合計が一番大きい等温線**。1時刻に1本。
 
 1. 気温 T と風 U・V を、幅 SIG(10 km)のガウスでならす(smooth)。
-2. 前線形成(frontogenesis) FF = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy)/|∇T| [℃/100 km/時]。風が等温線を押し縮めて温度傾度を強める速さ。向きの取り方によらず、弱い風ではほとんど0になる。
-3. 帯の真ん中の気温 T* = 気温を、FF(正のところ)と幅 LG(50 km)のガウスの重みで平均したもの。場所ごとに決まる(前線に沿って気温が変わってもよいように)。
-4. 前線ライン(lines) = T = T* の線のうち、FF が FMIN(0)より大きい部分(風が温度傾度を強める所。frontogenesis)が L_MIN(50 km)以上続くところ。温度傾度のしきい値(thr。2026-12-28 までは上位20% = 13.0 ℃/100 km)は、今は使わない(thr = 0。ユーザーの決定: 位置は前線形成関数で決め、FF > 0 の範囲まで引く。気温差の強さは、線をはさむ2地点の 5 ℃で確かめる)。HOLE(20 km)までの途切れはつなぐ。GAP(20 km)以内に並ぶ部分は、長いほうの線だけを残す。
-5. 熊谷が暖かい側に入る線(behind)は使わない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。山に近い線を一律に除くと、強い南風が山すそまで届いた前線も消えるので、しない(b96880c:archive/4_condition_tests/scripts/kanto_mountain_foot_test.py)。
-型(is_line)は線を引いたあとで決める。南 = 寒気側から暖気側へ南風成分が増える。東 = 東風成分が増え、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。両方に当てはまる線もある。
-以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs) → 風の成分 +1.0 m/s の等値線 → 等温線と風の等値線の真ん中(b96880c:archive/4_condition_tests/scripts/kanto_front_line_mid.py) → 今の方法(比較は同じフォルダの kanto_ff_line.py)。
-
-延ばした線(ext): 2026-12-28 からは延ばさない(前線ラインと同じ FF > 0 の範囲)。それまでは、温度傾度がしきい値を下回るところまで延ばしていた。
+2. 前線形成関数(frontogenesis)FF = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy)/|∇T| [℃/100 km/時]。風が等温線を押し縮めて温度傾度を強める速さ。向きの取り方によらず、弱い風ではほとんど0になる。
+3. T の等温線を STEP_T(0.5 ℃)おきに引き、FF が FMIN(0)より大きい部分(風が温度傾度を強める所)が L_MIN(50 km)以上続くところを候補にする。HOLE(20 km)までの途切れはつなぐ。同じ等温線の中で GAP(20 km)以内に並ぶ部分は、長いほうだけを残す。
+4. 候補のうち、線に沿った FF の合計(平均 × 長さ)が一番大きい1本を前線ラインにする(lines)。
+5. 熊谷が暖かい側に入る線(behind)は候補にしない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。山に近い線を一律に除くと、強い南風が山すそまで届いた前線も消えるので、しない(b96880c:archive/4_condition_tests/scripts/kanto_mountain_foot_test.py)。
+型(is_line): 南 = 寒気側から暖気側へ南風成分が増える。東 = 東風成分が増え、暖かい側が東(∇T の向きの平均で、東向き成分が南北成分より大きい)。どちらかに当てはまる線だけを候補にする。両方に当てはまる線もある。
+温度傾度のしきい値(thr)は使わない(thr = 0。2026-12-28、ユーザー)。気温差の強さは、線をはさむ2地点の 5 ℃で確かめる。
+以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs) → 風の成分 +1.0 m/s の等値線 → 等温線と風の等値線の真ん中 → 帯の真ん中の気温 T*(FF と近さの重みで平均した、場所ごとに変わる気温)の線(band_lines。2026-12-23〜28) → 今の方法(比べ: kanto_single_isotherm_test.py)。
 線は STEP(2.5 km)おきの点(km 座標、kanto_grid の GX・GY と同じ原点)。"""
 import numpy as np, contourpy
 from scipy.interpolate import RegularGridInterpolator as RI
@@ -18,7 +16,8 @@ from scipy.spatial import cKDTree
 import kanto_grid as K
 L_MIN, GAP, STEP, SIDE = 50, 20, 2.5, 30.0
 SIG, HOLE = 10, 20      # ならす幅(ガウス、km) / 条件を外れても、この長さ(km)までの途切れはつなぐ
-FMIN, LG = 0.0, 50      # 前線形成の下限(℃/100 km/時。これより大きい所。0 = 風が温度傾度を強める所。2026-12-28 に 1 から変更) / 帯の真ん中の気温を決める範囲の幅(ガウス、km)
+STEP_T = 0.5            # 等温線を調べる間隔(℃)
+FMIN, LG = 0.0, 50      # 前線形成の下限(℃/100 km/時。これより大きい所。0 = 風が温度傾度を強める所。2026-12-28 に 1 から変更) / band_lines(以前の方法)の、帯の真ん中の気温を決める範囲の幅(ガウス、km)
 AX = (K.GY[:, 0], K.GX[0])
 KUMA = np.array([(139.38 - 140) * K.KX, (36.15 - 36) * K.KY])     # 熊谷(km 座標)
 
@@ -105,26 +104,46 @@ def behind(f, q, wn):
     d = KUMA - q; i = int(np.argmin(np.hypot(*d.T))); return bool(d[i] @ wn[i] > 0 and f.T(KUMA[None, ::-1])[0] > np.nanmean(f.T(q[:, ::-1])))
 
 
-def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
-    """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ラインのリスト(長い順)。thr は数か、数のリスト(リストなら r['k'] に番号)
-      ty 型(types のうち当てはまるもの。両方なら '南東'。check=False なら、型の条件をかけずに型ごとに1つずつ返す) / xy 線の点 / len 長さ km / G 温度傾度の平均 / ff 前線形成の平均 / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 線の点ごとの、線に直角で暖かい側を向く単位ベクトル
-      dv, de = 寒気側から暖気側へ SIDE km 進む間の、南風成分・東風成分の増え方(ならした場の、線の上の傾きから)[m/s] / ext 延ばした線、extn その単位ベクトル"""
-    o = []
-    if np.isnan(F).all() or np.isnan(V).all(): return o
-    T, Vs, Us = (smooth(Z, SIG) for Z in (F, V, U)); H = frontogenesis(T, Vs, Us); Z = band_center(T, H); f = Field(F, Z); fv, fu = Field(T, Vs), Field(T, -Us); h = RI(AX, H, bounds_error=False); P = []
-    for p in contour(Z, 0.0, lmin, f):
-        g, gm = f.at(p)[:2]; r = p[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = f.wx(r) * x + f.wy(r) * y > 0; d = np.gradient(p, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n *= np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y)); P.append((p, g, up & np.isfinite(gm), gm, n, up & (np.nan_to_num(h(r), nan=-9) > FMIN)))
-    for k, th in enumerate(np.atleast_1d(thr)):
-        C = sorted(((p[c:d], n[c:d], i - c, j - c) for p, g, up, gm, n, on in P for i, j, c, d in parts(p, bridge(p, on & (np.nan_to_num(g) >= th)), bridge(p, on & (gm >= th)), lmin)), key=lambda c: -length(c[0][c[2]:c[3]])); seen = []
-        for ext, en, i, j in C:
-            for a, b in apart(ext[i:j], seen, lmin):
-                q = ext[i + a:i + b]
-                if behind(f, q, en[i + a:i + b]): continue
-                r = q[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = lambda e: float(np.nanmean(e.wx(r) * x + e.wy(r) * y)) * SIDE
-                m = dict(k=k, xy=q, len=length(q), G=float(np.nanmean(f.G(r))), ff=float(np.nanmean(h(r))), nx=float(np.nanmean(x)), ny=float(np.nanmean(y)), wn=en[i + a:i + b], dv=up(fv), de=up(fu), lat=float(q[:, 1].mean() / K.KY + 36), lon=float(q[:, 0].mean() / K.KX + 140), ext=ext, extn=en, core=(i + a, i + b))
-                if check: ty = ''.join(t for t in types if is_line(dict(m, ty=t))); o += [dict(m, ty=ty)] if ty else []
-                else: o += [dict(m, ty=t) for t in types]
+def prepare(F, V, U):
+    """ならした気温 T、前線形成関数 H、点での値の取り出し(f = 気温と気温の傾き、fv・fu = 南風・東風成分、h = 前線形成関数)"""
+    T, Vs, Us = (smooth(Z, SIG) for Z in (F, V, U)); H = frontogenesis(T, Vs, Us); return dict(T=T, H=H, f=Field(F, T), fv=Field(T, Vs), fu=Field(T, -Us), h=RI(AX, H, bounds_error=False))
+
+
+def trace(p_, Z, thr, lmin, types, check, c=np.nan):
+    """格子 Z = 0 の線のうち、前線形成関数 > FMIN で温度傾度 thr 以上の部分が lmin km 以上続くところ(長い順)。c = 等温線の温度(記録するだけ)"""
+    f, fv, fu, h = (p_[k] for k in ('f', 'fv', 'fu', 'h')); fz = f if c == c else Field(f.F, Z); P, o = [], []
+    for p in contour(Z, 0.0, lmin, fz):
+        g, gm = fz.at(p)[:2]; r = p[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = fz.wx(r) * x + fz.wy(r) * y > 0; d = np.gradient(p, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n *= np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y)); P.append((p, g, up & np.isfinite(gm), gm, n, up & (np.nan_to_num(h(r), nan=-9) > FMIN)))
+    C = sorted(((p[c_:d], n[c_:d], i - c_, j - c_) for p, g, up, gm, n, on in P for i, j, c_, d in parts(p, bridge(p, on & (np.nan_to_num(g) >= thr)), bridge(p, on & (gm >= thr)), lmin)), key=lambda q: -length(q[0][q[2]:q[3]])); seen = []
+    for ext, en, i, j in C:
+        for a, b in apart(ext[i:j], seen, lmin):
+            q = ext[i + a:i + b]
+            if behind(f, q, en[i + a:i + b]): continue
+            r = q[:, ::-1]; x, y = fv.nx(r), fv.ny(r); up = lambda e: float(np.nanmean(e.wx(r) * x + e.wy(r) * y)) * SIDE
+            m = dict(k=0, c=c, xy=q, len=length(q), G=float(np.nanmean(f.G(r))), ff=float(np.nanmean(h(r))), nx=float(np.nanmean(x)), ny=float(np.nanmean(y)), wn=en[i + a:i + b], dv=up(fv), de=up(fu), lat=float(q[:, 1].mean() / K.KY + 36), lon=float(q[:, 0].mean() / K.KX + 140), ext=ext, extn=en, core=(i + a, i + b))
+            if check: ty = ''.join(t for t in types if is_line(dict(m, ty=t))); o += [dict(m, ty=ty)] if ty else []
+            else: o += [dict(m, ty=t) for t in types]
     return sorted(o, key=lambda m: -m['len'])
+
+
+def lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
+    """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ライン(1時刻に1本。なければ空)。STEP_T ℃おきの等温線のうち、線に沿った前線形成関数の合計(平均 × 長さ)が一番大きいもの。thr は数か、数のリスト(リストなら r['k'] に番号)
+      ty 型(types のうち当てはまるもの。両方なら '南東'。check=False なら、当てはまる型ごとに1つずつ返す) / c 等温線の温度 / xy 線の点 / len 長さ km / G 温度傾度の平均 / ff 前線形成関数の平均 / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 線の点ごとの、線に直角で暖かい側を向く単位ベクトル
+      dv, de = 寒気側から暖気側へ SIDE km 進む間の、南風成分・東風成分の増え方(ならした場の、線の上の傾きから)[m/s] / ext 延ばした線(今は xy を含む、同じ条件の部分)、extn その単位ベクトル"""
+    if np.isnan(F).all() or np.isnan(V).all(): return []
+    p_ = prepare(F, V, U); T = p_['T']; o, was = [], {}
+    for k, th in enumerate(np.atleast_1d(thr)):
+        if float(th) not in was:
+            q = [m for c in np.arange(np.ceil(np.nanmin(T) / STEP_T) * STEP_T, np.nanmax(T), STEP_T) for m in trace(p_, T - c, th, lmin, types, True, float(c))]; was[float(th)] = max(q, key=lambda m: m['ff'] * m['len']) if q else None
+        m = was[float(th)]
+        if m: o += [dict(m, k=k)] if check else [dict(m, k=k, ty=t) for t in m['ty']]
+    return o
+
+
+def band_lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True):
+    """2026-12-28 までの前線ライン(比べる試し用): 帯の真ん中の気温 T*(場所ごとに変わる)の線。1時刻に何本でも(長い順)"""
+    if np.isnan(F).all() or np.isnan(V).all(): return []
+    p_ = prepare(F, V, U); return sorted((dict(m, k=k) for k, th in enumerate(np.atleast_1d(thr)) for m in trace(p_, band_center(p_['T'], p_['H']), th, lmin, types, check)), key=lambda m: -m['len'])
 
 
 def ext_lines(L, gap=GAP):
