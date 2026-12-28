@@ -1,5 +1,5 @@
 """F値の重み付き平均の線(平均の範囲 20 km。試し)の説明の図2枚。使い方: python3 explain_weighted_line.py <hourly.pkl> <地点.csv> <data> <viewer> <出力フォルダ>
-weighted_line_how.png = 1つの時刻での引き方(F値 → 重み付き平均の気温 → 実際の気温と同じになる所)/ weighted_line_cases.png = 番号順に等間隔で選んだ事例の、期間の真ん中の時刻(線は kanto_weighted_line_test.py が書いた path.json、点線 = 今の線)"""
+weighted_line_how.png = 1つの時刻での引き方(F値 → 重み付き平均の気温 → 実際の気温と同じになる所)/ weighted_line_cases.png = 番号順に等間隔で選んだ事例の、期間の真ん中の時刻(線は kanto_weighted_line_test.py を範囲 20 で動かして書いた path.json、点線 = 今の線)"""
 import sys, json
 import numpy as np, pandas as pd, matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
