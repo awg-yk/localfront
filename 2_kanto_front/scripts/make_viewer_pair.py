@@ -1,7 +1,7 @@
 """ビューアに、隣どうしの2地点の気温差をつける。前線ラインをはさむ組の毎時の気温差と、5 ℃以上(気温差の条件。kanto_profile_events.py)が期間のうち何時間あったか。
 毎時(ev_<No>.json の frames と同じ時刻)に前線ラインを引き、線をはさむ隣どうし(kanto_pair5_test.py の D、sides = 結ぶ線分が線と交わる)の組の気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)を書き出す。論文の方法の CAD(1001〜)のほかの全事例。
 画面に描く前線ラインは、5 ℃以上の組と少なくとも1つ交わるものだけ(2026-12-28、ユーザー)。交わらない線と、前後の線から20 kmより離れているので選ばれない線(kanto_profile_runs.py)は ev_<No>.json の lines の ok を 0 にする(全事例。1001〜も)。c = 等温線の温度。地図に出す組も、描く線と交わるものだけ。交わりは、位置を直す前の等温線(kanto_front_line.adjust の base)で見る(検出と同じ)。make_viewer_events.py・add_slp のあと、pack_viewer.py の前に動かす。
-出力: <viewer>/pair.json = {e: {No: {h5 線をはさむ組で5 ℃以上の時間, h 期間の時間, m 線をはさむ組の期間中の最大×10, f: [[最大の差×10(描かない線も含む), 海からの風, [[地点, 地点, 差×10(切り捨て)], …]], …]}}}
+出力: <viewer>/pair.json = {e: {No: {h5 線をはさむ組で5 ℃以上の時間, h 期間の時間, m 線をはさむ組の期間中の最大×10, f: [[最大の差×10(描かない線も含む), 海からの風, [[地点, 地点, 差×10(切り捨て)], …]], …]}}, nb: [[地点, 地点, 距離 km], …] 隣どうしの組すべて(線と交わらない組も。気温差は画面で計算する)}
 使い方: python3 make_viewer_pair.py <hourly.pkl> <地点.csv> <data> <viewer>"""
 import sys, json, pickle
 A_ = sys.argv[1:5]; sys.argv = sys.argv[:5] + ['D']
@@ -43,5 +43,5 @@ if __name__ == '__main__':
     print('線', n, '描く', h); CO = {e['id'] for e in M['events'] if e['cls'] == 'cadoh'}
     for e in X[~X.event.isin(CO)].itertuples():
         v = [R[t][0] for t in pd.date_range(e.start, e.end, freq='h') if R[t][0] is not None]; h5 = sum(x >= T_MIN for x in v); out[e.event] = dict(h5=h5, h=int((e.end - e.start) / pd.Timedelta('1h')) + 1, m=fl(max(v)) if v else None, f=[[None if R[t][0] is None else fl(R[t][0]), int(bool(w.get(t, False))), R[t][1]] for t in F[e.event]])
-    json.dump(dict(e=out), open(f'{VW}/pair.json', 'w'), separators=(',', ':')); print(len(out), '事例')
+    json.dump(dict(e=out, nb=[[int(a), int(b), round(float(d), 2)] for a, b, d in zip(A, B, DS)]), open(f'{VW}/pair.json', 'w'), separators=(',', ':')); print(len(out), '事例')
     L = pd.read_csv(f'{D}/pair5_lines.csv.gz', parse_dates=['t']); m = L[L.k == 1].groupby('t').c1.max(); q = [(R[t][0], m[t]) for t in m.index if t in R and m[t] == m[t]]; print('検出の表との差の最大', max(abs(a - b) for a, b in q), len(q))
