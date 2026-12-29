@@ -3,13 +3,13 @@
 F = 線と2地点を結ぶ直線が交わる所の値(10 kmの幅でならした気温と風から。2回以上交わるときは平均)。その所の温度傾度 |∇T|(grad)、ならす前の温度傾度(grad0。上位20% = 13.0 はこの値で決めた)と、風が集まる強さ F/|∇T| も出す。
 気温差 = 暖かい側 − 冷たい側(線の向きで決める。負もある)。10 km より近い組だけ ℃/10 km に直す。
 入力の <下限0の data> = FMIN = 0 で作った profile_runs.csv.gz と event_exclusions.csv(351事例)のフォルダ
-使い方: python3 explain_f_vs_dt.py <hourly.pkl> <地点.csv> <下限0の data> <出力.png> <点の表.csv.gz>(表があれば計算しないで図だけ作る)"""
+使い方: python3 explain_f_vs_dt.py <hourly.pkl> <地点.csv> <下限0の data> <出力.png> <点の表.csv.gz>(表があれば計算しないで図だけ作る) [F の下限(省くと0。1 と ../data を渡すと、今の268事例の判定の線の表になる = explain_pair5.py の入力)。出力.png を - にすると図は作らない]"""
 import sys, os, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
 import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL
 from kanto_common import load_stations
-HP, SPT, D0, OUT, TAB = sys.argv[1:6]; FL.FMIN = 0.0
+HP, SPT, D0, OUT, TAB = sys.argv[1:6]; FL.FMIN = float(sys.argv[6]) if len(sys.argv) > 6 else 0.0
 
 
 def one(t):
@@ -30,6 +30,7 @@ if not os.path.exists(TAB):
     AT, ws, wd = f('temp'), f('ws'), np.radians(f('wd')); del P_; AV, AU = ((-ws * fn(wd)).mask(ws == 0, 0.0) for fn in (np.cos, np.sin)); A, B = np.triu_indices(len(N), 1); k = SL.neighbours(xy); A, B = A[k], B[k]; PK = FL.picks(D0)
     X = pd.read_csv(f'{D0}/event_exclusions.csv', parse_dates=['start', 'end']); X = X[X.excluded.isna()]; H = sorted({t for a, b in zip(X.start, X.end) for t in pd.date_range(a, b, freq='h')} & set(PK))
     with Pool(4) as p: Z = pd.DataFrame([r for q in p.imap(one, H, chunksize=20) for r in q], columns=['t', 'warm', 'cold', 'km', 'dT', 'F', 'grad', 'grad0']); Z.round(3).to_csv(TAB, index=False); print('時刻', len(H), '組', len(Z))
+if OUT == '-': sys.exit()
 Z = pd.read_csv(TAB, parse_dates=['t']); Z['conv'] = Z.F / Z.grad; r = lambda a, b: Z[a].corr(Z[b], method='spearman')
 print('順位相関: F と気温差', round(r('F', 'dT'), 2), ' 温度傾度と気温差', round(r('grad', 'dT'), 2), ' 風の集まりと気温差', round(r('conv', 'dT'), 2), ' 相関係数(F と気温差)', round(Z.F.corr(Z.dT), 2), '(log F)', round(np.log(Z.F[Z.F > .05]).corr(Z.dT[Z.F > .05]), 2)); print('F≦0', (Z.F <= 0).mean().round(3), 'F<1', (Z.F < 1).mean().round(3), '気温差が負', (Z.dT < 0).mean().round(3), {x: round((Z.F[Z.dT >= 5] >= x).mean(), 3) for x in (.5, 1, 1.5, 2)})
 E0 = [-99, .5, 1, 1.5, 2, 3, 5, 10, 999]; NM = ['0.5未満', '0.5〜1', '1〜1.5', '1.5〜2', '2〜3', '3〜5', '5〜10', '10以上']; q = Z.groupby(pd.cut(Z.F, E0, right=False, labels=NM), observed=False).dT; Q = pd.DataFrame(dict(n=q.size(), med=q.median(), lo=q.quantile(.25), hi=q.quantile(.75), p5=q.apply(lambda v: (v >= 5 - 1e-9).mean() * 100))); print(Q.round(1).to_string())
