@@ -1,6 +1,6 @@
 """前線形成関数 F と、線をはさむ隣どうしの2地点の気温差の関係を図にする(2026-12-29、ユーザーの希望。F の下限 1 ℃/100 km/時 の説明用)。
 線 = 前線形成関数の下限を 0 にして選んだ線(F が小さい所も見るため。1以上の線では、1未満の所がほとんど入らない)。事例の期間中の毎時。位置を寄せる前の等温線(5 ℃以上の判定と同じ)。
-F = 線と2地点を結ぶ直線が交わる所の値(10 kmの幅でならした気温と風から。2回以上交わるときは平均)。その所の温度傾度 |∇T| と、風が集まる強さ F/|∇T| も出す。
+F = 線と2地点を結ぶ直線が交わる所の値(10 kmの幅でならした気温と風から。2回以上交わるときは平均)。その所の温度傾度 |∇T|(grad)、ならす前の温度傾度(grad0。上位20% = 13.0 はこの値で決めた)と、風が集まる強さ F/|∇T| も出す。
 気温差 = 暖かい側 − 冷たい側(線の向きで決める。負もある)。10 km より近い組だけ ℃/10 km に直す。
 入力の <下限0の data> = FMIN = 0 で作った profile_runs.csv.gz と event_exclusions.csv(351事例)のフォルダ
 使い方: python3 explain_f_vs_dt.py <hourly.pkl> <地点.csv> <下限0の data> <出力.png> <点の表.csv.gz>(表があれば計算しないで図だけ作る)"""
@@ -21,7 +21,7 @@ def one(t):
         if not np.isfinite(T[a] - T[b]): continue
         z = ls.intersection(LineString(xy[[a, b]])); P = [e for e in ([z] if z.geom_type == 'Point' else getattr(z, 'geoms', [])) if e.geom_type == 'Point']
         if len(P) % 2 == 0: continue            # 偶数回交わる組は、両端が線の同じ側にある
-        c = np.array([(e.y, e.x) for e in P]); u = m['wn'][min(np.searchsorted(s, ls.project(P[0])), len(s) - 1)]; w, k = (a, b) if (xy[a] - xy[b]) @ u > 0 else (b, a); d = np.hypot(*(xy[a] - xy[b])); o.append((t, N[w], N[k], round(d, 1), (T[w] - T[k]) / min(d, 10) * 10, float(np.mean(p['h'](c))), float(np.mean(g(c)))))
+        c = np.array([(e.y, e.x) for e in P]); u = m['wn'][min(np.searchsorted(s, ls.project(P[0])), len(s) - 1)]; w, k = (a, b) if (xy[a] - xy[b]) @ u > 0 else (b, a); d = np.hypot(*(xy[a] - xy[b])); o.append((t, N[w], N[k], round(d, 1), (T[w] - T[k]) / min(d, 10) * 10, float(np.mean(p['h'](c))), float(np.mean(g(c))), float(np.mean(p['f'].G(c)))))
     return o
 
 
@@ -29,7 +29,7 @@ if not os.path.exists(TAB):
     P_ = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in P_]; xy = K.station_xy(S, N); mask = K.make_mask(xy); f = lambda c: pd.DataFrame({n: P_[n][~P_[n].index.duplicated()][c]['2009-10-31':'2025-04-02'] for n in N})
     AT, ws, wd = f('temp'), f('ws'), np.radians(f('wd')); del P_; AV, AU = ((-ws * fn(wd)).mask(ws == 0, 0.0) for fn in (np.cos, np.sin)); A, B = np.triu_indices(len(N), 1); k = SL.neighbours(xy); A, B = A[k], B[k]; PK = FL.picks(D0)
     X = pd.read_csv(f'{D0}/event_exclusions.csv', parse_dates=['start', 'end']); X = X[X.excluded.isna()]; H = sorted({t for a, b in zip(X.start, X.end) for t in pd.date_range(a, b, freq='h')} & set(PK))
-    with Pool(4) as p: Z = pd.DataFrame([r for q in p.imap(one, H, chunksize=20) for r in q], columns=['t', 'warm', 'cold', 'km', 'dT', 'F', 'grad']); Z.round(3).to_csv(TAB, index=False); print('時刻', len(H), '組', len(Z))
+    with Pool(4) as p: Z = pd.DataFrame([r for q in p.imap(one, H, chunksize=20) for r in q], columns=['t', 'warm', 'cold', 'km', 'dT', 'F', 'grad', 'grad0']); Z.round(3).to_csv(TAB, index=False); print('時刻', len(H), '組', len(Z))
 Z = pd.read_csv(TAB, parse_dates=['t']); Z['conv'] = Z.F / Z.grad; r = lambda a, b: Z[a].corr(Z[b], method='spearman')
 print('順位相関: F と気温差', round(r('F', 'dT'), 2), ' 温度傾度と気温差', round(r('grad', 'dT'), 2), ' 風の集まりと気温差', round(r('conv', 'dT'), 2), ' 相関係数(F と気温差)', round(Z.F.corr(Z.dT), 2), '(log F)', round(np.log(Z.F[Z.F > .05]).corr(Z.dT[Z.F > .05]), 2)); print('F≦0', (Z.F <= 0).mean().round(3), 'F<1', (Z.F < 1).mean().round(3), '気温差が負', (Z.dT < 0).mean().round(3), {x: round((Z.F[Z.dT >= 5] >= x).mean(), 3) for x in (.5, 1, 1.5, 2)})
 E0 = [-99, .5, 1, 1.5, 2, 3, 5, 10, 999]; NM = ['0.5未満', '0.5〜1', '1〜1.5', '1.5〜2', '2〜3', '3〜5', '5〜10', '10以上']; q = Z.groupby(pd.cut(Z.F, E0, right=False, labels=NM), observed=False).dT; Q = pd.DataFrame(dict(n=q.size(), med=q.median(), lo=q.quantile(.25), hi=q.quantile(.75), p5=q.apply(lambda v: (v >= 5 - 1e-9).mean() * 100))); print(Q.round(1).to_string())
