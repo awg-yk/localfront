@@ -120,7 +120,7 @@
 
 ### 7. 事例ビューア(`viewer/`)
 `make_viewer_events.py`(300事例と論文の方法の CAD 85事例、分類と印。中で `make_viewer_data.py` を使う)→ `make_viewer_add_slp.py`(等圧線)。
-背景は `make_viewer_relief.py`、上空の風の入れ直しは `make_viewer_add_wp.py`。`ev_*.json` などは大きいので、リポジトリには入れていない。
+比べる用の線(「温度傾度＋低気圧性」案、紫)は `make_viewer_ridge.py`(12-29)。背景は `make_viewer_relief.py`、上空の風の入れ直しは `make_viewer_add_wp.py`。`ev_*.json` などは大きいので、リポジトリには入れていない。
 
 ## 動かし方
 それぞれの `scripts/` フォルダの中で実行する。使い方は各スクリプトの先頭に書いてある。

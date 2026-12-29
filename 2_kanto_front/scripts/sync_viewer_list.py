@@ -5,7 +5,7 @@ D='../data/'; V=pd.read_csv(D+'speed_events.csv').set_index('event'); X=pd.read_
 Z=pd.read_csv(D+'speed_hourly.csv'); Z=Z[Z.speed.notna()].sort_values(['event','t']); Z['v3']=Z.groupby('event').speed.transform(lambda x:x.rolling(3,center=True,min_periods=2).mean()); SPD={(e,t[:16]):round(float(v),1) for e,t,v in zip(Z.event,Z.t,Z.v3) if v==v}
 for e in M['events']:
     i=e['id']; e.pop('chk',None)
-    if e['cls'] in ('rm','cadoh','loose'): continue
+    if e['cls'] in ('rm','cadoh','loose','plan'): continue
     if isinstance(X.excluded[i],str): e.update(cls='ex',ex=X.excluded[i])
     else: e.pop('ex',None); e.update(cls=V['class'].get(i,'none'),act=round(float(V.activity[i]),1) if i in V.index else None)
     a,b=X.start[i][:16],X.end[i][:16]
@@ -15,7 +15,7 @@ for e in M['events']:
         for w in (q['prof'] or {}).values(): w['u'],w['v']=[w['u'][j] for j in k],[w['v'][j] for j in k]
         json.dump(q,open(p,'w'),separators=(',',':')); e.update(start=a,end=b,dur=int((pd.Timestamp(b)-pd.Timestamp(a))/pd.Timedelta('1h'))+1); print('期間を変えた',i,a,b,len(k))
 for e in M['events']:   # 毎時の速さを data/speed_hourly.csv に合わせる
-    if e['cls'] in ('rm','cadoh','loose'): continue
+    if e['cls'] in ('rm','cadoh','loose','plan'): continue
     p=f"ev_{e['id']}.json"; q=json.load(open(p)); w=[SPD.get((e['id'],f['t'])) for f in q['frames']]
     if w!=[f.get('v') for f in q['frames']]:
         for f,v in zip(q['frames'],w): f['v']=v

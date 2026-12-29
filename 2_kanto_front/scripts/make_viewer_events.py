@@ -11,8 +11,24 @@ import kanto_grid as K, make_viewer_data as MV
 from kanto_profile_runs import threshold
 
 
+def write(J, M, sp, THR, PK, SC, D, O):
+    """事例 J(id・start・end)の毎時のコマを ev_<No>.json に書き、J に上空の風の有無と時間を入れる"""
+    one = pd.Timedelta('1h')
+    H = [pd.date_range(e['start'] - MV.PAD * one, e['end'] + MV.PAD * one, freq='h') for e in J]; allh = sorted({t for x in H for t in x}); print('事例', len(J), '時刻', len(allh), flush=True)
+    with Pool(4, initializer=MV.init, initargs=(PK, SC, THR, THR)) as p: fr = dict(zip(allh, p.map(MV.frame, allh, chunksize=8)))
+    WP = MV.load_wp(D, allh); wu, wv = WP.u.to_dict(), WP.v.to_dict(); idx = {s['n']: i for i, s in enumerate(M['st'])}
+    for e, hrs in zip(J, H):
+        fs = [dict(fr[t], v=sp.get((e['id'], t)), **{'in': int(e['start'] <= t <= e['end'])}) for t in hrs]; prof = {}
+        for code, jp in MV.WPST:
+            g = lambda w: [[int(round(w[(code, z, t)] * 10)) if (code, z, t) in w else None for z in MV.WPH] for t in hrs]
+            U, V_ = g(wu), g(wv)
+            if any(x is not None for row in U for x in row): prof[jp] = dict(k=idx[jp], u=U, v=V_)
+        json.dump(MV.clean(dict(id=e['id'], frames=fs, prof=prof or None, ph=MV.WPH)), open(f'{O}/ev_{e["id"]}.json', 'w'), separators=(',', ':'), allow_nan=False)
+        e.update(wp=int(bool(prof)), dur=int((e['end'] - e['start']) / one) + 1, start=f"{e['start']:%Y-%m-%d %H:%M}", end=f"{e['end']:%Y-%m-%d %H:%M}")
+
+
 if __name__ == '__main__':
-    PK, SC, D, O = sys.argv[1:5]; one = pd.Timedelta('1h'); THR = threshold(D); MV.PICK.update(MV.FL.picks(D)); X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); V = pd.read_csv(f'{D}/speed_events.csv').set_index('event')
+    PK, SC, D, O = sys.argv[1:5]; THR = threshold(D); MV.PICK.update(MV.FL.picks(D)); X = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); V = pd.read_csv(f'{D}/speed_events.csv').set_index('event')
     C = pd.read_csv(f'{D}/cad_ohara_events.csv'); C = C.assign(start=pd.to_datetime(C.start, format='%Y-%m-%d %H'), end=pd.to_datetime(C.end, format='%Y-%m-%d %H')); sh = pd.read_csv(f'{D}/speed_hourly.csv', parse_dates=['t']); sh = sh[sh.speed.notna()].sort_values(['event', 't']); sh['v3'] = sh.groupby('event').speed.transform(lambda x: x.rolling(3, center=True, min_periods=2).mean()); sp = {(e, t): round(float(v), 1) for e, t, v in zip(sh.event, sh.t, sh.v3)}
     J = []
     for r in X.itertuples():
@@ -30,17 +46,7 @@ if __name__ == '__main__':
         for r in pd.read_csv(sys.argv[6], parse_dates=['start', 'end']).itertuples(): J.append(dict(id=int(r.event), start=r.start, end=r.end, cls='rm', act=None, ex=r.why))
     F = X[X.excluded.isna()]
     for i, r in enumerate(C.itertuples()): J.append(dict(id=1001 + i, start=r.start, end=r.end, cls='cadoh', act=None, fr=F.event[(F.start <= r.end) & (F.end >= r.start)].tolist()))
-    H = [pd.date_range(e['start'] - MV.PAD * one, e['end'] + MV.PAD * one, freq='h') for e in J]; allh = sorted({t for x in H for t in x}); print('事例', len(J), '時刻', len(allh), flush=True)
-    with Pool(4, initializer=MV.init, initargs=(PK, SC, THR, THR)) as p: fr = dict(zip(allh, p.map(MV.frame, allh, chunksize=8)))
-    WP = MV.load_wp(D, allh); wu, wv = WP.u.to_dict(), WP.v.to_dict(); M = json.load(open(f'{O}/events.json')); idx = {s['n']: i for i, s in enumerate(M['st'])}
-    for e, hrs in zip(J, H):
-        fs = [dict(fr[t], v=sp.get((e['id'], t)), **{'in': int(e['start'] <= t <= e['end'])}) for t in hrs]; prof = {}
-        for code, jp in MV.WPST:
-            g = lambda w: [[int(round(w[(code, z, t)] * 10)) if (code, z, t) in w else None for z in MV.WPH] for t in hrs]
-            U, V_ = g(wu), g(wv)
-            if any(x is not None for row in U for x in row): prof[jp] = dict(k=idx[jp], u=U, v=V_)
-        json.dump(MV.clean(dict(id=e['id'], frames=fs, prof=prof or None, ph=MV.WPH)), open(f'{O}/ev_{e["id"]}.json', 'w'), separators=(',', ':'), allow_nan=False)
-        e.update(wp=int(bool(prof)), dur=int((e['end'] - e['start']) / one) + 1, start=f"{e['start']:%Y-%m-%d %H:%M}", end=f"{e['end']:%Y-%m-%d %H:%M}")
+    M = json.load(open(f'{O}/events.json')); write(J, M, sp, THR, PK, SC, D, O)
     M['events'] = J; M['thr'] = round(THR, 1)
     for k in ('thrw', 'thr_ewwarm'): M.pop(k, None)
     json.dump(M, open(f'{O}/events.json', 'w'), ensure_ascii=False, separators=(',', ':')); q = pd.DataFrame(J); print(q.cls.value_counts().to_dict(), {k: int(q[k].notna().sum()) for k in ('cad', 'ad', 'nowp') if k in q}, 'CAD のうち前線と重なる', int(q.fr.map(lambda x: isinstance(x, list) and len(x) > 0).sum()))
