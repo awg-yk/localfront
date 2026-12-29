@@ -134,12 +134,14 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 前線ライン(黒線)</label>
-<label><input type="checkbox" id="c-x" checked> 試し: 暖気側の風が強い間、延ばした線(紫)</label>
+<label><input type="checkbox" id="c-f1" checked> 比べる用: 以前の、F値が1以上の引き方の線(緑)</label>
+<label><input type="checkbox" id="c-x"> 試し: 暖気側の風が強い間、延ばした線(紫)</label>
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの気温差(℃): 前線ラインと交わる組</label>
 <label><input type="checkbox" id="c-p6" checked> 隣どうしの気温差(℃): そのほかの組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。0以下(風が温度傾度を弱めている所)は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(まず等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が0より大きい(風が温度傾度を強めている)部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。次に、その等温線を、線を横切る方向に±10 km(アメダスの間隔の半分)の中で、前線形成関数の重心(重み付き平均の位置)へ寄せる)。寄せる前の等温線が5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
+<div class="key"><i style="border-top:7px solid #0a9a5c"></i>比べる用の線(12月23〜28日に使っていた引き方): 前線形成関数の帯の真ん中の気温の線のうち、前線形成関数が1 ℃/100 km/時以上、温度傾度が上位20%(13.0 ℃/100 km以上)の部分が、50 km以上続くところ。1時刻に2本以上のこともある。事例の判定と速さには使わない</div>
 <div class="key"><i style="border-top:7px solid #8a2be2"></i>試しの線(まだ採用していない): 選んだ等温線を両端へたどり、次に横切る隣どうしの2地点で、暖気側の風速が寒気側より大きい間、延ばしたもの。黒い線の外へ紫だけが出ている所が、延びた部分。延びが10 km未満の時刻は描かない。事例の判定と速さには使わない</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ライン(重心へ寄せる前の等温線)と交わるもの。寄せた分だけ、黒い線と少しずれることがある。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #0a7a3c"></i>前線ラインと交わらない組(事例の判定には使わない)。太い線 = 5 ℃以上、細い線 = 5 ℃未満。数字は2地点の気温差の大きさ(℃。10 km より近い組だけ ℃/10 km)</div>
@@ -360,6 +362,7 @@ function draw() {
   if (AK) drawAq(AK, d);
   if ($('c-p6').checked) drawP6(d);
   drawExt(d);
+  drawF1(d);
   // 前線ライン(5 ℃以上の組と交わる線だけ。ok は scripts/make_viewer_pair.py)
   for (const L of f.lines) {
     if (!L.ok || !$('c-g').checked) continue;
@@ -447,6 +450,20 @@ function drawExt(d) {
   const q = extf(); if (!q || !$('c-x').checked) return;
   cx.beginPath(); q.forEach(([x, y], i) => cx[i ? 'lineTo' : 'moveTo'](...P(x / 1000, y / 1000))); cx.setLineDash([]);
   for (const [c, w] of [['rgba(255,255,255,.9)', 12], ['#8a2be2', 9]]) { cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); }
+}
+// 比べる用: 以前の、前線形成関数が1以上の引き方の線(scripts/make_viewer_f1.py の f1.json)
+let F1 = null;
+async function loadF1() {
+  try { const q = await fetch('f1.json'); if (!q.ok) throw new Error(`f1.json ${q.status}`); F1 = await unz(await q.json()); } catch (err) { console.error(err); return; }
+  draw();
+}
+function drawF1(d) {
+  const L = (cur && F1 && F1[cur.id] && F1[cur.id][fi]) || null; if (!L || !$('c-f1').checked) return;
+  cx.setLineDash([]);
+  for (const q of L) {
+    cx.beginPath(); q.forEach(([x, y], i) => cx[i ? 'lineTo' : 'moveTo'](...P(x / 1000, y / 1000)));
+    for (const [c, w] of [['rgba(255,255,255,.9)', 12], ['#0a9a5c', 9]]) { cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); }
+  }
 }
 const p5f = () => { const q = cur && P5 && P5.e[cur.id]; return q ? q.f[fi] : null; };
 function drawP5(d) {
@@ -733,7 +750,7 @@ $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
 $('shade').addEventListener('change', () => { legend(); draw(); });
 $('aq').addEventListener('change', () => { AQ = null; draw(); if (cur) loadAq(); });
-['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-x', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
+['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-x', 'c-f1', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if ($('big').open) { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { showBig(bi + k); e.preventDefault(); } return; }
@@ -775,7 +792,7 @@ const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wra
     setupView();
     const m = location.hash.match(/^#ev-(\d+)$/);
     const start = m && M.events.some(e => e.id === +m[1]) ? +m[1] : M.events[0].id;
-    load(start).then(loadP5).then(loadEx);
+    load(start).then(loadP5).then(loadEx).then(loadF1);
   };
   img.src = 'map_relief.jpg';
 })();
