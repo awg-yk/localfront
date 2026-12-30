@@ -94,7 +94,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(268事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(35事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(89事例)</option><option value="middle">中間(87事例)</option><option value="moving">移動(89事例)</option></optgroup><optgroup label="これから確認"><option value="nw">今回の作り直しで加わった(2事例)</option><option value="un">まだ目で確認していない(213事例)</option></optgroup><optgroup label="「両端を延ばす」案(紫)との比べ"><option value="g1">案でも事例になる(219事例)</option><option value="g0">案では外れる(49事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(248事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(268事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(35事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(89事例)</option><option value="middle">中間(87事例)</option><option value="moving">移動(89事例)</option></optgroup><optgroup label="これから確認"><option value="nw">今回の作り直しで加わった(2事例)</option><option value="un">まだ目で確認していない(213事例)</option></optgroup><optgroup label="「両端を延ばす」案(紫)との比べ"><option value="g1">案でも事例になる(237事例)</option><option value="g0">案では外れる(31事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(248事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -143,7 +143,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1未満の所(前線ラインを引かない所)は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(まず等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が1 ℃/100 km/時以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。次に、その等温線を、線を横切る方向に±10 km(アメダスの間隔の半分)の中で、前線形成関数の重心(重み付き平均の位置)へ寄せる)。寄せる前の等温線が5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
-<div class="key"><i style="border-top:7px solid #8a2be2"></i>比べる用の「両端を延ばす」案の線(紫の実線)。真ん中: 前線形成関数が1以上の領域で、気温(観測地点では観測値)が、まわり20 kmの平均気温(前線形成関数で重みを付ける)と同じになる所。両端: 隣どうしの2地点の組を、温度傾度(気温差 ÷ 距離)の大きいほうへまたいで、前線形成関数が1未満になるまで延ばす。今の事例の判定と速さには使わない</div>
+<div class="key"><i style="border-top:7px solid #8a2be2"></i>比べる用の「両端を延ばす」案の線(紫の実線)。真ん中: 前線形成関数が1以上の領域で、気温(観測地点では観測値)が、まわり20 kmの平均気温(前線形成関数で重みを付ける)と同じになる所。両端: 隣どうしの2地点の組を、温度傾度(気温差 ÷ 距離)の大きいほうへまたいで、前線形成関数が1未満になるまで延ばす。延ばした線が50 km以上で、5 ℃以上の組と交わる時刻だけ描く。今の事例の判定と速さには使わない</div>
 <div class="key"><i style="border-top:5px dashed #8a2be2"></i>案の線が6時間以上続く期間の外の時刻(紫の点線)</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ライン(重心へ寄せる前の等温線)と交わるもの。寄せた分だけ、黒い線と少しずれることがある。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #555"></i>「温度傾度(℃/10 km)」に切り替えたとき: 数字は、2地点の気温差 ÷ 2地点の距離 × 10 km。線が太いほど温度傾度が大きい。色の分け方(赤 = 気温差が5 ℃以上)は変わらない</div>
@@ -764,8 +764,8 @@ const NOTE = '局地前線の268事例。次の3つが同時に6時間以上続�
 const NOTE_NW = '今回の作り直しで加わった2事例: 前線形成関数の条件を1 ℃/100 km/時以上に戻して(2026-12-29)、新しく局地前線に入った事例。1つ前の一覧(2026-12-28)にはなかったもの。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない213事例。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_OUT = '局地前線に入れていない248事例。3つの条件は満たすが外した32事例(901〜932。総観規模の前線、局地前線ではないもの、寒冷前線が入る前が6時間未満のもの、寒冷前線が入った後のもの)と、条件に当てはまらない216事例(601〜816。以前の条件で選んだもの。前線をはさむ5 ℃以上の気温差が6時間続かないもの、線が20 km以内のずれで6時間続かないもの、海からの風が弱いものなど)。外した理由は一覧に書いてある。';
-const NOTE_G1 = '案でも事例になる219事例: 今の268事例のうち、「両端を延ばす」案でも、期間が重なる事例があるもの。黒が今の線、紫が案の線。';
-const NOTE_G0 = '案では外れる49事例: 今の268事例のうち、「両端を延ばす」案の線が6時間以上続かないもの。黒が今の線、紫の点線は6時間以上続く期間の外の案の線。';
+const NOTE_G1 = '案でも事例になる237事例: 今の268事例のうち、「両端を延ばす」案でも、期間が重なる事例があるもの。黒が今の線、紫が案の線。';
+const NOTE_G0 = '案では外れる31事例: 今の268事例のうち、「両端を延ばす」案の線が6時間以上続かないもの。黒が今の線、紫の点線は6時間以上続く期間の外の案の線。';
 const NOTE_CAD = 'CAD(35事例): 局地前線のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
 
 const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、局地前線の事例と同じ引き方の線。番号は1001からで、局地前線の番号とは別。';

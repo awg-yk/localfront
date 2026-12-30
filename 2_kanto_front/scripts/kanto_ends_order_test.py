@@ -14,12 +14,12 @@ def best(i, m):
     T = RT.C['T'][i]; s = SL.sides(RT.C['xy'], RT.A, RT.B, m); v = (T[RT.A] - T[RT.B]) * s / np.minimum(RT.DS, 10) * 10; v = v[(s != 0) & np.isfinite(v)]; return float(v.max().round(3)) if len(v) else -9.
 
 
-def one(i):
+def one(i, only=None):
     if np.isfinite(RT.C['T'][i]).sum() < 20 or np.isfinite(RT.C['V'][i]).sum() < 20: return [], []
     F, p, W = RM.fields(i)
     if not (W > 0).any() or np.isnan(p['T']).all(): return [], []
     D = WL.center(p['T'], W, (20,)); fm, X = FP.on_pairs(p['h']); FP.GRAD = True; R = []
-    for Z in (D - p['T'] + F[0], D):
+    for Z in (D - p['T'] + F[0], D)[:only]:
         o = []
         for m in FL.trace(p, Z, 0, L0, '南東', True):
             q = EC.line(m['xy']); r = FP.hybrid(q, RT.C['T'][i], fm, X, p['h'], lambda k: fm[k] >= FL.FMIN, True, False)[0]; r = FP.fin(q if r is None else r)

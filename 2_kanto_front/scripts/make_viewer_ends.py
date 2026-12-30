@@ -1,7 +1,8 @@
 """比べる用(採用していない。2026-12-30、ユーザー「ビューアに重ねる」): 「真ん中は F、両端は温度傾度」の案の線を、ビューアに紫で重ねる。
-案の線(kanto_follow_pairs_line_test.py の「端 傾度」と同じ計算):
-  真ん中  F ≥ 1 の領域で、ならす前の気温(観測地点では観測値)が、まわり20 kmの F で重みを付けた平均気温と同じになる所。50 km以上、5 ℃以上の組を1つ以上またぐ
+案の線(kanto_ends_order_test.py の「観測値 先に延ばす」。2026-12-30に、延ばす前の線で 50 km・5 ℃ を判定していたのを、延ばしてから判定する形に直した):
+  真ん中  F ≥ 1 の領域で、ならす前の気温(観測地点では観測値)が、まわり20 kmの F で重みを付けた平均気温と同じになる所(20 km以上の線)
   両端    最後にまたいだ隣どうしの組から、ドロネー三角形を1つずつ進み、温度傾度(気温差 ÷ 距離)の大きいほうの組をまたいで延ばす。またぐ組の上の F の最大が1未満になったら止める。最後に線に沿って10 kmでならす
+  判定    延ばした線が 50 km以上で、5 ℃以上の組を1つ以上またぐ
   選び方  1時刻に1本。続く時刻の離れ20 km以内のつながりで、F の合計の和が最大(kanto_profile_runs.choose。今の線と同じ)
 出力: <viewer>/ends.json = {No: [[印, [[経度×1000, 緯度×1000], …]] か 0, …(frames と同じ順)]}。印 0 = 案でも6時間以上続く時刻、1 = 線は引けるが、6時間以上続く期間の外
       events.json の局地前線の事例に gk = 1(案でも、期間の重なる事例がある)か 0
@@ -9,21 +10,11 @@
 import sys, os, json, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL, kanto_profile_runs as PR, kanto_profile_events as PE, kanto_gradient_line_test as GL, kanto_region_line_test as RT, kanto_region_mean_test as RM, kanto_weighted_line_test as WL, kanto_edge_cut_line_test as EC, kanto_follow_pairs_line_test as FP
+import kanto_grid as K, kanto_profile_runs as PR, kanto_profile_events as PE, kanto_gradient_line_test as GL, kanto_region_line_test as RT, kanto_follow_pairs_line_test as FP, kanto_ends_order_test as OT
 CLS = {'stationary', 'middle', 'moving', 'none'}
 
 
-def one(i):
-    if np.isfinite(RT.C['T'][i]).sum() < 20 or np.isfinite(RT.C['V'][i]).sum() < 20: return []
-    F, p, W = RM.fields(i)
-    if not (W > 0).any() or np.isnan(p['T']).all(): return []
-    Q = RM.cand(i, p, WL.center(p['T'], W, (20,)) - p['T'] + F[0]); o = []
-    if not Q: return o
-    fm, X = FP.on_pairs(p['h']); FP.GRAD = True
-    for w, q in Q:
-        r = FP.fin(FP.hybrid(EC.line(q), RT.C['T'][i], fm, X, p['h'], lambda k: fm[k] >= FL.FMIN, True)[0])
-        if r is not None: o.append(dict(w=w, q=r))
-    return o
+def one(i): return OT.one(i, 1)[0]     # 1 = 観測値の気温の線だけ
 
 
 def path(q): return np.c_[np.round((q[:, 0] / K.KX + 140) * 1000), np.round((q[:, 1] / K.KY + 36) * 1000)].astype(int).tolist()
