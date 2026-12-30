@@ -147,7 +147,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1未満の所(前線ラインを引かない所)は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(まず等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が1 ℃/100 km/時以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。次に、その等温線を、線を横切る方向に±10 km(アメダスの間隔の半分)の中で、前線形成関数の重心(重み付き平均の位置)へ寄せる)。寄せる前の等温線が5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
-<div class="key"><i style="border-top:7px solid #62d000"></i>比べる用の「等温線と風 1 m/s の線の中間」の線(黄緑)。温度傾度が一番大きい地点を通る等温線と、風の成分が 1 m/s(前線が東西にのびるときは南風、南北にのびるときは東風)の線の、ちょうど中間。2本が20 km以内で50 km以上並んで走る所だけに引く。前線形成関数は使わない。今の事例の判定と速さには使わない</div>
+<div class="key"><i style="border-top:7px solid #62d000"></i>比べる用の「等温線と風 1 m/s の線の中間」の線(黄緑)。線に沿った温度傾度の平均が一番大きい等温線と、風の成分が 1 m/s の線(南風か東風。温度傾度の平均が大きくなるほう)の、ちょうど中間。2本が20 km以内で50 km以上並んで走る所だけに引く。前線形成関数は使わない。今の事例の判定と速さには使わない</div>
 <div class="key"><i style="border-top:7px solid #8a2be2"></i>比べる用の「両端を延ばす」案の線(紫の実線)。真ん中: 前線形成関数が0より大きい領域で、気温(観測地点では観測値)が、まわり20 kmの平均気温(前線形成関数で重みを付ける)と同じになる所。両端: 隣どうしの2地点の組を、温度傾度(気温差 ÷ 距離)の大きいほうへまたいで、前線形成関数が0以下になるまで延ばす。延ばした線が50 km以上で、5 ℃以上の組と交わる時刻だけ描く。今の事例の判定と速さには使わない</div>
 <div class="key"><i style="border-top:5px dashed #8a2be2"></i>案の線が6時間以上続く期間の外の時刻(紫の点線)</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ライン(重心へ寄せる前の等温線)と交わるもの。寄せた分だけ、黒い線と少しずれることがある。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
@@ -619,7 +619,7 @@ const PL = 44, PT = 14, RH = 26;   // 上空の風の図の左・上の余白、
 let RD = null;
 const RDT = ['あり(案でも6時間以上続く期間)', '点線: 線はあるが、6時間以上続く期間の外'];
 const rdf = () => (cur && RD && RD[cur.id] && RD[cur.id][fi]) || null;
-// 比べる用: 「温度傾度の極大を通る等温線と、風の成分 1 m/s の線の中間」の線(scripts/make_viewer_level.py の level.json)。[等温線の温度, 南か東, 線]
+// 比べる用: 「温度傾度の平均が最大の等温線と、風の成分 1 m/s の線の中間」の線(scripts/make_viewer_level.py の level.json)。[等温線の温度, 南か東, 線]
 let LVD = null;
 const lvf = () => (cur && LVD && LVD[cur.id] && LVD[cur.id][fi]) || null;
 async function loadLv() {
