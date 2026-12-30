@@ -1,4 +1,4 @@
-"""条件①②の説明図(スライド用、2023-12-15 21時JST = No.300 の途中。explain_grid_panels.py と同じ時刻・同じ範囲)。
+"""条件①②の説明図(スライド用、2023-12-15 21時JST = No.266 の途中。explain_grid_panels.py と同じ時刻・同じ範囲)。
 60地点の気温と、隣どうしの2地点(ドロネー、40 km 以内)の線。黒 = 不連続線。不連続線をはさみ、気温差(暖気側 − 寒気側)が 5 ℃以上の組を赤い太線で示す(10 km より近い組だけ ℃/10 km)。銚子・館山の風を矢印で示す。背景は explain_station_pairs.py と同じ(海岸線と標高200 m)。
 使い方: python3 explain_pair_condition.py <hourly.pkl> <地点.csv> <data> <viewer> <標高タイル> <出力png>"""
 import sys, pickle
@@ -13,7 +13,7 @@ from matplotlib.colors import ListedColormap
 from kanto_dem import load_dem
 plt.rcParams['font.family'] = 'IPAGothic'; t = pd.Timestamp('2023-12-15 21:00')
 P = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in P]; g = lambda c: np.array([P[n][c].get(t, np.nan) for n in N], float); T, ws, wd = g('temp'), g('ws'), g('wd'); del P
-xy = K.station_xy(S, N); A, B = np.triu_indices(len(N), 1); k = Q.pairs(xy); A, B = A[k], B[k]; d = np.hypot(*(xy[A] - xy[B]).T); v = np.full(len(A), np.nan); r = np.radians(wd); mask = K.make_mask(xy); LN = FL.lines(*(K.interp(xy, z, mask) for z in (T, np.where(ws == 0, 0, -ws * np.cos(r)), np.where(ws == 0, 0, -ws * np.sin(r)))), [PR.threshold(D)], 50)
+xy = K.station_xy(S, N); A, B = np.triu_indices(len(N), 1); k = Q.pairs(xy); A, B = A[k], B[k]; d = np.hypot(*(xy[A] - xy[B]).T); v = np.full(len(A), np.nan); r = np.radians(wd); mask = K.make_mask(xy); LN = FL.lines(*(K.interp(xy, z, mask) for z in (T, np.where(ws == 0, 0, -ws * np.cos(r)), np.where(ws == 0, 0, -ws * np.sin(r)))), pick=FL.picks(D)[t])
 for m in LN:   # 線をはさむ組(kanto_pair5_test.sides)
     s = Q.sides(xy, A, B, m); h = s != 0; v[h] = ((T[A] - T[B]) * s / np.minimum(d, 10) * 10)[h]
 hot = np.nan_to_num(v).round(3) >= 5
