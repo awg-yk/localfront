@@ -94,7 +94,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(268事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(35事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(89事例)</option><option value="middle">中間(87事例)</option><option value="moving">移動(89事例)</option></optgroup><optgroup label="これから確認"><option value="nw">今回の作り直しで加わった(2事例)</option><option value="un">まだ目で確認していない(213事例)</option></optgroup><optgroup label="「温度傾度＋低気圧性」案との比べ"><option value="g1">案でも事例になる(166事例)</option><option value="g0">案では外れる(102事例)</option><option value="plan">案だけで事例になる(42事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(248事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(268事例)"><option value="front">すべて</option><option value="cad">CAD と重なる(35事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(89事例)</option><option value="middle">中間(87事例)</option><option value="moving">移動(89事例)</option></optgroup><optgroup label="これから確認"><option value="nw">今回の作り直しで加わった(2事例)</option><option value="un">まだ目で確認していない(213事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(248事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -115,7 +115,6 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dt>事例の期間</dt><dd id="o-in">—</dd>
 <dt id="d-v">前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
-<dt>案の線(紫)</dt><dd id="o-rd">—</dd>
 <dt>海からの風<br>(5 m/s以上)</dt><dd id="o-sea">—</dd>
 <dt>前線形成関数<br>(ライン上の平均)</dt><dd id="o-ff">—</dd>
 <dt id="d-c">事例の分類</dt><dd id="o-c">—</dd>
@@ -135,14 +134,11 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 前線ライン(黒線)</label>
-<label><input type="checkbox" id="c-f1" checked> 比べる用: 「温度傾度＋低気圧性」案の線(紫)</label>
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの気温差(℃): 前線ラインと交わる組</label>
 <label><input type="checkbox" id="c-p6" checked> 隣どうしの気温差(℃): そのほかの組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1未満の所(前線ラインを引かない所)は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(まず等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が1 ℃/100 km/時以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。次に、その等温線を、線を横切る方向に±10 km(アメダスの間隔の半分)の中で、前線形成関数の重心(重み付き平均の位置)へ寄せる)。寄せる前の等温線が5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
-<div class="key"><i style="border-top:7px solid #8a2be2"></i>比べる用の「温度傾度＋低気圧性」案の線(紫の実線): 温度傾度が極大になる所を50 km以上つないだ線のうち、5 ℃以上の組と交わり、線をはさんで風が低気圧性に変わるもの(両側15 kmの風を比べ、風速も含めた差か、風向だけの差のどちらかで判定)が、6時間以上続くところ。1時刻に1本。今の事例の判定と速さには使わない</div>
-<div class="key"><i style="border-top:5px dashed #8a2be2"></i>案の条件を満たさない時刻の、温度傾度の極大の線(紫の点線)。理由は「この時刻」の欄に出る。海からの風が5 m/s未満の時刻は引かない</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ライン(重心へ寄せる前の等温線)と交わるもの。寄せた分だけ、黒い線と少しずれることがある。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #0a7a3c"></i>前線ラインと交わらない組(事例の判定には使わない)。太い線 = 5 ℃以上、細い線 = 5 ℃未満。数字は2地点の気温差の大きさ(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい。前線ラインと同じく、10 kmの幅でならした気温から引くので、地点の数字とは少しずれることがある</div>
@@ -161,7 +157,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
-const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた', plan:'案だけの事例'};
+const CLS = {stationary:'停滞', middle:'中間', moving:'移動', none:'分類外', cad:'CAD', cadoh:'CAD(論文の方法)', ex:'外した', rm:'今回の条件で外れた'};
 const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
 // 検出に使う海からの風(藤部 1990・1992): 銚子 北北東〜南西、館山 東〜西南西、どちらも 5 m/s 以上(風向は16方位を整数の度にしたもの)
 const D16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'], SEA = {'銚子':[22, 225], '館山':[90, 248]};
@@ -361,7 +357,6 @@ function draw() {
   });
   if (AK) drawAq(AK, d);
   if ($('c-p6').checked) drawP6(d);
-  drawF1(d);
   // 前線ライン(5 ℃以上の組と交わる線だけ。ok は scripts/make_viewer_pair.py)
   for (const L of f.lines) {
     if (!L.ok || !$('c-g').checked) continue;
@@ -409,10 +404,9 @@ function draw() {
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
   const ok = f.lines.filter(l => l.ok);
   $('o-l').textContent = ok.length ? `${ok[0].c.toFixed(1)} ℃の等温線から寄せた線(${ok[0].len} km)` : f.lines.length ? 'なし(線をはさむ組が5 ℃未満)' : 'なし';
-  { const q = rdf(); $('o-rd').textContent = q ? RDT[q[0]] : RD ? 'なし' : '—'; }
   $('o-sea').textContent = sea(f).map(q => `${q.n} ${q.ws == null ? '欠測' : q.ws === 0 ? '静穏' : `${q.wd == null ? '' : D16[Math.round(q.wd / 22.5) % 16]} ${(q.ws / 10).toFixed(1)} m/s`}${q.ok ? '(満たす)' : ''}`).join('、');
   $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.nowp ? '(熊谷の上空の観測なし)' : ''}${FRONT.has(e.cls) && e.un ? '(まだ目で確認していない)' : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(局地前線 No.${e.fr.join('・')} と重なる)` : '(局地前線とは重ならない)') : ''}`;
-  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : e.cls === 'plan' ? NOTE_PLAN : $('cls').value === 'g1' ? NOTE_G1 : $('cls').value === 'g0' ? NOTE_G0 : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'nw' ? NOTE_NW : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
+  $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'nw' ? NOTE_NW : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
   const ffm = ffMean(f); $('o-ff').textContent = ffm == null ? '—' : `${ffm.toFixed(1)} ℃/100 km/時`;
   $('sl').value = fi; markChart();
 }
@@ -438,20 +432,6 @@ let P5 = null;
 async function loadP5() {
   try { P5 = await (await fetch('pair.json')).json(); } catch (err) { console.error(err); return; }   // なくても、ほかの表示は使える
   draw();
-}
-// 比べる用: 温度傾度の極大の線 + 低気圧性の風の変化、の案(scripts/make_viewer_ridge.py の ridge.json)。[印, 線]。印 0 = 案の事例の線、1〜3 = 満たさない理由
-let RD = null;
-const RDT = ['あり(案の条件を満たす)', '点線: 条件は満たすが、6時間続く線につながらない', '点線: 低気圧性の変化がない', '点線: 5 ℃以上の組と交わらない'];
-const rdf = () => (cur && RD && RD[cur.id] && RD[cur.id][fi]) || null;
-async function loadF1() {
-  try { const q = await fetch('ridge.json'); if (!q.ok) throw new Error(`ridge.json ${q.status}`); RD = await unz(await q.json()); } catch (err) { console.error(err); return; }
-  draw();
-}
-function drawF1(d) {
-  const q = rdf(); if (!q || !$('c-f1').checked) return;
-  cx.beginPath(); q[1].forEach(([x, y], i) => cx[i ? 'lineTo' : 'moveTo'](...P(x / 1000, y / 1000)));
-  for (const [c, w] of q[0] ? [['rgba(255,255,255,.8)', 7], ['#8a2be2', 4.5]] : [['rgba(255,255,255,.9)', 12], ['#8a2be2', 9]]) { cx.setLineDash(q[0] ? [12 * d, 8 * d] : []); cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); }
-  cx.setLineDash([]);
 }
 const p5f = () => { const q = cur && P5 && P5.e[cur.id]; return q ? q.f[fi] : null; };
 function drawP5(d) {
@@ -672,7 +652,7 @@ function fill() {
   let g = null, w0 = '';
   for (const e of list) {
     const fr = FRONT.has(e.cls);
-    if (!(c === 'front' ? fr : c === 'cad' || c === 'un' || c === 'nw' ? fr && e[c] : c === 'g1' || c === 'g0' ? fr && e.gk === +c[1] : c === 'out' ? e.cls === 'ex' || e.cls === 'rm' : e.cls === c)) continue;
+    if (!(c === 'front' ? fr : c === 'cad' || c === 'un' || c === 'nw' ? fr && e[c] : c === 'out' ? e.cls === 'ex' || e.cls === 'rm' : e.cls === c)) continue;
     const o = document.createElement('option');
     o.value = e.id;
     o.textContent = `No.${e.id}  ${e.start.slice(0, 10)} ${e.start.slice(11, 13)}時〜 ${e.dur}時間 ${e.ex || CLS[e.cls]}${e.cad ? ' ・CAD' : ''}${e.fr && e.fr.length ? ` ・前線 No.${e.fr.join('・')}` : ''}${e.wp ? '' : ' ・上空の風なし'}`;
@@ -738,7 +718,7 @@ $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
 $('shade').addEventListener('change', () => { legend(); draw(); });
 $('aq').addEventListener('change', () => { AQ = null; draw(); if (cur) loadAq(); });
-['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-f1', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
+['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if ($('big').open) { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { showBig(bi + k); e.preventDefault(); } return; }
@@ -753,9 +733,6 @@ window.addEventListener('hashchange', async () => {
 const NOTE = '局地前線の268事例。次の3つが同時に6時間以上続いたもの(1時間の途切れは可)。① 風: 海からの風が5 m/s以上(銚子が北北東〜南西、または館山が東〜西南西。Fujibe 1990・1992 の条件)。② 気温差: ③の不連続線をはさむ(結ぶ直線が線と交わる)隣どうしの2地点(40 km以内)の1組以上で、気温が5 ℃以上違う(沿岸前線の定義 約5〜10 ℃/10 km による。10 kmより近い組だけ10 kmあたりに直す)。③ 不連続線: 前線形成関数(風が等温線を押し縮めて温度傾度を強める速さ)が1 ℃/100 km/時以上の部分が50 km以上続く等温線(0.5 ℃おき)を、1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で、線に沿った前線形成関数の合計の和が一番大きくなるように選ぶ(熊谷が線の暖かい側に入る線は、山すそに沿った山と平野の気温差なので使わない)。地図に描く線は、選んだ等温線を、線を横切る方向に±10 km(アメダスの間隔の半分)の中で、前線形成関数の重心へ寄せたもの。そこから、総観規模の前線を上空の風と天気図で見分けて除いた。途中で寒冷前線が入る事例は、入る前で期間を切った。熊谷の上空の観測がない16事例は、総観規模の前線の形かどうかを判定できないまま残している。条件は確定した(2026-12-28に、線の引き方を、前線形成関数の合計が一番大きい等温線に変え、続く時刻の離れを20 km以内にし、線の位置を前線形成関数の重心へ寄せた。12-29に、前線形成関数の下限を1 ℃/100 km/時以上に戻した)。番号は古い順の1〜268で、あとで総観規模の前線を外しても、残りの番号は変えない。';
 
 const NOTE_NW = '今回の作り直しで加わった2事例: 前線形成関数の条件を1 ℃/100 km/時以上に戻して(2026-12-29)、新しく局地前線に入った事例。1つ前の一覧(2026-12-28)にはなかったもの。総観規模の前線などが混ざっている可能性がある。';
-const NOTE_PLAN = '案だけの42事例: 「温度傾度＋低気圧性」案では条件を満たすが、今の条件の事例にも、人の判断などで外した事例にも重ならないもの。番号は2001からで、局地前線の番号とは別。総観規模の前線などを除く前なので、混ざっている可能性がある。';
-const NOTE_G1 = '案でも事例になる166事例: 今の268事例のうち、「温度傾度＋低気圧性」案でも、期間が重なる事例があるもの。黒が今の線、紫が案の線。';
-const NOTE_G0 = '案では外れる102事例: 今の268事例のうち、「温度傾度＋低気圧性」案では、条件を満たす時刻が6時間続かないもの。紫の点線の時刻の理由は「この時刻」の欄に出る。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない213事例。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_OUT = '局地前線に入れていない248事例。3つの条件は満たすが外した32事例(901〜932。総観規模の前線、局地前線ではないもの、寒冷前線が入る前が6時間未満のもの、寒冷前線が入った後のもの)と、条件に当てはまらない216事例(601〜816。以前の条件で選んだもの。前線をはさむ5 ℃以上の気温差が6時間続かないもの、線が20 km以内のずれで6時間続かないもの、海からの風が弱いものなど)。外した理由は一覧に書いてある。';
 const NOTE_CAD = 'CAD(35事例): 局地前線のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
@@ -781,7 +758,7 @@ const ro = new ResizeObserver(() => { setupView(); draw(); }); ro.observe($('wra
     setupView();
     const m = location.hash.match(/^#ev-(\d+)$/);
     const start = m && M.events.some(e => e.id === +m[1]) ? +m[1] : M.events[0].id;
-    load(start).then(loadP5).then(loadF1);
+    load(start).then(loadP5);
   };
   img.src = 'map_relief.jpg';
 })();
