@@ -5,7 +5,7 @@
   p4_frontogenesis.png 前線形成関数と、観測点の風、前線ライン、拡大する範囲
   p5_zoom.png          拡大: 選んだ等温線と前線形成関数
   p6_sum.png           等温線ごとの、線に沿った前線形成関数の合計(平均 × 長さ)。一番大きい等温線を選ぶ
-  p7_shift.png         選んだ等温線(点線)を、±10 km の中(橙の線)で前線形成関数の重心へ寄せた前線ライン(黒)。寄せた分がよく分かる 2009-11-04 23時(No.1)の例
+  p7_shift.png         選んだ等温線(点線)を、±10 km の中(橙の線)で前線形成関数の重心へ寄せた前線ライン(黒)。寄せた分がよく分かる 2015-12-10 21時(No.107)の例。2009-11-04 23時(No.1)は、F ≥ 1 にしてから房総で曲がる線になったので使わない
   まとめ(explain_grid_method.png) 7枚を並べたもの
 背景は viewer/map.jpg(地理院タイル・淡色地図、ズーム10)。以前の引き方(温度傾度の山の頂上)の図は b96880c:archive/4_condition_tests/scripts/explain_grid_method_tfp.py。
 使い方: python3 explain_grid_panels.py <hourly.pkl> <stations.csv> <data> <viewer フォルダ> <出力フォルダ> <まとめの png>
@@ -97,17 +97,17 @@ a.text(CS[best], SUM[best] * 1.03, f'{CS[best]:.1f} ℃', ha='center', va='botto
 fig.savefig(f'{O}/p6_sum.png', dpi=110, bbox_inches='tight', pad_inches=.12); plt.close(fig)
 
 # p7 等温線を重心へ寄せる(別の時刻)
-t7 = pd.Timestamp('2009-11-04 23:00'); g7 = lambda q: np.array([A[n][q].get(t7, np.nan) for n in names]); w7, d7 = g7('ws'), np.radians(g7('wd')); v7, u7 = np.where(w7 == 0, 0, -w7 * np.cos(d7)), np.where(w7 == 0, 0, -w7 * np.sin(d7)); q7 = [K.interp(xy, z, mask) for z in (g7('temp'), v7, u7)]; p7 = FL.prepare(*q7); m7 = FL.lines(*q7, 0, pick=FL.picks(sys.argv[3])[t7])[0]
-b = m7['base']['xy']; bn = FL.normal(b, b, m7['base']['wn']); fig, ax = plt.subplots(figsize=(9.2, 7.4)); H7 = p7['H']; ax.pcolormesh(K.LON, K.LAT, np.ma.masked_less(np.ma.masked_invalid(H7), FL.FMIN), cmap='Purples', vmin=-1, vmax=7, shading='nearest')
-c = ax.contour(K.LON, K.LAT, p7['T'], levels=np.arange(0, 30, 1), colors='0.45', linewidths=1); lab = ax.clabel(c, levels=[10, 11, 14, 15], fmt='%d℃', fontsize=14, colors='k', inline=False); [z.set_path_effects([pe.Stroke(linewidth=3, foreground='w'), pe.Normal()]) for z in lab]
+t7, W7 = pd.Timestamp('2015-12-10 21:00'), (139.42, 140.96, 35.04, 36.04); g7 = lambda q: np.array([A[n][q].get(t7, np.nan) for n in names]); w7, d7 = g7('ws'), np.radians(g7('wd')); v7, u7 = np.where(w7 == 0, 0, -w7 * np.cos(d7)), np.where(w7 == 0, 0, -w7 * np.sin(d7)); q7 = [K.interp(xy, z, mask) for z in (g7('temp'), v7, u7)]; p7 = FL.prepare(*q7); m7 = FL.lines(*q7, 0, pick=FL.picks(sys.argv[3])[t7])[0]
+b = m7['base']['xy']; bn = FL.normal(b, b, m7['base']['wn']); fig, ax = plt.subplots(figsize=(9.2, 7.4)); H7 = p7['H']; ax.pcolormesh(K.LON, K.LAT, np.ma.masked_less(np.ma.masked_invalid(H7), FL.FMIN), cmap='Purples', vmin=-3, vmax=14, shading='nearest')
+c = ax.contour(K.LON, K.LAT, p7['T'], levels=np.arange(0, 30, 1), colors='0.45', linewidths=1); lab = ax.clabel(c, levels=[10, 12, 16], fmt='%d℃', fontsize=14, colors='k', inline=False); [z.set_path_effects([pe.Stroke(linewidth=3, foreground='w'), pe.Normal()]) for z in lab]
 for i in range(2, len(b) - 1, 5): ax.plot(*[f(b[i, k] + np.array([-1, 1]) * FL.RANGE * bn[i, k]) for k, f in ((0, lonf), (1, latf))], color='#C7600C', lw=2.4, zorder=3.5)
 ax.plot(lonf(b[:, 0]), latf(b[:, 1]), color='#14213D', lw=3, ls=(0, (1.6, 1.4)), zorder=5); ax.plot(lonf(m7['xy'][:, 0]), latf(m7['xy'][:, 1]), 'k', lw=5.5, zorder=4, **W); ok = np.isfinite(w7) & (w7 > 0); q = ax.quiver(slon[ok], slat[ok], u7[ok], v7[ok], color='#1F4E79', scale=60, width=.005, zorder=6, pivot='tail', clip_on=True); ax.quiverkey(q, .9, .06, 5, '風 5 m/s', coordinates='axes', fontproperties=dict(size=14), labelpos='N')
-ax.set(xlim=(139.12, 140.78), ylim=(35.22, 36.3)); ax.set_aspect(1 / np.cos(np.radians(36))); ax.set_axis_off(); fig.tight_layout(pad=.2); fig.savefig(f'{O}/p7_shift.png', dpi=130); plt.close(fig)
+ax.set(xlim=W7[:2], ylim=W7[2:]); ax.set_aspect(1 / np.cos(np.radians(36))); ax.set_axis_off(); fig.tight_layout(pad=.2); fig.savefig(f'{O}/p7_shift.png', dpi=130); plt.close(fig)
 
 # まとめ
 fig = plt.figure(figsize=(16, 10.6)); gs = fig.add_gridspec(2, 40, height_ratios=[1, .82], hspace=.1, wspace=.3, left=.01, right=.99, top=.9, bottom=.01)
 for g, n, s in [(gs[0, 0:10], 'p1_stations', '① 60地点の気温(℃)'), (gs[0, 10:20], 'p2_interp', '② 約5 kmの格子に補間'), (gs[0, 20:30], 'p3_gradient', '③ 温度傾度'), (gs[0, 30:40], 'p4_frontogenesis', '④ 前線形成関数(紫)と風、前線(黒)'),
-                (gs[1, 0:15], 'p6_sum', '⑤ 前線形成関数の合計が一番大きい等温線を選ぶ'), (gs[1, 15:26], 'p5_zoom', '⑥ 選んだ等温線(④の青枠)'), (gs[1, 26:40], 'p7_shift', '⑦ ±10 kmの中で重心へ寄せる(別の例: 2009年11月4日23時)')]:
+                (gs[1, 0:15], 'p6_sum', '⑤ 前線形成関数の合計が一番大きい等温線を選ぶ'), (gs[1, 15:26], 'p5_zoom', '⑥ 選んだ等温線(④の青枠)'), (gs[1, 26:40], 'p7_shift', '⑦ ±10 kmの中で重心へ寄せる(別の例: 2015年12月10日21時)')]:
     ax = fig.add_subplot(g); ax.imshow(np.asarray(Image.open(f'{O}/{n}.png'))); ax.set_anchor('NW'); ax.set_axis_off(); ax.set_title(s, fontsize=13, loc='left')
 fig.suptitle('不連続線(前線ライン)の引き方(2023年12月15日21時)', fontsize=19, x=.01, ha='left', y=.975); fig.savefig(ALL, dpi=100, bbox_inches='tight', pad_inches=.15)
 print('線', [(r['ty'], r['c'], round(r['len']), round(r['G'], 1), round(r['ff'], 1)) for r in L], '合計', {float(c): round(float(v), 1) for c, v in zip(CS, SUM) if v})
