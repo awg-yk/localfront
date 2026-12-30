@@ -2,15 +2,16 @@
 案の線(kanto_ends_order_test.py の「観測値 先に延ばす」。2026-12-30に、延ばす前の線で 50 km・5 ℃ を判定していたのを、延ばしてから判定する形に直した):
   真ん中  F ≥ 1 の領域で、ならす前の気温(観測地点では観測値)が、まわり20 kmの F で重みを付けた平均気温と同じになる所(20 km以上の線)
   両端    最後にまたいだ隣どうしの組から、ドロネー三角形を1つずつ進み、温度傾度(気温差 ÷ 距離)の大きいほうの組をまたいで延ばす。またぐ組の上の F の最大が1未満になったら止める。最後に線に沿って10 kmでならす
+F の下限は <F の下限> で変えられる(省くと1)。ビューアの紫の線は、2026-12-30 から 0(ユーザー「ビューアを F>0 に差し替えてください」)。上の説明の「1」がその値になる
   判定    延ばした線が 50 km以上で、5 ℃以上の組を1つ以上またぐ
   選び方  1時刻に1本。続く時刻の離れ20 km以内のつながりで、F の合計の和が最大(kanto_profile_runs.choose。今の線と同じ)
 出力: <viewer>/ends.json = {No: [[印, [[経度×1000, 緯度×1000], …]] か 0, …(frames と同じ順)]}。印 0 = 案でも6時間以上続く時刻、1 = 線は引けるが、6時間以上続く期間の外
       events.json の局地前線の事例に gk = 1(案でも、期間の重なる事例がある)か 0
-使い方: python3 make_viewer_ends.py <hourly.pkl> <地点.csv> <data> <viewer> <候補のキャッシュ.pkl>"""
+使い方: python3 make_viewer_ends.py <hourly.pkl> <地点.csv> <data> <viewer> <候補のキャッシュ.pkl> [F の下限]"""
 import sys, os, json, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_profile_runs as PR, kanto_profile_events as PE, kanto_gradient_line_test as GL, kanto_region_line_test as RT, kanto_follow_pairs_line_test as FP, kanto_ends_order_test as OT
+import kanto_grid as K, kanto_front_line as FL, kanto_profile_runs as PR, kanto_profile_events as PE, kanto_gradient_line_test as GL, kanto_region_line_test as RT, kanto_follow_pairs_line_test as FP, kanto_ends_order_test as OT
 CLS = {'stationary', 'middle', 'moving', 'none'}
 
 
@@ -21,7 +22,7 @@ def path(q): return np.c_[np.round((q[:, 0] / K.KX + 140) * 1000), np.round((q[:
 
 
 if __name__ == '__main__':
-    HP, SPT, D, VW, CP = sys.argv[1:6]; f = PR.flags(D); H = f.index; on = (f.sea_cho | f.sea_tat).values; pos = {t: i for i, t in enumerate(H)}; M = json.load(open(f'{VW}/events.json')); FT = {e['id']: [pd.Timestamp(q['t']) for q in json.load(open(f"{VW}/ev_{e['id']}.json"))['frames']] for e in M['events']}
+    HP, SPT, D, VW, CP = sys.argv[1:6]; FL.FMIN = float(sys.argv[6]) if len(sys.argv) > 6 else FL.FMIN; f = PR.flags(D); H = f.index; on = (f.sea_cho | f.sea_tat).values; pos = {t: i for i, t in enumerate(H)}; M = json.load(open(f'{VW}/events.json')); FT = {e['id']: [pd.Timestamp(q['t']) for q in json.load(open(f"{VW}/ev_{e['id']}.json"))['frames']] for e in M['events']}
     I = sorted(set(np.flatnonzero(on)) | {pos[t] for v in FT.values() for t in v if t in pos}); G = GL.setup(HP, SPT, H); RT.C = dict(xy=G['xy'], mask=G['mask'], **{k: G[k].astype(float) for k in 'TVU'}); RT.A, RT.B, RT.DS, RT.H = G['A'], G['B'], G['DS'], H; FP.setup()
     with Pool(4) as pool:
         if os.path.exists(CP): C = pickle.load(open(CP, 'rb'))
