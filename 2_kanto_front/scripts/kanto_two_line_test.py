@@ -20,8 +20,8 @@ def border(q, n, W, mid):
     x = np.where((w[:, :-1] < 0) & (w[:, 1:] >= 0), S[:-1] - w[:, :-1] / np.where(w[:, 1:] == w[:, :-1], 1, w[:, 1:] - w[:, :-1]), np.nan); j = np.nan_to_num(abs(x), nan=99).argmin(1); return x[np.arange(len(q)), j]
 
 
-def cand(i):
-    F, p, _ = RM.fields(i); T = p['T']; f = p['f']; gx, gy = FL.K.gradients(T)[2:]; X, Y = (RI(FL.AX, a, bounds_error=False) for a in (gx, gy)); o = {0: [], 1: []}
+def cand(i, modes=(0, 1)):
+    F, p, _ = RM.fields(i); T = p['T']; f = p['f']; gx, gy = FL.K.gradients(T)[2:]; X, Y = (RI(FL.AX, a, bounds_error=False) for a in (gx, gy)); o = {k: [] for k in modes}
     for c in np.arange(np.ceil(np.nanmin(T) / .5) * .5, np.nanmax(T), .5):
         for q in FL.contour(T, float(c), FL.L_MIN, f):
             x, y = X(q[:, ::-1]), Y(q[:, ::-1]); d = np.gradient(q, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n = n * np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y))
