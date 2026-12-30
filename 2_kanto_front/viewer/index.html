@@ -136,14 +136,17 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 前線ライン(黒線)</label>
 <label><input type="checkbox" id="c-f1" checked> 比べる用: 「両端を延ばす」案の線(紫)</label>
-<label><input type="checkbox" id="c-p5" checked> 隣どうしの気温差(℃): 前線ラインと交わる組</label>
-<label><input type="checkbox" id="c-p6" checked> 隣どうしの気温差(℃): そのほかの組</label>
+<label for="pu">隣どうしの2地点の数字</label>
+<select id="pu"><option value="d">気温差(℃)</option><option value="g">温度傾度(℃/10 km)</option></select>
+<label><input type="checkbox" id="c-p5" checked> 隣どうしの数字: 前線ラインと交わる組</label>
+<label><input type="checkbox" id="c-p6" checked> 隣どうしの数字: そのほかの組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。1未満の所(前線ラインを引かない所)は塗らない。気温と風を10 kmの幅でならして計算</div>
 <div class="key"><i></i>前線ライン(まず等温線を0.5 ℃おきに引き、線に沿った前線形成関数の合計が大きいものを1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で合計の和が一番大きくなるように選ぶ。前線形成関数が1 ℃/100 km/時以上の部分が、50 km以上続くところ。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。次に、その等温線を、線を横切る方向に±10 km(アメダスの間隔の半分)の中で、前線形成関数の重心(重み付き平均の位置)へ寄せる)。寄せる前の等温線が5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
 <div class="key"><i style="border-top:7px solid #8a2be2"></i>比べる用の「両端を延ばす」案の線(紫の実線)。真ん中: 前線形成関数が1以上の領域で、気温(観測地点では観測値)が、まわり20 kmの平均気温(前線形成関数で重みを付ける)と同じになる所。両端: 隣どうしの2地点の組を、温度傾度(気温差 ÷ 距離)の大きいほうへまたいで、前線形成関数が1未満になるまで延ばす。今の事例の判定と速さには使わない</div>
 <div class="key"><i style="border-top:5px dashed #8a2be2"></i>案の線が6時間以上続く期間の外の時刻(紫の点線)</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ライン(重心へ寄せる前の等温線)と交わるもの。寄せた分だけ、黒い線と少しずれることがある。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
+<div class="key"><i style="border-top:4px solid #555"></i>「温度傾度(℃/10 km)」に切り替えたとき: 数字は、2地点の気温差 ÷ 2地点の距離 × 10 km。線が太いほど温度傾度が大きい。色の分け方(赤 = 気温差が5 ℃以上)は変わらない</div>
 <div class="key"><i style="border-top:4px solid #0a7a3c"></i>前線ラインと交わらない組(事例の判定には使わない)。太い線 = 5 ℃以上、細い線 = 5 ℃未満。数字は2地点の気温差の大きさ(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい。前線ラインと同じく、10 kmの幅でならした気温から引くので、地点の数字とは少しずれることがある</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="2" y1="7" x2="32" y2="7" stroke="#6a3d9a" stroke-width="1.6"/></svg>等圧線: 気象官署13地点(三宅島を含む)の海面気圧を補間し、1 hPa ごとに引いた線(天気図は 4 hPa ごと)。地点を囲む範囲とその外側 20 km だけ。海の上や山地は推定</div>
@@ -439,13 +442,19 @@ async function loadP5() {
   try { P5 = await (await fetch('pair.json')).json(); } catch (err) { console.error(err); return; }   // なくても、ほかの表示は使える
   draw();
 }
+// 数字の切り替え: 気温差(℃)か、温度傾度(気温差 ÷ 距離、℃/10 km)。距離は pair.json の nb
+let KM = null;
+const gradOn = () => $('pu').value === 'g';
+function pGrad(a, b, v) { KM = KM || new Map(P5.nb.map(q => [q[0] + '-' + q[1], q[2]])); const T = cur.frames[fi].T; return (v < 0 ? -1 : 1) * Math.abs(T[a] - T[b]) / KM.get(a + '-' + b); }   // T は ℃ × 10
+const pTxt = (a, b, v) => gradOn() ? pGrad(a, b, v).toFixed(2) : (v / 10).toFixed(1);
+const pWid = (a, b, v, w) => gradOn() ? 1 + 1.6 * Math.min(Math.abs(pGrad(a, b, v)), 5) : w;
 const p5f = () => { const q = cur && P5 && P5.e[cur.id]; return q ? q.f[fi] : null; };
 function drawP5(d) {
   const q = p5f(); if (!q) return;
   const L = [...q[2]].sort((a, b) => a[2] - b[2]), at = k => P(M.st[k].lon, M.st[k].lat);
-  for (const [a, b, v] of L) for (const [c, w] of [['rgba(255,255,255,.9)', 7], [v >= 50 ? '#d0021b' : '#1f5fa8', v >= 50 ? 4.5 : 2.5]]) { cx.beginPath(); cx.moveTo(...at(a)); cx.lineTo(...at(b)); cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); }
+  for (const [a, b, v] of L) for (const [c, w] of [['rgba(255,255,255,.9)', pWid(a, b, v, 4.5) + 2.5], [v >= 50 ? '#d0021b' : '#1f5fa8', pWid(a, b, v, v >= 50 ? 4.5 : 2.5)]]) { cx.beginPath(); cx.moveTo(...at(a)); cx.lineTo(...at(b)); cx.strokeStyle = c; cx.lineWidth = w * d; cx.stroke(); }
   cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `700 ${13 * d}px Geist, sans-serif`;
-  for (const [a, b, v] of L) { const [x, y] = at(a), [X, Y] = at(b), t = (v / 10).toFixed(1); cx.lineWidth = 4.5 * d; cx.strokeStyle = '#fff'; cx.strokeText(t, (x + X) / 2, (y + Y) / 2); cx.fillStyle = v >= 50 ? '#d0021b' : '#1f5fa8'; cx.fillText(t, (x + X) / 2, (y + Y) / 2); }
+  for (const [a, b, v] of L) { const [x, y] = at(a), [X, Y] = at(b), t = pTxt(a, b, v); cx.lineWidth = 4.5 * d; cx.strokeStyle = '#fff'; cx.strokeText(t, (x + X) / 2, (y + Y) / 2); cx.fillStyle = v >= 50 ? '#d0021b' : '#1f5fa8'; cx.fillText(t, (x + X) / 2, (y + Y) / 2); }
   cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
 }
 // そのほかの組(前線ラインと交わらない隣どうし)。気温差の大きさ(×10、切り捨て)は、地点の気温から計算する
@@ -457,9 +466,9 @@ function p6list() {
 }
 function drawP6(d) {
   const L = p6list(), at = k => P(M.st[k].lon, M.st[k].lat), C = '#0a7a3c';
-  for (const [a, b, v] of L) for (const [c, w] of [['rgba(255,255,255,.75)', 2.5], [C, 0]]) { cx.beginPath(); cx.moveTo(...at(a)); cx.lineTo(...at(b)); cx.strokeStyle = c; cx.lineWidth = (w + (v >= 50 ? 3.5 : 1.2)) * d; cx.stroke(); }
+  for (const [a, b, v] of L) for (const [c, w] of [['rgba(255,255,255,.75)', 2.5], [C, 0]]) { cx.beginPath(); cx.moveTo(...at(a)); cx.lineTo(...at(b)); cx.strokeStyle = c; cx.lineWidth = (w + pWid(a, b, v, v >= 50 ? 3.5 : 1.2)) * d; cx.stroke(); }
   cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  for (const [a, b, v] of L) { const [x, y] = at(a), [X, Y] = at(b), t = (v / 10).toFixed(1); cx.font = `${v >= 50 ? 700 : 600} ${(v >= 50 ? 13 : 10.5) * d}px Geist, sans-serif`; cx.lineWidth = 3.5 * d; cx.strokeStyle = '#fff'; cx.strokeText(t, (x + X) / 2, (y + Y) / 2); cx.fillStyle = C; cx.fillText(t, (x + X) / 2, (y + Y) / 2); }
+  for (const [a, b, v] of L) { const [x, y] = at(a), [X, Y] = at(b), t = pTxt(a, b, v); cx.font = `${v >= 50 ? 700 : 600} ${(v >= 50 ? 13 : 10.5) * d}px Geist, sans-serif`; cx.lineWidth = 3.5 * d; cx.strokeStyle = '#fff'; cx.strokeText(t, (x + X) / 2, (y + Y) / 2); cx.fillStyle = C; cx.fillText(t, (x + X) / 2, (y + Y) / 2); }
   cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
 }
 const P5C = {l: 30, r: 6, t: 8, b: 40};
@@ -738,7 +747,7 @@ $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
 $('shade').addEventListener('change', () => { legend(); draw(); });
 $('aq').addEventListener('change', () => { AQ = null; draw(); if (cur) loadAq(); });
-['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-f1', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
+['c-tc', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-f1', 'pu', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if ($('big').open) { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { showBig(bi + k); e.preventDefault(); } return; }
