@@ -1,12 +1,13 @@
-"""ビューアの前線ライン(黒い線)を、「温度傾度の平均が最大の等温線と、風の成分 1 m/s の線の中間」の線にする(2026-12-30、ユーザー「黄緑色の線を黒色の線にして、現在の黒色の線は削除」)。前の黒い線(前線形成関数の線。make_viewer_data.py・make_viewer_pair.py)を置きかえるので、make_viewer_pair.py・sync_viewer_list.py のあと、pack_viewer.py の前に、最後に動かす。
-線の決め方は kanto_wind_level_line_test.py(前線形成関数は使わない)。等温線は、線に沿った温度傾度の平均が一番大きいもの。風の成分は、線の向きで決めずに南風・東風の両方を試す(kanto_level_line_tune.py の「平均・自由」)
+"""ビューアの前線ライン(黒い線)を、「風の境目(風の成分 1 m/s の線)が±20 kmに50 km以上並ぶ等温線のうち、線に沿った温度傾度の平均が一番大きいもの」にする(2026-12-30、ユーザー「ビューアに入れる」。等温線そのもので、動かさない。kanto_simple_rule_test.py の「並ぶ20km」と同じ)。前の黒い線(前線形成関数の線。make_viewer_data.py・make_viewer_pair.py)を置きかえるので、make_viewer_pair.py・sync_viewer_list.py のあと、pack_viewer.py の前に、最後に動かす。
+線の決め方は kanto_wind_level_line_test.py(前線形成関数は使わない)。ただし風の線との中間へは動かさない(MOVE)。風の成分は、線の向きで決めずに南風・東風の両方を試す(kanto_level_line_tune.py の「平均・自由」)
 事例の期間の中は、続く時刻の離れ20 km以内(1時間の途切れは可)のつながりで選ぶ。期間の前後3時間は、隣の時刻の線から20 km以内の候補のうち、温度傾度の平均が一番大きいものを1時間ずつたどる(なければそこで止める)
 書きかえるもの: ev_<No>.json の lines(c = 等温線の温度、w = 南風か東風)と v(前線の速度。kanto_speed.py の step_speed と同じ測り方で、期間の中の3時間の移動平均)、pair.json の e(線そのものと交わる隣どうしの組。10 km より近い組だけ ℃/10 km)。事例の一覧(events.json)と、停滞・中間・移動の分け方は変えない
 使い方: python3 make_viewer_level.py <hourly.pkl> <地点.csv> <data> <viewer> [風の線の値 m/s(省くと1)]"""
 import sys, json
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL, kanto_profile_runs as PR, kanto_gradient_line_test as GL, kanto_region_line_test as RT, kanto_edge_cut_line_test as EC, kanto_speed as KS, kanto_wind_level_line_test as WL
+import kanto_grid as K, kanto_front_line as FL, kanto_profile_runs as PR, kanto_gradient_line_test as GL, kanto_region_line_test as RT, kanto_edge_cut_line_test as EC, kanto_speed as KS, kanto_wind_level_line_test as WL, kanto_zero_wind_mean_line_test as ZW
+ZW.move = lambda u, m, d: u     # MOVE: 等温線を動かさない(5 ℃以上の組との交わりも、等温線そのもので見る)
 
 
 def one(i): return WL.cand(i, True)[1][WL.LV[0]]
