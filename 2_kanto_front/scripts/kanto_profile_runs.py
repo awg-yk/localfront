@@ -1,7 +1,7 @@
-"""11〜3月のすべての時刻に、前線形成関数の線を引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
-線 = 線に沿った前線形成関数の合計が大きい等温線(1時刻に1本。前線形成関数が1 ℃/100 km/時以上の部分が50 km以上、5 ℃以上の隣どうしの組と交わる)。続く時刻の離れを20 km以内とし、合計の和が一番大きくなるつながりを選ぶ(kanto_front_line.py の chain、choose)。南と東の両方の型に当てはまる線は、型ごとに1行ずつ書く。
+"""11〜3月のすべての時刻に、前線ラインを引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
+線 = 風の境目が20 km以内に50 km以上並ぶ等温線のうち、温度傾度の平均が一番大きいもの(1時刻に1本。5 ℃以上の隣どうしの組と交わるものだけ)。続く時刻の離れを20 km以内とし、温度傾度の平均の和が一番大きくなるつながりを選ぶ(kanto_front_line.py の chain、choose。2026-12-30 から)。
   2026-12-24 までは、熊谷の上下の風の形を満たす時刻だけで、上位30%・40%の線も書き出していた(b96880c:archive/4_condition_tests/ の古い試しは、そのファイルを使う。作り直すには、git の履歴 8269a41 のこのスクリプトを使う)。
-出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら3つの条件(海からの風・気温差・線)を満たす時刻)、profile_runs_cells.npz(位置を直した線 = kanto_front_line.shift が通る格子。表の lat・lon などは直す前の等温線の値)、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
+出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty(風の境目が南風か東風か)、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均(参考)、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら3つの条件(海からの風・気温差・線)を満たす時刻)、profile_runs_cells.npz(線が通る格子)、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data> [候補.pkl(なければ作り、あれば読む)]"""
 import os, sys, pickle
 from multiprocessing import Pool
@@ -61,19 +61,21 @@ def flags_of(P):
 
 def one(i):
     """1時刻の候補のうち、5 ℃以上の組と交わる線"""
-    F, V, U = (K.interp(xy, z[i], mask) for z in (T, Vs, Us)); o = []
+    d0 = abs(T[i][A] - T[i][B]) / np.minimum(DS, 10) * 10; o = []
+    if not np.isfinite(d0).any() or np.nanmax(d0).round(3) < SL.T_MIN: return o     # 5 ℃以上の組が1つもない
+    F, V, U = (K.interp(xy, z[i], mask) for z in (T, Vs, Us))
     if np.isnan(F).all() or np.isnan(V).all(): return o
     for m in FL.candidates(FL.prepare(F, V, U)):
         s = SL.sides(xy, A, B, m); d = (T[i][A] - T[i][B]) * s; k = (s != 0) & np.isfinite(d)
         if not k.any(): continue
         c1 = (d / np.minimum(DS, 10) * 10)[k].max().round(3)
-        if c1 >= SL.T_MIN: o.append(dict(w=m['ff'] * m['len'], q=m['xy'][::2].astype(np.float32), c=m['c'], ty=m['ty'], len=m['len'], G=m['G'], ff=m['ff'], dv=m['dv'], de=m['de'], lat=m['lat'], lon=m['lon'], nx=m['nx'], ny=m['ny'], pairs=int(k.sum()), d1=d[k].max().round(3), c1=c1))
+        if c1 >= SL.T_MIN: o.append(dict(w=m['G'], q=m['xy'][::2].astype(np.float32), c=m['c'], ty=m['ty'], len=m['len'], G=m['G'], ff=m['ff'], dv=m['dv'], de=m['de'], lat=m['lat'], lon=m['lon'], nx=m['nx'], ny=m['ny'], pairs=int(k.sum()), d1=d[k].max().round(3), c1=c1))
     return o
 
 
 
 def moved(a):
-    """選んだ線 a = (時刻の番号, 候補)の、位置を直した線(kanto_front_line.adjust)が通る格子"""
+    """選んだ線 a = (時刻の番号, 候補)の線が通る格子"""
     i, m = a; L = FL.lines(*(K.interp(xy, z[i], mask) for z in (T, Vs, Us)), 0, pick=(m['c'], m['lat'], m['lon'])); return FL.cells(L[0]['xy'])
 
 
