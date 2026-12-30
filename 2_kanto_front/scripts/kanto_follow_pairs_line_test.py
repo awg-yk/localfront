@@ -3,6 +3,7 @@
   たどる       F が最大の組から両側へ。またぐ組の上の F の最大が1未満になったら止める
   芯           真ん中は「平均20(観測値)」の線のうち、F が最大の所を含み、またぐ組がどれも5 ℃以上の区間(芯)。その両端から、気温差の大きいほうへたどる。止め方は同じ
   端を延ばす  「平均20(観測値)」の線はぜんぶ残し、両端だけ、最後にまたいだ組から気温差の大きいほうへたどって延ばす。止め方は同じ
+  … 傾度     進路を、気温差ではなく温度傾度(気温差 ÷ 距離)の大きいほうで決める
   … 40km     40 km を超える組も止める所にする(海岸沿いの長い辺で切れてしまうので、線なしが多い)
 比べる線: 今、平均20(観測値)(kanto_edge_cut_line_test.py)。50 km 未満は「線なし」。
 使い方: python3 kanto_follow_pairs_line_test.py <hourly.pkl> <地点.csv> <data> <何時刻おきか> <監視局のキャッシュ.pkl> <出力.pkl>"""
@@ -30,11 +31,14 @@ def left(a, b, v):
     xy = RT.C['xy']; return (xy[b][0] - xy[a][0]) * (xy[v][1] - xy[a][1]) - (xy[b][1] - xy[a][1]) * (xy[v][0] - xy[a][0]) > 0
 
 
+GRAD = False     # True = 進路を、気温差ではなく温度傾度(気温差 ÷ 距離)の大きいほうで決める
+
+
 def follow(c, w, v, T, ok, seen):
     """組 (c, w) から地点 v の側の三角形へ入ってたどる。返り値 = またいだ組の番号"""
     o = []
     while v is not None and np.isfinite(T[v]):
-        c2, w2 = (v, w) if T[w] - T[v] >= T[v] - T[c] else (c, v); e = frozenset((c2, w2)); k = PAIR.get(e)
+        dv, dc = (np.hypot(*(RT.C['xy'][v] - RT.C['xy'][x])) if GRAD else 1 for x in (w, c)); c2, w2 = (v, w) if (T[w] - T[v]) / dv >= (T[v] - T[c]) / dc else (c, v); e = frozenset((c2, w2)); k = PAIR.get(e)
         if k is None or k in seen or T[w2] <= T[c2] or not ok(k): break
         o.append(k); seen.add(k); r = c if c2 != c else w; n = [x for x in NB[e] if x != r]; c, w, v = c2, w2, (n[0] if n else None)
     return o
@@ -83,13 +87,14 @@ def n_(u, v, s):
 
 
 def lines(i):
+    global GRAD
     r = EC.lines(i)
     if r is None: return None
     m, p, on, Q = r; T = RT.C['T'][i]; fm, X = on_pairs(p['h']); g = np.abs(T[A] - T[B]); k = np.clip(np.round((X - [RT.x2[0], RT.y2[0]]) / RT.D2).astype(int), 0, [len(RT.x2) - 1, len(RT.y2) - 1]); inn = on[k[:, 1], k[:, 0]] & np.isfinite(g); s = np.where(inn & (DS <= 40), fm, -9); k0 = int(s.argmax()); fa = lambda k: fm[k] >= FL.FMIN; f1 = lambda k: fa(k) and DS[k] <= 40; O = {'今': Q['今'], '平均20(観測値)': Q['平均20(観測値)']}
     for n, ok in (('たどる 40km', f1), ('たどる', fa)): a, b = grow(k0, T, ok); O[n] = fin(X[a + [k0] + b])
     q = O['平均20(観測値)']
     for n, ok in (('芯 40km', f1), ('芯', fa)): O[n] = None if q is None else fin(hybrid(q, T, fm, X, p['h'], ok)[0])
-    O['端を延ばす'] = None if q is None else fin(hybrid(q, T, fm, X, p['h'], fa, True)[0]); return m, p, on, O
+    O['端を延ばす'] = None if q is None else fin(hybrid(q, T, fm, X, p['h'], fa, True)[0]); GRAD = True; a, b = grow(k0, T, fa); O['たどる 傾度'] = fin(X[a + [k0] + b]); O['端 傾度'] = None if q is None else fin(hybrid(q, T, fm, X, p['h'], fa, True)[0]); GRAD = False; return m, p, on, O
 
 
 def one(i):
