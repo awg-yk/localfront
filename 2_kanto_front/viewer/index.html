@@ -116,14 +116,13 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <dt id="d-v">前線の速度</dt><dd id="o-v">—</dd>
 <dt>前線ライン</dt><dd id="o-l">—</dd>
 <dt>海からの風<br>(5 m/s以上)</dt><dd id="o-sea">—</dd>
-<dt>前線形成関数<br>(ライン上の平均)</dt><dd id="o-ff">—</dd>
 <dt id="d-c">事例の分類</dt><dd id="o-c">—</dd>
 </dl>
 </section>
 <section>
 <h2>表示</h2>
 <p class="note" style="margin:0 0 6px">背景: 灰色が濃いほど標高が高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
-<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数(℃/100 km/時)</option><option value="cv">風の収束(10 kmあたりの m/s)</option><option value="none">なし</option></select></label>
+<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="none">なし</option></select></label>
 <label style="display:block;margin-bottom:2px">監視局(大気汚染) <select id="aq" style="margin-left:6px"><option value="" selected>表示しない</option><option value="TEMP">気温</option><option value="OX">OX(ほぼオゾン。暖気側で高い)</option><option value="NO2">NO2(二酸化窒素。寒気側で高い)</option></select></label>
 <div id="aqbox" style="margin:4px 0 6px"><div id="aqleg"><div id="aqbar" style="height:12px;border:1px solid var(--line)"></div><div class="ticks"><span id="a0"></span><span id="an"></span><span id="a1"></span></div></div><label><input type="checkbox" id="c-aw"> 監視局の風の矢羽根(青。重なる局は間引く)</label></div>
 <p class="note" id="aqnote" style="margin:0 0 6px"></p>
@@ -141,8 +140,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの数字: 前線ラインと交わる組</label>
 <label><input type="checkbox" id="c-p6" checked> 隣どうしの数字: そのほかの組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
-<div class="key"><i style="border-top:8px solid #7b5bb0"></i>前線形成関数(色分けで「前線形成関数」を選ぶと出る): 風が等温線を押し縮めて、温度傾度を強める速さ。紫が濃いほど強い。気温と風を10 kmの幅でならして計算</div>
-<div class="key"><i></i>前線ライン。風の境目(南風か東風の成分が 1 m/s の線)が20 km以内に並んでいる等温線のうち、線に沿った温度傾度(ならす前の気温の値)の平均が一番大きいものを、1時刻に1本選ぶ。等温線は0.5 ℃おきに試し、風の境目が50 km以上並ぶ部分だけを描く。続く時刻の線の離れは20 km以内とする。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。熊谷が暖気側に入る線は使わず、5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く。前線形成関数は使わない</div>
+<div class="key"><i></i>前線ライン。風の境目(南風か東風の成分が 1 m/s の線)が20 km以内に並んでいる等温線のうち、線に沿った温度傾度(ならす前の気温の値)の平均が一番大きいものを、1時刻に1本選ぶ。等温線は0.5 ℃おきに試し、風の境目が50 km以上並ぶ部分だけを描く。続く時刻の線の離れは20 km以内とする。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。熊谷が暖気側に入る線は使わず、5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ラインと交わるもの。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #555"></i>「温度傾度(℃/10 km)」に切り替えたとき: 数字は、2地点の気温差 ÷ 2地点の距離 × 10 km。線が太いほど温度傾度が大きい。色の分け方(赤 = 気温差が5 ℃以上)は変わらない</div>
 <div class="key"><i style="border-top:4px solid #0a7a3c"></i>前線ラインと交わらない組(事例の判定には使わない)。太い線 = 5 ℃以上、細い線 = 5 ℃未満。数字は2地点の気温差の大きさ(℃。10 km より近い組だけ ℃/10 km)</div>
@@ -199,20 +197,12 @@ function col(u) {
   return STOPS[STOPS.length - 1][1];
 }
 const grad = f => `linear-gradient(90deg,${Array.from({length: 21}, (_, i) => f(i / 20)).join(',')})`;
-// 前線形成関数の色(FF0〜FF1 ℃/100 km/時)
-const FFW = '255,196,38';   // 0〜1 の所(黄色。1以上の紫と見分けられるように)
-const FF0 = 1, FF1 = 10, FFC = [[205, 196, 230], [152, 140, 200], [106, 61, 154], [63, 0, 125]];
-// 風の収束の色(0〜CV1 m/s/10 km)。収束している所だけ塗る
-const CV1 = 2, ramp = (Q, u) => { u = Math.max(0, Math.min(1, u)) * (Q.length - 1); const i = Math.min(Q.length - 2, Math.floor(u)); return Q[i].map((c, k) => Math.round(c + (Q[i + 1][k] - c) * (u - i))); };
-const ccol = u => ramp([[255, 218, 168], [248, 160, 66], [204, 92, 18], [120, 40, 0]], u);
-function fcol(u) { u = Math.max(0, Math.min(1, u)) * 3; const i = Math.min(2, Math.floor(u)); return FFC[i].map((c, k) => Math.round(c + (FFC[i + 1][k] - c) * (u - i))); }
 function legend() {
   const m = $('shade').value; $('cbox').style.display = m === 'none' ? 'none' : '';
-  $('cbar').style.background = m === 'ff' ? `linear-gradient(90deg,rgb(${FFW}) 0 ${100 * FF0 / FF1}%,${Array.from({length: 11}, (_, i) => `rgb(${fcol(i / 10)}) ${100 * (FF0 + (FF1 - FF0) * i / 10) / FF1}%`).join(',')})` : grad(u => `rgb(${m === 'cv' ? ccol(u) : col(u)})`); $('tn').textContent = m === 'ff' ? '黄 0〜1、紫 1以上' : m === 'cv' ? '風の収束(色なし = 発散)' : '気温 (℃)';
-  $('t0').textContent = m === 'ff' || m === 'cv' ? 0 : range[0]; $('t1').textContent = m === 'ff' ? `${FF1} 以上` : m === 'cv' ? `${CV1} 以上` : range[1];
+  $('cbar').style.background = grad(u => `rgb(${col(u)})`); $('tn').textContent = '気温 (℃)'; $('t0').textContent = range[0]; $('t1').textContent = range[1];
 }
 
-// ---- 地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間する。前線形成関数の計算に使う(scripts/kanto_grid.py の interp と同じ)
+// ---- 地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間する。風の成分の等値線に使う(scripts/kanto_grid.py の interp と同じ)
 const WKX = 111.2 * Math.cos(36 * Math.PI / 180), WKY = 111.2, tps = q => q > 0 ? .5 * q * Math.log(q) : 0;   // q = 距離の2乗
 function windGrid(f, comp) {
   const X = [], z = [];
@@ -237,7 +227,7 @@ function windGrid(f, comp) {
   }
   return Z;
 }
-// ---- 前線形成関数 [℃/100 km/時] = −(Tx² Ux + Tx Ty (Vx + Uy) + Ty² Vy) / |∇T|。気温と風は、検出と同じく10 km の幅のガウスでならす(scripts/kanto_front_line.py の smooth、archive の kanto_wind_index_test.py と同じ式)
+// ---- 気温と風は、検出と同じく10 km の幅のガウスでならす(scripts/kanto_front_line.py の smooth と同じ)
 const DXK = .05 * WKX, DYK = .05 * WKY;
 function smooth10(Z) {
   const ny = Z.length, nx = Z[0].length, S = Array(12).fill(0), c = M.cells.filter(([i, j]) => Z[i][j] != null);
@@ -254,29 +244,9 @@ function smooth10(Z) {
   const N = conv(Z.map(q => q.map(v => v == null ? 0 : 1))), D = conv(Z.map((q, i) => q.map((v, j) => v == null ? 0 : v - pl(i, j))));
   return Z.map((q, i) => q.map((v, j) => v == null ? null : pl(i, j) + D[i][j] / Math.max(N[i][j], 1e-9)));
 }
-function ffGrid(f) {
-  const v0 = windGrid(f, 'v'), e0 = windGrid(f, 'u'), t0 = M.lat.map(() => Array(M.lon.length).fill(null)); if (!v0 || !e0) return null;
-  M.cells.forEach(([i, j], k) => { if (f.g[k] != null) t0[i][j] = f.g[k] / 10; });
-  const T = smooth10(t0), V = smooth10(v0), U = smooth10(e0).map(q => q.map(v => v == null ? null : -v));   // windGrid の u は東風成分
-  f.vs = V; f.es = U.map(q => q.map(v => v == null ? null : -v));   // 等値線に使う(南風成分・東風成分)
-  const d = (Z, i, j, a, b) => { const p = Z[i + a] && Z[i + a][j + b], m = Z[i - a] && Z[i - a][j - b]; return p == null || m == null ? NaN : (p - m) / 2 / (a ? DYK : DXK); };
-  const O = M.lat.map(() => Array(M.lon.length).fill(null));
-  f.cv = M.lat.map(() => Array(M.lon.length).fill(null));   // 風の収束 = −(Ux + Vy)。10 km あたりの m/s(1 = 10×10⁻⁵ /s)。前線形成関数と同じ、10 km でならした風から
-  for (const [i, j] of M.cells) {
-    const c = -(d(U, i, j, 0, 1) + d(V, i, j, 1, 0)) * 10; if (Number.isFinite(c)) f.cv[i][j] = c;
-    const Tx = d(T, i, j, 0, 1), Ty = d(T, i, j, 1, 0), F = -(Tx * Tx * d(U, i, j, 0, 1) + Tx * Ty * (d(V, i, j, 0, 1) + d(U, i, j, 1, 0)) + Ty * Ty * d(V, i, j, 1, 0)) / Math.max(Math.hypot(Tx, Ty), 1e-6) * 360;
-    if (Number.isFinite(F)) O[i][j] = F;
-  }
-  return O;
-}
-// 前線ラインの上の前線形成関数の平均
-function ffMean(f) {
-  let s = 0, n = 0; if (!f.ff) return null;
-  for (const L of f.lines) if (L.ok) for (const [lo, la] of L.p) {
-    const x = (lo - M.lon[0]) / .05, y = (la - M.lat[0]) / .05, j = Math.floor(x), i = Math.floor(y), q = [[i, j, (1 - x + j) * (1 - y + i)], [i, j + 1, (x - j) * (1 - y + i)], [i + 1, j, (1 - x + j) * (y - i)], [i + 1, j + 1, (x - j) * (y - i)]];
-    if (q.some(([a, b]) => !f.ff[a] || f.ff[a][b] == null)) continue; s += q.reduce((t, [a, b, w]) => t + w * f.ff[a][b], 0); n++;
-  }
-  return n ? s / n : null;
+// 風の成分の等値線に使う、ならした南風成分 vs と東風成分 es
+function windFields(f) {
+  const v = windGrid(f, 'v'), e = windGrid(f, 'u'); f.vs = v && e ? smooth10(v) : null; f.es = v && e ? smooth10(e) : null;
 }
 // 気温の等値線(1 ℃ ごと)。前線ラインと同じく、10 km の幅でならした気温から引く(地図の色と地点の数字は、ならす前)
 function tempLines(f) {
@@ -324,19 +294,19 @@ function draw() {
   cx.drawImage(img, view.x0, view.y0, W / view.s, H / view.s, 0, 0, W, H);
   if (!cur) return;
   const f = cur.frames[fi], d = view.dpr;
-  const AK = AQ && $('aq').value, SH = AK && AK !== 'TEMP' ? 'none' : $('shade').value; if (f.ff === undefined) f.ff = ffGrid(f);
+  const AK = AQ && $('aq').value, SH = AK && AK !== 'TEMP' ? 'none' : $('shade').value; if (f.vs === undefined && ($('c-wv').checked || $('c-wu').checked)) windFields(f);
   if (SH !== 'none') {
     // 格子を別のキャンバスに不透明で塗り、まとめて半透明で重ねる(セルの境目に筋が出ないように)
     const off = draw.off || (draw.off = document.createElement('canvas'));
     off.width = W; off.height = H; const ox = off.getContext('2d'), hl = .025;
     M.cells.forEach(([i, j], k) => {
-      const v = SH === 'ff' ? f.ff && f.ff[i][j] : SH === 'cv' ? f.cv && f.cv[i][j] : f.g[k]; if (v == null || (SH !== 't' && v <= 0)) return;
+      const v = f.g[k]; if (v == null) return;
       const lon = M.lon[j], lat = M.lat[i];
       const [ax, ay] = P(lon - hl, lat + hl), [bx, by] = P(lon + hl, lat - hl);
-      ox.fillStyle = `rgb(${SH === 'cv' ? ccol(v / CV1) : SH === 'ff' ? v < FF0 ? FFW : fcol((v - FF0) / (FF1 - FF0)) : col((v / 10 - range[0]) / (range[1] - range[0]))})`;
+      ox.fillStyle = `rgb(${col((v / 10 - range[0]) / (range[1] - range[0]))})`;
       ox.fillRect(Math.floor(ax), Math.floor(ay), Math.ceil(bx - ax) + 1, Math.ceil(by - ay) + 1);
     });
-    cx.globalAlpha = SH === 't' ? .55 : .75; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
+    cx.globalAlpha = .55; cx.drawImage(off, 0, 0); cx.globalAlpha = 1;
   }
   // 気温の等値線(1 ℃ ごと。5 ℃ ごとに太く、2 ℃ ごとに数字)
   if ($('c-tc').checked) {
@@ -350,7 +320,7 @@ function draw() {
     for (const [[x, y], v] of labs) { cx.lineWidth = 3.5 * d; cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.strokeText(v, x, y); cx.fillStyle = '#a34700'; cx.fillText(v, x, y); }
     cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
   }
-  // 風の南北成分・東西成分の等値線(1 m/s ごと)。前線形成関数と同じ、10 km の幅でならした風から。実線 = 南風・東風、破線 = 北風・西風、太い線 = 0
+  // 風の南北成分・東西成分の等値線(1 m/s ごと)。10 km の幅でならした風から。実線 = 南風・東風、破線 = 北風・西風、太い線 = 0
   for (const [id, key, co, pos, neg] of [['c-wv', 'vs', '#0b4fb3', '南', '北'], ['c-wu', 'es', '#c2187a', '東', '西']]) if ($(id).checked && f[key]) {
     const labs = [], K = key + 'L'; f[K] = f[K] || windLines(f[key]);
     for (const L of f[K]) {
@@ -437,7 +407,6 @@ function draw() {
   $('o-sea').textContent = sea(f).map(q => `${q.n} ${q.ws == null ? '欠測' : q.ws === 0 ? '静穏' : `${q.wd == null ? '' : D16[Math.round(q.wd / 22.5) % 16]} ${(q.ws / 10).toFixed(1)} m/s`}${q.ok ? '(満たす)' : ''}`).join('、');
   $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.nowp ? '(熊谷の上空の観測なし)' : ''}${FRONT.has(e.cls) && e.un ? '(まだ目で確認していない)' : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(局地前線 No.${e.fr.join('・')} と重なる)` : '(局地前線とは重ならない)') : ''}`;
   $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'nw' ? NOTE_NW : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
-  const ffm = ffMean(f); $('o-ff').textContent = ffm == null ? '—' : `${ffm.toFixed(1)} ℃/100 km/時`;
   $('sl').value = fi; markChart();
 }
 
@@ -766,7 +735,7 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の295事例。次の3つが同時に6時間以上続いたもの(1時間の途切れは可)。① 風: 海からの風が5 m/s以上(銚子が北北東〜南西、または館山が東〜西南西。Fujibe 1990・1992 の条件)。② 気温差: ③の不連続線をはさむ(結ぶ直線が線と交わる)隣どうしの2地点(40 km以内)の1組以上で、気温が5 ℃以上違う(沿岸前線の定義 約5〜10 ℃/10 km による。10 kmより近い組だけ10 kmあたりに直す)。③ 不連続線: 風の境目(南風か東風の成分が、寒気側の1 m/s未満から暖気側の1 m/s以上に変わる所)が20 km以内に並ぶ部分が50 km以上続く等温線(0.5 ℃おき)のうち、線に沿った温度傾度の平均が一番大きいものを、1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で、温度傾度の平均の和が一番大きくなるように選ぶ(熊谷が線の暖かい側に入る線は、山すそに沿った山と平野の気温差なので使わない)。そこから、総観規模の前線を上空の風と天気図で見分けて除いた。途中で寒冷前線が入る事例は、入る前で期間を切った。熊谷の上空の観測がない17事例は、総観規模の前線の形かどうかを判定できないまま残している。線の引き方は2026-12-30に変え、一覧も選び直した(それまでは、前線形成関数の合計が一番大きい等温線)。番号は古い順の1〜268で、あとで総観規模の前線を外しても、残りの番号は変えない。';
+const NOTE = '局地前線の295事例。次の3つが同時に6時間以上続いたもの(1時間の途切れは可)。① 風: 海からの風が5 m/s以上(銚子が北北東〜南西、または館山が東〜西南西。Fujibe 1990・1992 の条件)。② 気温差: ③の不連続線をはさむ(結ぶ直線が線と交わる)隣どうしの2地点(40 km以内)の1組以上で、気温が5 ℃以上違う(沿岸前線の定義 約5〜10 ℃/10 km による。10 kmより近い組だけ10 kmあたりに直す)。③ 不連続線: 風の境目(南風か東風の成分が、寒気側の1 m/s未満から暖気側の1 m/s以上に変わる所)が20 km以内に並ぶ部分が50 km以上続く等温線(0.5 ℃おき)のうち、線に沿った温度傾度の平均が一番大きいものを、1時刻に1本選ぶ。続く時刻の線の離れは20 km以内とし、その中で、温度傾度の平均の和が一番大きくなるように選ぶ(熊谷が線の暖かい側に入る線は、山すそに沿った山と平野の気温差なので使わない)。そこから、総観規模の前線を上空の風と天気図で見分けて除いた。途中で寒冷前線が入る事例は、入る前で期間を切った。熊谷の上空の観測がない17事例は、総観規模の前線の形かどうかを判定できないまま残している。線の引き方は2026-12-30に変え、一覧も選び直した。番号は古い順の1〜295で、あとで総観規模の前線を外しても、残りの番号は変えない。';
 
 const NOTE_NW = '今回の作り直しで加わった51事例: 線の引き方を変えて(2026-12-30)、新しく局地前線に入った事例。1つ前の一覧(268事例)にはなかったもの。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない240事例。総観規模の前線などが混ざっている可能性がある。';
