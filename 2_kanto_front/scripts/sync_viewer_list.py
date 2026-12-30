@@ -26,7 +26,7 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     e.pop('un',None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
-A=pd.read_csv(D+'event_number_map_295.csv').set_index('new')   # nw = 線の引き方を、風の境目と並び温度傾度が一番大きい等温線に変えて加わった(前の268事例にない)
+A=pd.read_csv(D+'event_number_map_293.csv').set_index('new')   # nw = 線の引き方を、風の境目と並び温度傾度の合計が一番大きい等温線に変えて加わった(前の268事例にない)
 for e in M['events']:
     for k in ('ad','ag','bb','bg','nw'): e.pop(k,None)
     if e['cls'] in FR: e.update({} if A.no268[e['id']]<=268 else {'nw':1})

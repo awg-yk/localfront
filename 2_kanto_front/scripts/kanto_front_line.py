@@ -1,11 +1,11 @@
-"""前線ライン(不連続線)の引き方。1時刻に1本。**風の境目が20 km以内に並んでいる等温線のうち、温度傾度が一番大きいもの**(2026-12-30 ユーザーが採用。前線形成関数は使わない)。
+"""前線ライン(不連続線)の引き方。1時刻に1本。**風の境目が20 km以内に並んでいる等温線のうち、温度傾度の合計(線に沿った平均 × 長さ)が一番大きいもの**(2026-12-30 ユーザーが採用。平均だけで選ぶと、傾度の大きい所だけを通る短い線が優先され、前線の途中で切れることがあった(explain_mean_or_sum.py)。前線形成関数は使わない)。
 
 1. 気温 T と風の南風成分・東風成分を、幅 SIG(10 km)のガウスでならす(smooth)。
 2. T の等温線を STEP_T(0.5 ℃)おきに引く。点ごとに、線に直角な断面の寒気側・暖気側それぞれ SIDE_W(20 km = アメダスの間隔とほぼ同じ)の中に風の境目があるかを見る。風の境目 = 南風成分か東風成分が、寒気側の W_LV(1 m/s)未満から暖気側の W_LV 以上に変わる所(border)。南風と東風は別々に調べる(型 ty = 南・東)。
 3. 風の境目が並ぶ部分が L_MIN(50 km)以上続くところを候補にする。HOLE(20 km)までの途切れはつなぐ(candidates)。
 4. 熊谷が暖かい側に入る線(behind)は候補にしない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。
-5. 1時刻だけなら、候補のうち、線に沿った温度傾度の平均 G が一番大きい1本を前線ラインにする(lines。温度傾度は、ならす前の気温の値)。
-   事例では、続く時刻(1時間の途切れは可)の線の離れ(線の点から前の線の点までの距離の中央値)を JUMP(20 km)以内とし、その中で G の和が一番大きくなる線のつながりを選ぶ(chain)。
+5. 1時刻だけなら、候補のうち、温度傾度の合計 = 線に沿った平均 G × 長さ(total)が一番大きい1本を前線ラインにする(lines。温度傾度は、ならす前の気温の値)。
+   事例では、続く時刻(1時間の途切れは可)の線の離れ(線の点から前の線の点までの距離の中央値)を JUMP(20 km)以内とし、その中で合計の和が一番大きくなる線のつながりを選ぶ(chain)。
    選んだ線は profile_runs.csv.gz(kanto_profile_runs.py)に書いてあり、ほかの計算は picks で読んで lines(…, pick=) に渡す(その温度の等温線だけを引き直す)。線は等温線そのもので、動かさない。
 風の境目の 1 m/s は、岡(2026)の「南北成分 +1 m/s」と同じ値。比べ: kanto_simple_rule_test.py(「並ぶ20km」)。
 以前の方法: 温度傾度の極大(TFP = 0)の線(kanto_grid.front_runs) → 風の成分 +1.0 m/s の等値線 → 帯の真ん中の気温の線(band_lines。2026-12-23〜28) → 前線形成関数の合計が一番大きい等温線を、±10 km の中の重心へ寄せた線(f_lines。12-28〜30。FF ≥ FMIN の部分が50 km以上) → 今の方法。以前の方法と比べた試しのスクリプト(*_test.py、explain_*.py)の「今の線」は f_lines のこと。そのまま動かすには d809633 のこのファイルを使う。
@@ -206,11 +206,16 @@ def picks(D):
     R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']).drop_duplicates('t'); return {t: (c, a, b) for t, c, a, b in zip(R.t, R.c, R.lat, R.lon)}
 
 
+def total(m):
+    """温度傾度の合計(線に沿った平均 × 長さ、℃)。等温線を選ぶときの値"""
+    return m['G'] * m['len'] / 100
+
+
 def lines(F, V, U, thr=0, lmin=L_MIN, types='南東', check=True, pick=None, move=True):
-    """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ライン(1時刻に1本。なければ空のリスト)。候補のうち温度傾度の平均 G が一番大きいもの。pick = (温度, 緯度, 経度)なら、その線を引き直す。thr・check・move は以前の方法の名残で、使わない
+    """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ライン(1時刻に1本。なければ空のリスト)。候補のうち温度傾度の合計(total)が一番大きいもの。pick = (温度, 緯度, 経度)なら、その線を引き直す。thr・check・move は以前の方法の名残で、使わない
       c 等温線の温度 / ty 型(風の境目が南風か東風か) / xy 線の点 / len 長さ km / G 温度傾度の平均 ℃/100 km / ff 前線形成関数の平均(参考) / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 点ごとの、線に直角で暖かい側を向く単位ベクトル / dv, de 寒気側から暖気側へ SIDE km 進む間の、南風成分・東風成分の増え方(ならした場の、線の上の傾きから)[m/s] / ext・extn は xy・wn と同じ"""
     if np.isnan(F).all() or np.isnan(V).all(): return []
-    C = candidates(prepare(F, V, U), lmin, types, None if pick is None else [pick[0]]); m = max(C, key=lambda m: m['G'], default=None) if pick is None else min(C, key=lambda m: abs(m['lat'] - pick[1]) + abs(m['lon'] - pick[2]), default=None); return [m] if m else []
+    C = candidates(prepare(F, V, U), lmin, types, None if pick is None else [pick[0]]); m = max(C, key=total, default=None) if pick is None else min(C, key=lambda m: abs(m['lat'] - pick[1]) + abs(m['lon'] - pick[2]), default=None); return [m] if m else []
 
 
 def f_lines(F, V, U, thr, lmin=L_MIN, types='南東', check=True, pick=None, move=True):

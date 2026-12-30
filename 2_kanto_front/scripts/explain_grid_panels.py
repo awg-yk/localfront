@@ -3,7 +3,7 @@
   p2_interp.png     0.05°格子に補間した気温と等温線
   p3_south.png      南風成分が 1 m/s 以上の範囲(橙)と、その縁 = 風の境目(青)、観測点の風
   p4_east.png       東風成分で見る例(別の事例: 2016-01-18 10時 = No.121、CADらしい局地前線)
-  p5_gradient.png   等温線ごとの、線に沿った温度傾度の平均。風の境目と並び、5 ℃以上の組をはさむ等温線(候補)だけ。一番大きい等温線を選ぶ
+  p5_gradient.png   等温線ごとの、温度傾度の合計(線に沿った平均 × 長さ)。風の境目と並び、5 ℃以上の組をはさむ等温線(候補)だけ。一番大きい等温線を選ぶ
   p6_line.png       選んだ等温線(黒)と風の境目(青)、線を横切る ±20 km の範囲(橙)、温度傾度(灰)
   まとめ(explain_grid_method.png) 6枚を並べたもの
 背景は viewer/map.jpg(地理院タイル・淡色地図、ズーム10)。前線形成関数の線の図は c5d1ac8 までのこのファイル。
@@ -29,7 +29,7 @@ U = -ws * np.sin(np.radians(wd)); U[ws == 0] = 0
 F, Vg, Ug = (K.interp(xy, z, mask) for z in (T, V, U)); G = K.gradients(F)[0]; PK = FL.picks(sys.argv[3])
 L = FL.lines(F, Vg, Ug, pick=PK[t]); Q_ = FL.prepare(F, Vg, Ug); Ts = Q_['T']; AB = np.triu_indices(len(names), 1); kp = PP.pairs(xy); PA, PB = AB[0][kp], AB[1][kp]; DP = np.minimum(np.hypot(*(xy[PA] - xy[PB]).T), 10)
 hit = lambda m: np.nanmax(np.where((s_ := PP.sides(xy, PA, PB, m)) != 0, (T[PA] - T[PB]) * s_ / DP * 10, np.nan)).round(3) >= 5     # ② 5 ℃以上の組をはさむ
-CA = FL.candidates(Q_); CD = [m for m in CA if hit(m)]; print('候補', len(CA), '→ 5 ℃の組をはさむ', len(CD)); CS = np.arange(np.ceil(np.nanmin(Ts) / FL.STEP_T) * FL.STEP_T, np.nanmax(Ts), FL.STEP_T); GM = np.array([max((m['G'] / 10 for m in CD if m['c'] == c), default=0) for c in CS])     # ℃/10 km
+CA = FL.candidates(Q_); CD = [m for m in CA if hit(m)]; print('候補', len(CA), '→ 5 ℃の組をはさむ', len(CD)); CS = np.arange(np.ceil(np.nanmin(Ts) / FL.STEP_T) * FL.STEP_T, np.nanmax(Ts), FL.STEP_T); GM = np.array([max((FL.total(m) for m in CD if m['c'] == c), default=0) for c in CS])     # ℃
 lonf = lambda x: x / K.KX + 140; latf = lambda y: y / K.KY + 36
 slon = np.array([S[n][1] for n in names]); slat = np.array([S[n][0] for n in names])
 vmin, vmax = 6, 22
@@ -67,11 +67,11 @@ def wind_map(W_, ws, u, v, f, key):
     ok = np.isfinite(ws) & (ws > 0); q = ax.quiver(SX[ok], SY[ok], u[ok], v[ok], color='#14213D', scale=62, width=.0055, zorder=6, pivot='tail'); ax.scatter(SX[np.isfinite(ws)], SY[np.isfinite(ws)], s=16, c='#14213D', zorder=6)
     ax.quiverkey(q, .84, .075, 5, '風 5 m/s', coordinates='axes', fontproperties=dict(size=17), labelpos='N'); credit(ax); fig.savefig(f'{O}/{f}', dpi=110); plt.close(fig)
 wind_map(FL.smooth(Vg, FL.SIG), ws, U, V, 'p3_south.png', '南')
-t4 = pd.Timestamp('2016-01-18 10:00'); g4 = lambda c: np.array([A[n][c].get(t4, np.nan) for n in names]); T4, w4, d4 = g4('temp'), g4('ws'), np.radians(g4('wd')); v4, u4 = np.where(w4 == 0, 0, -w4 * np.cos(d4)), np.where(w4 == 0, 0, -w4 * np.sin(d4)); f4 = [K.interp(xy, z, mask) for z in (T4, v4, u4)]; print('東の例', PK.get(t4)); wind_map(-FL.smooth(f4[2], FL.SIG), w4, u4, v4, 'p4_east.png', '東')
+t4 = pd.Timestamp('2016-01-18 10:00'); g4 = lambda c: np.array([A[n][c].get(t4, np.nan) for n in names]); T4, w4, d4 = g4('temp'), g4('ws'), np.radians(g4('wd')); v4, u4 = np.where(w4 == 0, 0, -w4 * np.cos(d4)), np.where(w4 == 0, 0, -w4 * np.sin(d4)); f4 = [K.interp(xy, z, mask) for z in (T4, v4, u4)]; print('東の例', PK.get(t4)); [print('候補', m['c'], round(m['len']), round(m['G'] / 10, 2), round(FL.total(m), 1)) for m in CD]; wind_map(-FL.smooth(f4[2], FL.SIG), w4, u4, v4, 'p4_east.png', '東')
 
-# p5 等温線ごとの温度傾度の平均
+# p5 等温線ごとの温度傾度の合計
 best = int(np.argmax(GM)); print('選んだ', L[0]['c'], L[0]['ty'], '一番大きい', CS[best]); assert abs(CS[best] - L[0]['c']) < 1e-6; fig, a = plt.subplots(figsize=(13, 6.6)); k = (CS >= 6) & (CS <= 22); a.bar(CS[k], GM[k], width=.38, color=['#14213D' if c == CS[best] else '#A9B4C0' for c in CS[k]])
-a.text(CS[best], GM[best] * 1.03, f'{CS[best]:.1f} ℃', ha='center', va='bottom', fontsize=24, color='#14213D', fontweight='bold'); a.set_ylim(0, GM.max() * 1.18); a.set_xlabel('等温線の温度(0.5 ℃おき)', fontsize=20); a.set_ylabel('温度傾度の平均(℃/10 km)', fontsize=20); a.tick_params(labelsize=17); a.set_xticks(range(6, 23, 2)); a.grid(axis='y', alpha=.3); a.set_axisbelow(True); [a.spines[x].set_visible(False) for x in ('top', 'right')]
+a.text(CS[best], GM[best] * 1.03, f'{CS[best]:.1f} ℃', ha='center', va='bottom', fontsize=24, color='#14213D', fontweight='bold'); a.set_ylim(0, GM.max() * 1.18); a.set_xlabel('等温線の温度(0.5 ℃おき)', fontsize=20); a.set_ylabel('温度傾度の合計(平均 × 長さ、℃)', fontsize=20); a.tick_params(labelsize=17); a.set_xticks(range(6, 23, 2)); a.grid(axis='y', alpha=.3); a.set_axisbelow(True); [a.spines[x].set_visible(False) for x in ('top', 'right')]
 fig.savefig(f'{O}/p5_gradient.png', dpi=110, bbox_inches='tight', pad_inches=.12); plt.close(fig)
 
 # p6 選んだ等温線と風の境目
@@ -86,7 +86,7 @@ fig.savefig(f'{O}/p6_line.png', dpi=130, bbox_inches='tight', pad_inches=.05); p
 # まとめ
 fig = plt.figure(figsize=(16, 10.6)); gs = fig.add_gridspec(2, 40, height_ratios=[1, .82], hspace=.1, wspace=.3, left=.01, right=.99, top=.9, bottom=.01)
 for g, n, s in [(gs[0, 0:10], 'p1_stations', '① 60地点の気温(℃)'), (gs[0, 10:20], 'p2_interp', '② 約5 kmの格子に補間'), (gs[0, 20:30], 'p3_south', '③ 風の境目(青 = 南風成分 1 m/s)'), (gs[0, 30:40], 'p4_east', '③\' 東風成分の例(2016年1月18日10時)'),
-                (gs[1, 0:20], 'p5_gradient', '④ 風の境目と並ぶ等温線のうち、温度傾度が一番大きいものを選ぶ'), (gs[1, 20:38], 'p6_line', '⑤ 選んだ等温線(黒)と風の境目(青)、±20 km(橙)')]:
+                (gs[1, 0:20], 'p5_gradient', '④ 風の境目と並ぶ等温線のうち、温度傾度の合計が一番大きいものを選ぶ'), (gs[1, 20:38], 'p6_line', '⑤ 選んだ等温線(黒)と風の境目(青)、±20 km(橙)')]:
     ax = fig.add_subplot(g); ax.imshow(np.asarray(Image.open(f'{O}/{n}.png'))); ax.set_anchor('NW'); ax.set_axis_off(); ax.set_title(s, fontsize=13, loc='left')
 fig.suptitle('不連続線(前線ライン)の引き方(2023年12月15日21時)', fontsize=19, x=.01, ha='left', y=.975); fig.savefig(ALL, dpi=100, bbox_inches='tight', pad_inches=.15)
-print('線', [(r['ty'], r['c'], round(r['len']), round(r['G'], 1)) for r in L], '平均', {float(c): round(float(v), 2) for c, v in zip(CS, GM) if v})
+print('線', [(r['ty'], r['c'], round(r['len']), round(r['G'], 1)) for r in L], '合計', {float(c): round(float(v), 2) for c, v in zip(CS, GM) if v})
