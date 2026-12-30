@@ -124,7 +124,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <section>
 <h2>表示</h2>
 <p class="note" style="margin:0 0 6px">背景: 灰色が濃いほど標高が高い(400 m以上は同じ濃さ)。茶色の線は50・100・200 mの等高線。</p>
-<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数</option><option value="none">なし</option></select></label>
+<label style="display:block;margin-bottom:6px">色分け <select id="shade" style="margin-left:6px"><option value="t" selected>気温(暖気と寒気)</option><option value="ff">前線形成関数(℃/100 km/時)</option><option value="none">なし</option></select></label>
 <label style="display:block;margin-bottom:2px">監視局(大気汚染) <select id="aq" style="margin-left:6px"><option value="" selected>表示しない</option><option value="TEMP">気温</option><option value="OX">OX(ほぼオゾン。暖気側で高い)</option><option value="NO2">NO2(二酸化窒素。寒気側で高い)</option></select></label>
 <div id="aqbox" style="margin:4px 0 6px"><div id="aqleg"><div id="aqbar" style="height:12px;border:1px solid var(--line)"></div><div class="ticks"><span id="a0"></span><span id="an"></span><span id="a1"></span></div></div><label><input type="checkbox" id="c-aw"> 監視局の風の矢羽根(青。重なる局は間引く)</label></div>
 <p class="note" id="aqnote" style="margin:0 0 6px"></p>
@@ -200,13 +200,13 @@ function col(u) {
 }
 const grad = f => `linear-gradient(90deg,${Array.from({length: 21}, (_, i) => f(i / 20)).join(',')})`;
 // 前線形成関数の色(FF0〜FF1 ℃/100 km/時)
-const FFW = '243,221,176';   // 0〜1 の所(薄い黄色。紫の線を F > 0 で引いたので見えるように)
-const FF0 = 1, FF1 = 10, FFC = [[239, 237, 245], [158, 154, 200], [106, 61, 154], [63, 0, 125]];
+const FFW = '255,196,38';   // 0〜1 の所(黄色。紫の線を F > 0 で引いたので、1以上の紫と見分けられるように)
+const FF0 = 1, FF1 = 10, FFC = [[205, 196, 230], [152, 140, 200], [106, 61, 154], [63, 0, 125]];
 function fcol(u) { u = Math.max(0, Math.min(1, u)) * 3; const i = Math.min(2, Math.floor(u)); return FFC[i].map((c, k) => Math.round(c + (FFC[i + 1][k] - c) * (u - i))); }
 function legend() {
   const m = $('shade').value; $('cbox').style.display = m === 'none' ? 'none' : '';
-  $('cbar').style.background = grad(u => `rgb(${m === 'ff' ? fcol(u) : col(u)})`); $('tn').textContent = m === 'ff' ? '前線形成関数 (℃/100 km/時。薄い黄色 = 0〜1)' : '気温 (℃)';
-  $('t0').textContent = m === 'ff' ? FF0 : range[0]; $('t1').textContent = m === 'ff' ? `${FF1} 以上` : range[1];
+  $('cbar').style.background = m === 'ff' ? `linear-gradient(90deg,rgb(${FFW}) 0 ${100 * FF0 / FF1}%,${Array.from({length: 11}, (_, i) => `rgb(${fcol(i / 10)}) ${100 * (FF0 + (FF1 - FF0) * i / 10) / FF1}%`).join(',')})` : grad(u => `rgb(${col(u)})`); $('tn').textContent = m === 'ff' ? '黄 0〜1、紫 1以上' : '気温 (℃)';
+  $('t0').textContent = m === 'ff' ? 0 : range[0]; $('t1').textContent = m === 'ff' ? `${FF1} 以上` : range[1];
 }
 
 // ---- 地点の風(南風成分 v・東風成分 u)を、検出と同じ薄板スプライン(なめらかさ 2)で 0.05° の格子に補間する。前線形成関数の計算に使う(scripts/kanto_grid.py の interp と同じ)
