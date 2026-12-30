@@ -65,13 +65,13 @@ def crossings(q, T):
     return sorted(o)
 
 
-def hybrid(q, T, fm, X, h, ok, whole=False):
+def hybrid(q, T, fm, X, h, ok, whole=False, need=True):     # need = 5 ℃以上の組がなければ使わない
     """芯(またぐ組がどれも5 ℃以上)+ 両端からたどる"""
     z = [c for c in crossings(q, T) if np.isfinite(c[2])]
     if not z: return None, None
     f = np.nan_to_num(h(q[:, ::-1]), nan=-9); g = [i for i, c in enumerate(z) if c[2] >= 5]
-    if not g: return None, None
-    i0 = max(g, key=lambda i: f[int(z[i][0])]); a = b = i0
+    if not g and need: return None, None
+    i0 = max(g or range(len(z)), key=lambda i: f[int(z[i][0])]); a = b = i0
     while a - 1 >= 0 and z[a - 1][2] >= 5: a -= 1
     while b + 1 < len(z) and z[b + 1][2] >= 5: b += 1
     if whole: a, b = 0, len(z) - 1     # 線はぜんぶ残し、端だけ延ばす
