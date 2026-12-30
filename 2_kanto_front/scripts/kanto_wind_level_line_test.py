@@ -9,7 +9,7 @@ import kanto_front_line as FL, kanto_region_line_test as RT, kanto_region_mean_t
 LV = (0, .5, 1, 1.5, 2); S = TL.S
 
 
-def cand(i):
+def cand(i, free=False):
     F, p, _ = RM.fields(i); T = p['T']; f = p['f']; gx, gy = FL.K.gradients(T)[2:]; X, Y = (RI(FL.AX, a, bounds_error=False) for a in (gx, gy)); WI = {t: RI(FL.AX, p[k].W, bounds_error=False) for t, k in (('南', 'fv'), ('東', 'fu'))}; o = {c: [] for c in LV}
     for c in np.arange(np.ceil(np.nanmin(T) / .5) * .5, np.nanmax(T), .5):
         for q in FL.contour(T, float(c), FL.L_MIN, f):
@@ -21,8 +21,9 @@ def cand(i):
                     for a, b in FL.spans(FL.bridge(q, np.isfinite(e))):
                         if FL.length(q[a:b]) < FL.L_MIN: continue
                         u, m = q[a:b], n[a:b]
-                        if (abs(m[:, 1]).mean() >= abs(m[:, 0]).mean()) != (ty == '南') or FL.behind(f, u, m): continue
-                        k = np.isfinite(e[a:b]); dd = np.interp(np.arange(b - a), np.flatnonzero(k), e[a:b][k]); r = ZW.move(u, m, dd / 2); j = int(g[a:b].argmax()); M = dict(c=float(c), ty=ty, d=dd, hit=k.mean(), base=dict(xy=u, wn=m), xy=r, len=FL.length(u), G=float(g[a:b].mean()), top=float(g[a:b].max()), at=u[j]); v, D = EC.crossed(i, r, M)[:2]
+                        fit = (abs(m[:, 1]).mean() >= abs(m[:, 0]).mean()) == (ty == '南')     # 線の向きと風の成分が合うか(free なら合わなくても残す)
+                        if not (fit or free) or FL.behind(f, u, m): continue
+                        k = np.isfinite(e[a:b]); dd = np.interp(np.arange(b - a), np.flatnonzero(k), e[a:b][k]); r = ZW.move(u, m, dd / 2); j = int(g[a:b].argmax()); M = dict(c=float(c), ty=ty, fit=fit, d=dd, hit=k.mean(), base=dict(xy=u, wn=m), xy=r, len=FL.length(u), G=float(g[a:b].mean()), top=float(g[a:b].max()), at=u[j]); v, D = EC.crossed(i, r, M)[:2]
                         if len(v) and (v / np.minimum(D, 10) * 10).max().round(3) >= 5: o[lv].append(M)
     return i, o
 
