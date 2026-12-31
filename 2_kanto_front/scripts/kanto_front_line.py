@@ -1,7 +1,7 @@
 """前線ライン(不連続線)の引き方。1時刻に1本。**風の境目が20 km以内に並んでいる等温線のうち、温度傾度の合計(線に沿った平均 × 長さ)が一番大きいもの**(2026-12-30 ユーザーが採用。平均だけで選ぶと、傾度の大きい所だけを通る短い線が優先され、前線の途中で切れることがあった(explain_mean_or_sum.py)。前線形成関数は使わない)。
 
 1. 気温 T と風の南風成分・東風成分を、幅 SIG(10 km)のガウスでならす(smooth)。
-2. T の等温線を STEP_T(0.5 ℃)おきに引く。点ごとに、線に直角な断面の寒気側・暖気側それぞれ SIDE_W(20 km = アメダスの間隔とほぼ同じ)の中に風の境目があるかを見る。風の境目 = 南風成分か東風成分が、寒気側の W_LV(1 m/s)未満から暖気側の W_LV 以上に変わる所(border)。南風と東風は別々に調べる(型 ty = 南・東)。
+2. T の等温線を STEP_T(0.5 ℃)おきに引く。点ごとに、線に直角な断面の寒気側・暖気側それぞれ SIDE_W(20 km = アメダスの間隔とほぼ同じ)の中に風の境目があるかを見る。風の境目 = 南風成分か東風成分が、寒気側の W_LV(1 m/s)未満から暖気側の W_LV 以上に変わる所(border)。南風と東風は別々に調べる(型 ty = 南・東)。暖気側が海からの風の来る側を向く部分だけを使う(南風の境目なら南寄り、東風の境目なら東寄り。seaward)。
 3. 風の境目が並ぶ部分が L_MIN(50 km)以上続くところを候補にする。HOLE(20 km)までの途切れはつなぐ(candidates)。
 4. 熊谷が暖かい側に入る線(behind)は候補にしない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。
 5. 1時刻だけなら、候補のうち、温度傾度の合計 = 線に沿った平均 G × 長さ(total)が一番大きい1本を前線ラインにする(lines。温度傾度は、ならす前の気温の値)。
@@ -135,6 +135,11 @@ def border(q, n, I):
     s = np.arange(-SIDE_W, SIDE_W + .1, 1.0); w = I((q[:, None] + s[None, :, None] * n[:, None]).reshape(-1, 2)[:, ::-1]).reshape(len(q), -1) - W_LV; return ((w[:, :-1] < 0) & (w[:, 1:] >= 0)).any(1)
 
 
+def seaward(n, ty):
+    """線の点ごとに、暖かい側(単位ベクトル n)が、海からの風の来る側を向いているか。南風の境目(ty = 南)なら南寄り、東風の境目(東)なら東寄り。等温線が内陸の冷気や東京湾の周りを U の字に回り込む部分を使わないため(2026-12-31、ユーザーが採用。explain_warm_side.py)"""
+    return n[:, 1] < 0 if ty == '南' else n[:, 0] > 0
+
+
 def candidates(p_, lmin=L_MIN, types='南東', temps=None):
     """等温線(STEP_T ℃おき。temps = 調べる温度)のうち、風の境目が並ぶ部分 = 前線ラインの候補すべて。p_ = prepare の結果"""
     T, f, fv, fu = (p_[k] for k in ('T', 'f', 'fv', 'fu')); o = []; W = {t: RI(AX, e.W, bounds_error=False) for t, e in (('南', fv), ('東', fu)) if t in types}
@@ -142,7 +147,7 @@ def candidates(p_, lmin=L_MIN, types='南東', temps=None):
         for q in contour(T, float(c), L_MIN, f):
             r = q[:, ::-1]; x, y = fv.nx(r), fv.ny(r); d = np.gradient(q, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n = n * np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y)); g = np.nan_to_num(f.G(r))
             for ty, I in W.items():
-                for a, b in spans(bridge(q, border(q, n, I))):
+                for a, b in spans(bridge(q, border(q, n, I) & seaward(n, ty))):
                     u, m = q[a:b], n[a:b]
                     if length(u) < lmin or behind(f, u, m): continue
                     up = lambda e: float(np.nanmean(e.wx(r[a:b]) * x[a:b] + e.wy(r[a:b]) * y[a:b])) * SIDE
