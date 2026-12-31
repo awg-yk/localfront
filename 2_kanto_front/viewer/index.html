@@ -73,7 +73,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>気温差の条件: 前線ラインをはさむ隣どうしの2地点で5 ℃以上</h2>
 <p id="p5v" style="margin:0 0 4px;font-weight:600"></p>
 <canvas id="p5c" style="height:190px;cursor:pointer" role="img" aria-label="時刻ごとの、前線をはさむ隣どうしの気温差の最大"></canvas>
-<p class="note" style="margin-top:6px">棒 = 前線ラインをはさむ(結ぶ直線が前線ラインと交わる)隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。前線ラインは5 ℃以上の組と交わるときだけ引くので、棒がある時刻はすべて5 ℃以上。棒がない = 前線ラインを引けない時刻。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
+<p class="note" style="margin-top:6px">棒 = 前線ラインをはさむ(結ぶ直線が前線ラインと交わる)隣どうしの2地点の気温差(暖気側 − 寒気側)のうち、その時刻で一番大きい組。橙 = 5 ℃以上、灰色 = 5 ℃未満。棒がない = 線がないか、線が前後の時刻の線から20 kmより離れている時刻。下の丸 = 海からの風(塗りつぶし = 満たす)。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
 </section>
 <section id="chsec" style="margin-top:16px">
 <h2>天気図(事例の前後)。押すと拡大</h2>
@@ -134,13 +134,14 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-wu"> 風の東西成分の等値線(ピンク、1 m/s ごと)</label>
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
-<label><input type="checkbox" id="c-g" checked> 前線ライン(黒線)</label>
+<label><input type="checkbox" id="c-g" checked> 前線ライン(黒。点線 = 条件を満たさない)</label>
 <label for="pu">隣どうしの2地点の数字</label>
 <select id="pu"><option value="d">気温差(℃)</option><option value="g">温度傾度(℃/10 km)</option></select>
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの数字: 前線ラインと交わる組</label>
 <label><input type="checkbox" id="c-p6" checked> 隣どうしの数字: そのほかの組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
-<div class="key"><i></i>前線ライン。風の境目(南風か東風の成分が 1 m/s の線)が20 km以内に並んでいる等温線のうち、温度傾度の合計(線に沿った平均 × 長さ。ならす前の気温の値)が一番大きいものを、1時刻に1本選ぶ。等温線は0.5 ℃おきに試し、風の境目が50 km以上並ぶ部分だけを描く。暖気側が海からの風の来る側(南風の境目なら南寄り、東風の境目なら東寄り)を向く部分だけを使う(内陸の冷気や東京湾の周りを回り込む部分は使わない)。続く時刻の線の離れは20 km以内とする。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。熊谷が暖気側に入る線は使わず、5 ℃以上の組(赤)と少なくとも1つ交わる時刻だけ描く</div>
+<div class="key"><i></i>前線ライン(黒の実線)。風の境目(南風か東風の成分が 1 m/s の線)が20 km以内に並んでいる等温線のうち、温度傾度の合計(線に沿った平均 × 長さ。ならす前の気温の値)が一番大きいものを、1時刻に1本選ぶ。等温線は0.5 ℃おきに試し、風の境目が50 km以上並ぶ部分だけを描く。暖気側が海からの風の来る側(南風の境目なら南寄り、東風の境目なら東寄り)を向く部分だけを使う(内陸の冷気や東京湾の周りを回り込む部分は使わない)。続く時刻の線の離れは20 km以内とする。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。熊谷が暖気側に入る線は使わない。3つの条件(海からの風、5 ℃以上の組(赤)と交わる、続く時刻の線との離れ)をすべて満たす時刻の線</div>
+<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="3" y1="7" x2="33" y2="7" stroke="#111" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 9"/></svg>黒の点線: 同じ引き方の線だが、その時刻に3つの条件のどれかを満たさないもの。どの条件かは「前線ライン」の欄に書いてある</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>隣どうしの気温差: 隣どうしの2地点を結ぶ線のうち、前線ラインと交わるもの。赤 = 5 ℃以上、青 = 5 ℃未満。数字は暖気側 − 寒気側(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #555"></i>「温度傾度(℃/10 km)」に切り替えたとき: 数字は、2地点の気温差 ÷ 2地点の距離 × 10 km。線が太いほど温度傾度が大きい。色の分け方(赤 = 気温差が5 ℃以上)は変わらない</div>
 <div class="key"><i style="border-top:4px solid #0a7a3c"></i>前線ラインと交わらない組(事例の判定には使わない)。太い線 = 5 ℃以上、細い線 = 5 ℃未満。数字は2地点の気温差の大きさ(℃。10 km より近い組だけ ℃/10 km)</div>
@@ -167,6 +168,8 @@ const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
 // 検出に使う海からの風(藤部 1990・1992): 銚子 北北東〜南西、館山 東〜西南西、どちらも 5 m/s 以上(風向は16方位を整数の度にしたもの)
 const D16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'], SEA = {'銚子':[22, 225], '館山':[90, 248]};
 const sea = f => Object.entries(SEA).map(([n, [a, b]]) => { const k = M.st.findIndex(s => s.n === n), ws = f.ws[k], wd = f.wd[k]; return {n, k, ws, wd, ok: ws != null && wd != null && ws >= 50 && wd >= a && wd <= b}; });
+// その時刻の線が満たさない条件(空 = すべて満たす)。L.ok は scripts/make_viewer_pair.py
+const lack = (f, L) => [sea(f).some(q => q.ok) ? '' : '海からの風が弱いか、向きが違う', L.ok === 0 ? '線をはさむ気温差が5 ℃未満' : L.ok < 0 ? '前後の時刻の線から20 kmより離れている' : ''].filter(Boolean);
 const groupOf = e => FRONT.has(e.cls) ? 'front' : e.cls === 'ex' || e.cls === 'rm' ? 'out' : e.cls;
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
 let M, img, cur = null, fi = 0, timer = null, range = [0, 10], view = null;
@@ -357,13 +360,15 @@ function draw() {
   });
   if (AK) drawAq(AK, d);
   if ($('c-p6').checked) drawP6(d);
-  // 前線ライン(5 ℃以上の組と交わる線だけ。ok は scripts/make_viewer_pair.py)
+  // 前線ライン(実線 = 3つの条件をすべて満たす。点線 = どれかを満たさない)
   for (const L of f.lines) {
-    if (!L.ok || !$('c-g').checked) continue;
+    if (!$('c-g').checked) continue;
+    const no = lack(f, L).length;
     cx.beginPath();
     L.p.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
-    cx.setLineDash([]); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 7 * d; cx.stroke();
-    cx.strokeStyle = '#111'; cx.lineWidth = 4 * d; cx.stroke();
+    cx.setLineDash(no ? [.1, 9 * d] : []); if (no) cx.lineCap = 'round';
+    cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = (no ? 8 : 7) * d; cx.stroke();
+    cx.strokeStyle = '#111'; cx.lineWidth = (no ? 5 : 4) * d; cx.stroke(); cx.setLineDash([]); cx.lineCap = 'butt';
   }
   if ($('c-p5').checked) drawP5(d);
   // stations
@@ -402,8 +407,8 @@ function draw() {
   $('o-t').textContent = f.t;
   $('o-in').textContent = f.in ? '期間中' : '期間外(前後3時間)';
   $('o-v').textContent = f.v == null ? '—' : `${f.v > 0 ? '+' : ''}${f.v.toFixed(1)} km/h(${f.v > 0.5 ? '冷たい側へ進む' : f.v < -0.5 ? '暖かい側へ戻る' : 'ほぼ停止'})`;
-  const ok = f.lines.filter(l => l.ok);
-  $('o-l').textContent = ok.length ? `${ok[0].c.toFixed(1)} ℃の等温線(${ok[0].len} km。${ok[0].ty}風 1 m/s の線と並ぶ)` : 'なし';
+  const ok = f.lines, no = ok.length ? lack(f, ok[0]) : [];
+  $('o-l').textContent = ok.length ? `${ok[0].c.toFixed(1)} ℃の等温線(${ok[0].len} km。${ok[0].ty}風 1 m/s の線と並ぶ)${no.length ? `【点線: ${no.join('、')}】` : ''}` : 'なし';
   $('o-sea').textContent = sea(f).map(q => `${q.n} ${q.ws == null ? '欠測' : q.ws === 0 ? '静穏' : `${q.wd == null ? '' : D16[Math.round(q.wd / 22.5) % 16]} ${(q.ws / 10).toFixed(1)} m/s`}${q.ok ? '(満たす)' : ''}`).join('、');
   $('o-c').textContent = `${CLS[e.cls]}${e.ex ? `(${e.ex})` : ''}${e.act != null ? `(動きの大きさ ${e.act} km/h)` : ''}${e.ct ? `(冷気層が厚い: ${e.ct === 1 ? 'CAD型' : '冬型など'})` : ''}${e.nowp ? '(熊谷の上空の観測なし)' : ''}${FRONT.has(e.cls) && e.un ? '(まだ目で確認していない)' : ''}${e.cad ? `(CAD の期間 ${e.cadp} と重なる)` : ''}${e.fr ? (e.fr.length ? `(局地前線 No.${e.fr.join('・')} と重なる)` : '(局地前線とは重ならない)') : ''}`;
   $('setnote').textContent = e.cls === 'cadoh' ? NOTE_CADOH : e.ex ? NOTE_OUT : $('cls').value === 'un' ? NOTE_UN : $('cls').value === 'nw' ? NOTE_NW : $('cls').value === 'cad' ? NOTE_CAD : NOTE;
@@ -742,7 +747,7 @@ const NOTE_UN = '局地前線のうち、まだ目で確認していない222事
 const NOTE_OUT = '局地前線に入れていない254事例。3つの条件は満たすが外した32事例(901〜932。総観規模の前線、局地前線ではないもの、寒冷前線が入る前が6時間未満のもの、寒冷前線が入った後のもの)と、条件に当てはまらない222事例(601〜816。以前の条件で選んだもの。前線をはさむ5 ℃以上の気温差が6時間続かないもの、線が20 km以内のずれで6時間続かないもの、海からの風が弱いものなど)。外した理由は一覧に書いてある。';
 const NOTE_CAD = 'CAD(29事例): 局地前線のうち、Ohara and Yamazaki (2024) の方法で見つけた CAD の期間と重なるもの。CAD は、銚子・前橋・高田の海面気圧で前橋に気圧の尾根があり、前橋の温位が銚子より低く、仙台が前橋より 1 hPa 以上高い状態が6時間以上続いたもの(16冬の11〜3月で85事例)。';
 
-const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い太線は、局地前線の事例と同じ引き方の線。番号は1001からで、局地前線の番号とは別。';
+const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い線は、局地前線の事例と同じ引き方の線(点線 = その時刻に条件を満たさない)。番号は1001からで、局地前線の番号とは別。';
 async function loadList() {
   try { CH = await (await fetch('charts.json')).json(); } catch (err) { console.error(err); }   // 天気図がなくても、ほかの表示は使える
   try { ADV = await (await fetch('adv.json')).json(); } catch (err) { console.error(err); }   // 移流の帯がなくても、ほかの表示は使える

@@ -20,7 +20,7 @@ def tri(q):
 def one(e):
     o=[]
     for f,z in zip(json.load(open(f"../viewer/ev_{e['id']}.json"))['frames'],Q.R[str(e['id'])]):
-        L=[m for m in f['lines'] if m['ok']]
+        L=[m for m in f['lines'] if m['ok'] == 1]
         if not f['in'] or not L or not z: continue
         T=Q.temp(f); a,b=Q.XY(L[0]['p']),Q.XY(np.array(z[1])/1000); dd=(np.median(cKDTree(a).query(b)[0])+np.median(cKDTree(b).query(a)[0]))/2; r=[e['id'],f['t'],dd]
         for g in (0,1):

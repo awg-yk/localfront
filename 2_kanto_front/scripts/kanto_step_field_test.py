@@ -18,7 +18,7 @@ def lines_now():
     for e in json.load(open(f'{VW}/events.json'))['events']:
         if 'gk' not in e: continue
         for f in json.load(open(f"{VW}/ev_{e['id']}.json"))['frames']:
-            L = [l for l in f['lines'] if l.get('ok')]
+            L = [l for l in f['lines'] if l.get('ok') == 1]
             if f['in'] and L: o.append((e['id'], pd.Timestamp(f['t']), xk(L[0]['p'])))
     return o
 

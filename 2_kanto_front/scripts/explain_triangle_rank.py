@@ -31,7 +31,7 @@ def one(e):
     o = []
     for f, z in zip(json.load(open(f"{VW}/ev_{e['id']}.json"))['frames'], R[str(e['id'])]):
         if not f['in']: continue
-        L = [m for m in f['lines'] if m['ok']]; T = temp(f)
+        L = [m for m in f['lines'] if m['ok'] == 1]; T = temp(f)
         if not L or not z: continue
         w = []
         for g in (0, 1):
@@ -57,7 +57,7 @@ if __name__ == '__main__':
     for c, j in enumerate(J):
         f = F[j]; T = temp(f)
         for g in (0, 1):
-            a = ax[g, c]; s, r = rank(T, g); col = lambda k: '#c2410c' if k <= 5 else '#f59e42' if k <= 10 else '#fcd9a8' if k <= 20 else '#f4f4f2'; I = np.flatnonzero(r > 0); a.add_collection(PolyCollection([xy[TR.simplices[i]] for i in I], facecolors=[col(r[i]) for i in I], edgecolors='#8a8a8a', linewidths=.8)); L = [m for m in f['lines'] if m['ok']]; z = R[sys.argv[3]][j]
+            a = ax[g, c]; s, r = rank(T, g); col = lambda k: '#c2410c' if k <= 5 else '#f59e42' if k <= 10 else '#fcd9a8' if k <= 20 else '#f4f4f2'; I = np.flatnonzero(r > 0); a.add_collection(PolyCollection([xy[TR.simplices[i]] for i in I], facecolors=[col(r[i]) for i in I], edgecolors='#8a8a8a', linewidths=.8)); L = [m for m in f['lines'] if m['ok'] == 1]; z = R[sys.argv[3]][j]
             for q, co in ([(XY(L[0]['p']), 'k')] if L else []) + ([(XY(np.array(z[1]) / 1000), '#7c1fe0')] if z else []): a.plot(*q.T, color='w', lw=8, zorder=4); a.plot(*q.T, color=co, lw=5, zorder=5)
             for i in I[r[I] <= 20]: a.text(*xy[TR.simplices[i]].mean(0), str(r[i]), ha='center', va='center', fontsize=19 if r[i] <= 10 else 14, color='#111', zorder=8, bbox=dict(boxstyle='circle,pad=.18', fc='w', ec='#111' if r[i] <= 10 else '#999', lw=1.2))
             for (x, y), v, n in zip(xy, T, N):
