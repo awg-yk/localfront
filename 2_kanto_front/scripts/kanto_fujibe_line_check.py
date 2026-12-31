@@ -32,6 +32,6 @@ if __name__ == '__main__':
         ev = E[(E.start <= c.end) & (E.end >= c.start)].event.tolist()
         o.append(dict(sign=c.sign, start=c.start, end=c.end, n_stn=c.n_stn, wind=round(w), hours=len(h), line=sum(L[t] is not None for t in h), all3=sum(t in ALL3 for t in h), near=np.mean(np.array(m) <= NEAR), base=np.mean(np.array(base) <= NEAR), event='・'.join(map(str, ev))))
     O = pd.DataFrame(o); O['type'] = np.where(O.sign > 0, np.select([O.wind.between(90, 180), O.wind.between(180, 240), O.wind.between(270, 360) | (O.wind == 0)], ['暖 南東(WsE)', '暖 南西(Wsw)', '暖 北西(WNw)'], '暖 その他'), np.select([(O.wind >= 270) | (O.wind < 22.5), O.wind < 67.5, O.wind < 180], ['寒 北西〜北(CNw)', '寒 北東(CNE)', '寒 東寄り(CE)'], '寒 その他')); O.to_csv(f'{D}/fujibe_line_check.csv', index=False, float_format='%.2f')
-    f = lambda g: pd.Series(dict(候補=len(g), 線が1時間以上=(g.line > 0).sum(), 線が半分以上=(g.line >= g.hours / 2).sum(), 位置も半分以上合う=(g.near >= .5).sum(), 通過の地点が合う割合=g.near.mean().round(2), 全地点の目安=g.base.mean().round(2), 三条件が1時間以上=(g.all3 > 0).sum(), 今の277と重なる=(g.event != '').sum()))
+    f = lambda g: pd.Series(dict(候補=len(g), 線が1時間以上=(g.line > 0).sum(), 線が半分以上=(g.line >= g.hours / 2).sum(), 位置も半分以上合う=(g.near >= .5).sum(), 通過の地点が合う割合=g.near.mean().round(2), 全地点の目安=g.base.mean().round(2), 三条件が1時間以上=(g.all3 > 0).sum(), 今の事例と重なる=(g.event != '').sum()))
     pd.options.display.width = 250; pd.options.display.unicode.east_asian_width = True; print(O.groupby('type').apply(f).to_string()); print(O.groupby('sign').apply(f).to_string()); print(f(O).to_string())
-    cov = {e for s in O.event for e in s.split('・') if e}; print('277のうち藤部の候補と重なる', len(cov), '/', len(E))
+    cov = {e for s in O.event for e in s.split('・') if e}; print('今の事例のうち藤部の候補と重なる', len(cov), '/', len(E))

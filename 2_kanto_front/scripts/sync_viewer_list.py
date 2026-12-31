@@ -26,13 +26,14 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     e.pop('un',None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
-A=pd.read_csv(D+'event_number_map_277.csv').set_index('new')   # nw = 線の引き方を、風の境目と並び温度傾度の合計が一番大きい等温線に変えて加わった(前の268事例にない)
+A=pd.read_csv(D+'event_number_map_294.csv').set_index('new')   # nw = 館山の風向の範囲を西まで広げて加わった(前の277事例にない)
 for e in M['events']:
     for k in ('ad','ag','bb','bg','nw'): e.pop(k,None)
-    if e['cls'] in FR: e.update({} if A.no268[e['id']]<=268 else {'nw':1})
+    if e['cls'] in FR: e.update({} if A.no277[e['id']]<=277 else {'nw':1})
 json.dump(M,open('events.json','w'),ensure_ascii=False,separators=(',',':')); n=lambda k:sum(1 for e in f if e.get(k)); N=len(f); ex=sum(e['cls']=='ex' for e in M['events'])
 s=open('index.html').read(); old=int(re.search(r'局地前線\((\d+)事例\)',s)[1]); s=s.replace(f'{old}事例',f'{N}事例')
 c=lambda k:sum(e['cls']==k for e in f)
+s,k=re.subn(r'(\(901〜)\d+(。)',rf'\g<1>{900+ex}\g<2>',s); assert k==1; s,k=re.subn(r'(\(601〜)\d+(。)',rf'\g<1>{600+RM}\g<2>',s); assert k==1; s,k=re.subn(r'(古い順の1〜)\d+(で)',rf'\g<1>{N}\g<2>',s); assert k==1
 for pat,v in ((r'(満たすが外した)\d+(事例\(901)',ex),(r'(当てはまらない)\d+(事例\(601)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(局地前線のうち、まだ目で確認していない)\d+(事例)',n('un')),(r'(>今回の作り直しで加わった\()\d+(事例\))',n('nw')),(r'(今回の作り直しで加わった)\d+(事例: )',n('nw')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(観測がない)\d+(事例は)',n('nowp')),(r'(CAD と重なる\()\d+(事例\))',n('cad')),(r"('CAD\()\d+(事例\): )",n('cad'))):
     s,k=re.subn(pat,rf'\g<1>{v}\g<2>',s); assert k==1,(pat,k)
 open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('cad','un','nw','nowp')},'外れた',RM)

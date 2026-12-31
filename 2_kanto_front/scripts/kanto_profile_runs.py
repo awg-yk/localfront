@@ -10,7 +10,7 @@ import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL
 from kanto_common import load_stations
 PCT = (100,)   # 温度傾度のしきい値(上位何%か)。100 = しきい値なし(2026-12-28 から。それまで 20)
 SEA = 5   # 海からの風の下限(m/s。藤部 1990・1992)
-SEA_DIR = dict(cho=(22.5, 225), tat=(90, 247.5))   # 海からの風の向き: 銚子 北北東〜南西、館山 東〜西南西
+SEA_DIR = dict(cho=(22.5, 225), tat=(90, 270))   # 海からの風の向き: 銚子 北北東〜南西、館山 東〜西(2026-12-31 に西南西から西へ広げた)
 SEA_S = 2   # 以前の条件の館山の風速(m/s)。今は使わない(archive の試し用)
 
 
