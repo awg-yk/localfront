@@ -1,7 +1,7 @@
 """11〜3月のすべての時刻に、前線ラインを引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
 線 = 風の境目が20 km以内に並ぶ等温線(長さの条件はない。2027-01-01 から)のうち、温度傾度の合計(平均 × 長さ)が一番大きいもの(1時刻に1本。5 ℃以上の隣どうしの組と交わるものだけ)。続く時刻の離れを20 km以内とし、温度傾度の合計の和が一番大きくなるつながりを選ぶ(kanto_front_line.py の chain、choose。2026-12-30 から)。
   2026-12-24 までは、熊谷の上下の風の形を満たす時刻だけで、上位30%・40%の線も書き出していた(b96880c:archive/4_condition_tests/ の古い試しは、そのファイルを使う。作り直すには、git の履歴 8269a41 のこのスクリプトを使う)。
-出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty(風の境目が南風か東風か)、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均(参考)、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら検出の条件(① 海からの風・② 気温差の広がり)を満たす時刻)、profile_runs_cells.npz(線が通る格子)、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
+出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty(風の境目が南風か東風か)、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均(参考)、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら検出の条件(① 海からの風・② つながった気温差)を満たす時刻)、profile_runs_cells.npz(線が通る格子)、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data> [候補.pkl(なければ作り、あれば読む)]"""
 import os, sys, pickle
 from multiprocessing import Pool
@@ -125,7 +125,7 @@ if __name__ == '__main__':
     else:
         with Pool(4) as p: C = list(p.imap(one, range(len(H)), chunksize=32))
         if CP: pickle.dump(C, open(CP, 'wb'))
-    with Pool(4) as p: S = choose(C, ((f.sea_cho | f.sea_tat) & (PS.read(D).span.reindex(H) >= PS.SPAN)).values, p)
+    with Pool(4) as p: S = choose(C, PS.met(f.sea_cho | f.sea_tat, PS.read(D).span).values, p)
     ks = sorted(S)
     with Pool(4) as p: Z = dict(zip(ks, p.imap(moved, [(k, C[k][S[k][0]]) for k in ks], chunksize=32)))
     X = [(H[k], PCT[0], ty, m, S[k][1], S[k][2]) for k in ks for m in [C[k][S[k][0]]] for ty in m['ty']]; COL = 'len G dv de lat lon nx ny c ff c1 pairs d1'.split()

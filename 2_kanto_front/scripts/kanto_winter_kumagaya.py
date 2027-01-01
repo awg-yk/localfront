@@ -26,9 +26,9 @@ O['冬型'] = (O.asp >= 10) & O.adr.between(258.75, 348.75); O['夜'] = (O.index
 O['地上弱い'] = O.ws < 2; O['地上西〜北'] = (O.ws >= 2) & ((O.wd >= 247.5) | (O.wd <= 11.25)); O['地上ほか'] = ~(O['地上弱い'] | O['地上西〜北']); O['下層も西〜北'] = (O.lsp >= 3) & ((O.ldr >= 247.5) | (O.ldr <= 11.25)); O = O.dropna(subset=['asp', 'ws', 'dth'])
 c = ['地上西〜北', '地上弱い', '地上ほか', '下層も西〜北', 'ws', 'lsp', 'dth']; X = O[O['冬型']]
 print('冬型らしい時刻', len(X), '/', len(O)); print(X.groupby('夜')[c].mean().round(2).assign(n=X.groupby('夜').size())); print('夜、地上の風で分ける'); q = X[X['夜']]; print(q.groupby('地上弱い')[c[3:]].mean().round(2)); print('夜 上空の風の強さ別'); print(q.groupby(pd.cut(q.asp, [10, 15, 20, 60]), observed=True)[c].mean().round(2).assign(n=q.groupby(pd.cut(q.asp, [10, 15, 20, 60]), observed=True).size()))
-E0 = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); E0 = E0[E0.excluded.isna() & (E0.event < 500)]; N0 = pd.read_csv(f'{D}/event_number_map_211.csv').set_index('new').no294; r = []
+E0 = pd.read_csv(f'{D}/event_exclusions.csv', parse_dates=['start', 'end']); E0 = E0[E0.excluded.isna() & (E0.event < 500)]; N0 = pd.read_csv(f'{D}/event_number_map_167.csv').set_index('new').no211; r = []
 for i, a, b, l in zip(E0.event, E0.start, E0.end, E0.label):
-    w = O[a:b]; q = w[w['冬型']]; r.append((i, a, len(w), w['冬型'].mean(), q['地上弱い'].mean(), q['地上西〜北'].mean(), q['下層も西〜北'].mean(), w.ws.mean(), isinstance(l, str), not N0.get(i, 0) <= 294))
+    w = O[a:b]; q = w[w['冬型']]; r.append((i, a, len(w), w['冬型'].mean(), q['地上弱い'].mean(), q['地上西〜北'].mean(), q['下層も西〜北'].mean(), w.ws.mean(), isinstance(l, str), not N0.get(i, 0) <= 211))
 R = pd.DataFrame(r, columns=['event', 'start', 'hours', 'winter', 'sfc_weak', 'sfc_NW', 'low_NW', 'ws', 'confirmed', 'new']); R.round(2).to_csv(f'{D}/winter_events.csv', index=False)
 H = R[R.hours > 0]; m = H[H.winter >= .5]; print('上空の観測がある事例', len(H), '半分以上が冬型らしい', len(m), '確認済み', m.confirmed.sum(), '/', H.confirmed.sum(), '今回加わった事例のうち', m.new.sum(), '/', H.new.sum())
 print('その事例の冬型らしい時刻: 地上弱い', m.sfc_weak.mean().round(2), '地上西〜北', m.sfc_NW.mean().round(2), '291〜700 m が西〜北', m.low_NW.mean().round(2)); print(m.event.tolist()); print('うち地上も半分以上が西〜北', m[m.sfc_NW >= .5].event.tolist()); print('確認済み', m[m.confirmed].event.tolist())
