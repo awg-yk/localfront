@@ -47,7 +47,8 @@ def hour(i):
     return o
 
 
-if __name__ == '__main__':
+def main():
+    global C, W
     P = pickle.load(open(HP, 'rb')); S = load_stations(SPT); ALL = [n for n in S if n in P]; P = {n: P[n][~P[n].index.duplicated()] for n in ALL}; f = PR.flags(D); I = f.index; w = f.sea_cho | f.sea_tat
     net = lambda N, h: Net(*[np.array([P[n][k].reindex(h).values for n in N], float).T for k in ('temp', 'ws', 'wd')], np.asarray(K.station_xy(S, N), float))
     # 論文
@@ -69,3 +70,6 @@ if __name__ == '__main__':
             E = E[[not syn(a, b) for a, b in zip(E.start, E.end)]]; EV[m, k] = E; z = [q[e.start:e.end] for e in E.itertuples()]; pa = np.array([PAP[m, k, i] for i in range(len(PC))])
             out.append(dict(つなぎ=m, 時間=k, 事例=len(E), 論文15=int(pa[real].sum()), 前線なしを拾う=int(pa[~real].sum()), **{n: hit(E, x) for n, x in SETS.items()}, 線をはさむ=round(q.x.mean(), 2), 全部20km内=round(q['all'].mean(), 2), 線から離れた事例=sum(y['mean'].mean() < .5 for y in z), 拾えない論文=' '.join(f'{PC.a[i]:%y/%m/%d}' for i in np.flatnonzero(real & ~pa))))
     pd.set_option('display.width', 330); pd.set_option('display.max_columns', 40); pd.set_option('display.max_colwidth', 90); pd.set_option('display.unicode.east_asian_width', True); print(pd.DataFrame(out).sort_values(['時間', '事例']).to_string()); pickle.dump(dict(R=R, EV=EV, PAP=PAP), open(OUT, 'wb'))
+
+
+if __name__ == '__main__': main()
