@@ -94,7 +94,7 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <h2>事例</h2>
 <p class="note" id="setnote" style="margin:0 0 8px"></p>
 <div class="row" style="margin-bottom:8px">
-<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(294事例)"><option value="front">すべて</option></optgroup><optgroup label="でき方による型(仮)"><option value="t0">熱的な型(110事例)</option><option value="t1">房総不連続線型(77事例)</option><option value="t2">CAD型(29事例)</option><option value="t3">東風型(67事例)</option><option value="t4">型を判定できない(11事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(97事例)</option><option value="middle">中間(97事例)</option><option value="moving">移動(97事例)</option></optgroup><optgroup label="これから確認"><option value="nw">今回の作り直しで加わった(18事例)</option><option value="un">まだ目で確認していない(237事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(249事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
+<select id="cls" aria-label="分類で絞り込む"><optgroup label="局地前線(294事例)"><option value="front">すべて</option></optgroup><optgroup label="でき方による型(仮)"><option value="t0">熱的な型(110事例)</option><option value="t1">房総不連続線型(77事例)</option><option value="t2">CAD型(30事例)</option><option value="t3">東風型(66事例)</option><option value="t4">型を判定できない(11事例)</option></optgroup><optgroup label="前線の動き"><option value="stationary">停滞(97事例)</option><option value="middle">中間(97事例)</option><option value="moving">移動(97事例)</option></optgroup><optgroup label="これから確認"><option value="nw">今回の作り直しで加わった(18事例)</option><option value="un">まだ目で確認していない(237事例)</option></optgroup><optgroup label="局地前線に入れていないもの"><option value="out">外した事例(249事例)</option><option value="cadoh">論文の方法の CAD(85事例)</option></optgroup></select>
 </div>
 <select id="ev" aria-label="事例"></select>
 <div class="row" style="margin-top:8px"><button id="pe" aria-label="前の事例">前の事例</button><button id="ne" aria-label="次の事例">次の事例</button></div>
@@ -749,7 +749,7 @@ const FT = ['熱的な型', '房総不連続線型', 'CAD型', '東風型', '型
 const FT0 = '型は、岡さんの修士論文の3つの分け方をもとにした仮の分類で、事例を選ぶ条件には使っていない。熱的な型と房総不連続線型の境は、はっきりしない。';
 const NOTE_T = ['熱的な型: 内陸にたまった寒気と、南〜西の暖かい風の境。暖気側の風が南〜西で、熊谷の上空1〜2.5 km の風が季節風の向き(250〜330°)でない事例。', '房総不連続線型: 冬の季節風のとき、関東に入る北寄りの風と、中部の山を南へ回り込んだ南西寄りの風の境。暖気側の風が南〜西で、熊谷の上空1〜2.5 km の風が季節風の向き(250〜330°)の事例。', 'CAD型: 山にせき止められた北東の冷たい風と、南東の暖かい風の境。Ohara and Yamazaki (2024) の基準の CAD の期間と重なる事例。', '東風型: 暖気側の風が北〜東〜南東で、CAD の基準には届かない事例。岡さんの3つの型には当てはまらない。線はどれも関東の東部(鹿島灘の側)にある。', '暖気側の風は南〜西だが、熊谷の上空の観測がなく、熱的な型か房総不連続線型かを決められない事例。'].map(t => t + FT0);
 
-const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。黒い線は、局地前線の事例と同じ引き方の線(点線 = その時刻に条件を満たさない)。番号は1001からで、局地前線の番号とは別。';
+const NOTE_CADOH = '論文の方法の CAD(85事例): 前線の条件は使わず、Ohara and Yamazaki (2024) の方法だけで見つけた CAD の期間(16冬の11〜3月)。このほかに1事例(2018-12-12 1〜7時)あり、局地前線の No.166 で見られる。黒い線は、局地前線の事例と同じ引き方の線(点線 = その時刻に条件を満たさない)。番号は1001からで、局地前線の番号とは別。';
 async function loadList() {
   try { CH = await (await fetch('charts.json')).json(); } catch (err) { console.error(err); }   // 天気図がなくても、ほかの表示は使える
   try { ADV = await (await fetch('adv.json')).json(); } catch (err) { console.error(err); }   // 移流の帯がなくても、ほかの表示は使える

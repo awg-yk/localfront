@@ -48,8 +48,8 @@ g12, g23 = (p2 - p1) / d12, (p2 - p3) / d23
 c1 = lap < THR
 c2 = (p1 < p2) & (p3 < p2)
 c3 = TH['前橋'] < TH['銚子']
-c4 = (p4 - p2) >= 1.0
-c5 = ((p3 - p1).abs() < 4.0) | ((g23 / g12 < 10) & (g12 / g23 < 10))
+c4 = (p4 - p2).round(1) >= 1.0   # 気圧は0.1 hPa 単位。丸めないと、ちょうど1.0 の時刻が計算の誤差で落ちる
+c5 = ((p3 - p1).abs().round(1) < 4.0) | ((g23 / g12 < 10) & (g12 / g23 < 10))
 ok_all = (c1 & c2 & c3 & c4 & c5).fillna(False).values
 ok_rel = (c1 & c2 & c3).fillna(False).values
 

@@ -79,7 +79,7 @@
 | `kanto_bootstrap.py` | 16冬を選び直して、場所・月・時刻・動き方・速さに95%の幅をつける(助言②) | `bootstrap/`(まとめは `summary.md`)、図 `4_compare/bootstrap_*` |
 | `make_slide_reliability.py`、`make_slide_synoptic.py`、`make_slide_thresholds.py` | 説明スライド用の図(助言①②、総観規模の前線の形、しきい値) | (スライドに直接入れる。保存しない) |
 | `kanto_nodv.py`、`kanto_wind_rule.py` | 風の条件を外す・変える試し(助言③) △ | `nodv_*`、`wind_rule_*`、図 `4_compare/` |
-| `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(85事例)と、300事例との重なり | `cad_ohara_*` |
+| `kanto_cad_ohara.py` | Ohara and Yamazaki (2024) の方法の CAD(86事例)と、局地前線の事例との重なり | `cad_ohara_*` |
 
 目視のラベルは `data/front_event_labels.csv`(条件の調整には使わない)。 CAD の判定(ユーザー)は `cad_checklist_judged.xlsx`、`cad_chart_labels.csv`、`cad_226_labels.csv`。以前の226事例の一覧は `speed_events_226.csv`。
 
