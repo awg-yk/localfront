@@ -64,16 +64,16 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <body>
 <header>
 <h1>関東の局地前線 事例ビューア</h1>
-<p>局地前線の190事例(11〜3月、2009/10〜2024/25。海からの風と、気温と風がどちらも不連続な所が3組以上あること、の2つが同時に6時間以上続く事例から、総観規模の前線などを除いたもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢羽根が地点の風、黒線が不連続線(前線ライン)です。オレンジの四角はウィンドプロファイラの地点で、地図の下に、前後の天気図と上空の風を表示します。</p>
+<p>局地前線の190事例(11〜3月、2009/10〜2024/25。海からの風と、北緯36.5度より南で、気温と風がどちらも不連続な所が2組以上あること、の2つが同時に6時間以上続く事例から、総観規模の前線などを除いたもの)を事例の3時間前から3時間後まで、1時間ごとに再生します。色が気温、矢羽根が地点の風、黒線が不連続線(前線ライン)です。オレンジの四角はウィンドプロファイラの地点で、地図の下に、前後の天気図と上空の風を表示します。</p>
 </header>
 <main>
 <div>
 <div id="wrap"><canvas id="cv" width="900" height="1000"></canvas><div id="stamp">読み込み中…</div><div id="aqtip" role="status"></div></div>
 <section id="p5sec" style="margin-top:16px;display:none">
-<h2>条件②: 気温と風がどちらも不連続な組が3組以上</h2>
+<h2>条件②: 気温と風がどちらも不連続な組が2組以上</h2>
 <p id="p5v" style="margin:0 0 4px;font-weight:600"></p>
 <canvas id="p5c" style="height:190px;cursor:pointer" role="img" aria-label="時刻ごとの、気温と風がどちらも不連続な組の数"></canvas>
-<p class="note" style="margin-top:6px">棒 = その時刻の、地図の赤い組の数(隣どうしの2地点で、気温差が5 ℃以上あり、暖かい側だけに海からの風があって、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違う組)。破線 = 3組。下の丸 = 銚子か館山の海からの風(塗りつぶし = ある)。橙 = 3組以上と海からの風が同時に6時間以上続く期間の中で、両方を満たす時刻。灰色 = 満たさない時刻。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
+<p class="note" style="margin-top:6px">棒 = その時刻の、地図の赤い組の数(北緯36.5度より南の、隣どうしの2地点で、気温差が5 ℃以上あり、暖かい側だけに海からの風があって、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違う組)。破線 = 2組。下の丸 = 銚子か館山の海からの風(塗りつぶし = ある)。橙 = 2組以上と海からの風が同時に6時間以上続く期間の中で、両方を満たす時刻。灰色 = 満たさない時刻。背景の濃い所が事例の期間。棒を押すとその時刻へ移る。</p>
 </section>
 <section id="chsec" style="margin-top:16px">
 <h2>天気図(事例の前後)。押すと拡大</h2>
@@ -141,9 +141,10 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-p6" checked> 隣どうしの数字: 5 ℃未満の組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(黒の実線)。前線の位置を示すための線で、事例を選ぶ条件には使っていない。風の境目(南風か東風の成分が 1 m/s の線)が20 km以内に並んでいる等温線のうち、温度傾度の合計(線に沿った平均 × 長さ。ならす前の気温の値)が一番大きいものを、1時刻に1本選ぶ。等温線は0.5 ℃おきに試し、5 ℃以上の組と交わるものだけを使う。暖気側が海からの風の来る側(南風の境目なら南寄り、東風の境目なら東寄り)を向く部分だけを使う(内陸の冷気や東京湾の周りを回り込む部分は使わない)。続く時刻の線の離れは20 km以内とする。20 km以内につながる線がないときは、離れた線に移ることがある(その時刻の速さは求めない)。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。10 kmより短い切れ端と、熊谷が暖気側に入る線は使わない</div>
-<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="3" y1="7" x2="33" y2="7" stroke="#111" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 9"/></svg>黒の点線: 同じ引き方の線だが、その時刻に条件(海からの風と、赤い組が3組以上。両方が同時に6時間以上続く)を満たさないか、前後の時刻の線とつながらないもの。理由は「前線ライン」の欄に書いてある</div>
-<div class="key"><i style="border-top:4px solid #d0021b"></i>赤い組(条件②に数える組): 隣どうしの2地点(40 km以内)で、気温差が5 ℃以上あり、暖かい側の地点だけに海からの風(南風か東風の成分が1 m/s以上)があって、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違う(どちらも差が1 m/s以上)もの。同じ向きで速さだけが違う風は、すれ違いに数えない。3組以上あれば条件②を満たす。数字は気温差(℃。10 km より近い組だけ ℃/10 km)</div>
+<div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="3" y1="7" x2="33" y2="7" stroke="#111" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 9"/></svg>黒の点線: 同じ引き方の線だが、その時刻に条件(海からの風と、赤い組が2組以上。両方が同時に6時間以上続く)を満たさないか、前後の時刻の線とつながらないもの。理由は「前線ライン」の欄に書いてある</div>
+<div class="key"><i style="border-top:4px solid #d0021b"></i>赤い組(条件②に数える組): 北緯36.5度(灰色の破線)より南の、隣どうしの2地点(40 km以内)で、気温差が5 ℃以上あり、暖かい側の地点だけに海からの風(南風か東風の成分が1 m/s以上)があって、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違う(どちらも差が1 m/s以上)もの。同じ向きで速さだけが違う風は、すれ違いに数えない。2組以上あれば条件②を満たす。数字は気温差(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #1f5fa8"></i>青い組: 気温差は5 ℃以上だが、風が上の条件に合わないもの。数えない</div>
+<div class="key"><i style="border-top:3px solid #8a8f98"></i>灰色の組: 北緯36.5度より北の8地点(大田原・北茨城・大子・那須烏山・常陸大宮・鹿沼・日立・宇都宮)を含む組。北の奥は冬の冷気がたまりやすく、前線と関係ない気温差が出るので、条件②には使わない</div>
 <div class="key"><i style="border-top:4px solid #555"></i>「温度傾度(℃/10 km)」に切り替えたとき: 数字は、2地点の気温差 ÷ 2地点の距離 × 10 km。線が太いほど温度傾度が大きい。色の分け方は変わらない</div>
 <div class="key"><i style="border-top:2px solid #0a7a3c"></i>緑の細い線: 気温差が5 ℃未満の組</div>
 <div class="key"><i style="border-top:2px solid #a34700"></i>気温の等値線: 1 ℃ ごと。5 ℃ ごとに太い線。混んでいるところほど温度傾度が大きい。前線ラインと同じく、10 kmの幅でならした気温から引くので、地点の数字とは少しずれることがある</div>
@@ -170,7 +171,7 @@ const FRONT = new Set(['stationary', 'middle', 'moving', 'none']);
 const D16 = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'], SEA = {'銚子':[22, 225], '館山':[90, 270]};
 const sea = f => Object.entries(SEA).map(([n, [a, b]]) => { const k = M.st.findIndex(s => s.n === n), ws = f.ws[k], wd = f.wd[k]; return {n, k, ws, wd, ok: ws != null && wd != null && ws >= 50 && wd >= a && wd <= b}; });
 // その時刻の線が満たさない条件(空 = すべて満たす)。L.ok と組の数(pair.json)は scripts/make_viewer_pair.py
-const lack = (f, L) => { const q = p5f(), w = sea(f).some(q => q.ok), n = !q || q[0] >= 3; return [!w ? '海からの風が弱いか、向きが違う' : '', !n ? '気温と風が不連続な組が3組未満' : '', w && n && q && !q[3] ? '2つの条件が同時に6時間続かない' : '', L.ok === 0 ? '線をはさむ気温差が5 ℃未満' : L.ok < 0 ? '前後の時刻の線から20 kmより離れている' : ''].filter(Boolean); };
+const lack = (f, L) => { const q = p5f(), w = sea(f).some(q => q.ok), n = !q || q[0] >= P5.nmin; return [!w ? '海からの風が弱いか、向きが違う' : '', !n ? '気温と風が不連続な組が2組未満' : '', w && n && q && !q[3] ? '2つの条件が同時に6時間続かない' : '', L.ok === 0 ? '線をはさむ気温差が5 ℃未満' : L.ok < 0 ? '前後の時刻の線から20 kmより離れている' : ''].filter(Boolean); };
 const groupOf = e => FRONT.has(e.cls) ? 'front' : e.cls === 'ex' || e.cls === 'rm' ? 'out' : e.cls;
 const LON0 = 139.0, LON1 = 141.0, LAT0 = 34.9, LAT1 = 37.2;
 let M, img, cur = null, fi = 0, timer = null, range = [0, 10], view = null;
@@ -445,11 +446,11 @@ function pGrad(a, b, v) { KM = KM || new Map(P5.nb.map(q => [q[0] + '-' + q[1], 
 const pTxt = (a, b, v) => gradOn() ? pGrad(a, b, v).toFixed(2) : (v / 10).toFixed(1);
 const pWid = (a, b, v, w) => gradOn() ? 1 + 1.6 * Math.min(Math.abs(pGrad(a, b, v)), 5) : w;
 const p5f = () => { const q = cur && P5 && P5.e[cur.id]; return q ? q.f[fi] : null; };
-// その時刻の組すべて: [地点, 地点, 気温差×10(切り捨て。10 km より近い組は ℃/10 km), 1 = 条件②に数える組、0 = そのほか]
+// その時刻の組すべて: [地点, 地点, 気温差×10(切り捨て。10 km より近い組は ℃/10 km), 1 = 条件②に数える組、0 = そのほか、-1 = 条件②に使わない地域(北緯36.5度より北の地点を含む組)]
 function pList() {
   const q = p5f(), T = cur.frames[fi].T; if (!q) return [];
   const on = new Map(q[2].map(k => [Math.min(...k) + '-' + Math.max(...k), 1])), o = [];
-  for (const [a, b, km] of P5.nb) if (T[a] != null && T[b] != null) o.push([a, b, Math.floor(Math.abs(T[a] - T[b]) * 10 / Math.min(km, 10) + 1e-6), on.get(a + '-' + b) || 0]);
+  for (const [a, b, km, use] of P5.nb) if (T[a] != null && T[b] != null) o.push([a, b, Math.floor(Math.abs(T[a] - T[b]) * 10 / Math.min(km, 10) + 1e-6), use ? on.get(a + '-' + b) || 0 : -1]);
   return o.sort((x, y) => x[3] - y[3] || x[2] - y[2]);
 }
 function drawPairs(L, d, col, w0, halo, font) {
@@ -459,8 +460,9 @@ function drawPairs(L, d, col, w0, halo, font) {
   for (const k of L) { const [a, b, v] = k, [x, y] = at(a), [X, Y] = at(b), t = pTxt(a, b, v); cx.lineWidth = halo * d; cx.strokeStyle = '#fff'; cx.strokeText(t, (x + X) / 2, (y + Y) / 2); cx.fillStyle = col(k); cx.fillText(t, (x + X) / 2, (y + Y) / 2); }
   cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
 }
-function drawP5(d) { drawPairs(pList().filter(k => k[2] >= 50), d, k => ['#1f5fa8', '#d0021b'][k[3]], 4.5, 4.5, `700 ${13 * d}px Geist, sans-serif`); }
-function drawP6(d) { drawPairs(pList().filter(k => k[2] < 50), d, () => '#0a7a3c', 1.2, 3.5, `600 ${10.5 * d}px Geist, sans-serif`); }
+function drawLat(d) { if (!P5) return; cx.save(); cx.setLineDash([9 * d, 6 * d]); cx.strokeStyle = '#6b717a'; cx.lineWidth = 1.6 * d; cx.beginPath(); cx.moveTo(0, P(140, P5.lat)[1]); cx.lineTo(cv.width, P(140, P5.lat)[1]); cx.stroke(); cx.restore(); }   // 条件②に使う地域の北の端
+function drawP5(d) { drawLat(d); drawPairs(pList().filter(k => k[2] >= 50), d, k => ['#8a8f98', '#1f5fa8', '#d0021b'][k[3] + 1], 4.5, 4.5, `700 ${13 * d}px Geist, sans-serif`); }
+function drawP6(d) { drawPairs(pList().filter(k => k[2] < 50), d, k => k[3] < 0 ? '#8a8f98' : '#0a7a3c', 1.2, 3.5, `600 ${10.5 * d}px Geist, sans-serif`); }
 const P5C = {l: 30, r: 6, t: 8, b: 40};
 function drawP5c() {
   const q = P5 && P5.e[cur.id]; $('p5sec').style.display = q ? '' : 'none'; if (!q) return;
@@ -476,7 +478,7 @@ function drawP5c() {
     if (i === fi) { g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(x + 1, P5C.t, w - 2, y0 - P5C.t + 18); }
     const h = +cur.frames[i].t.slice(11, 13); if (h % 3 === 0) { g.fillStyle = mute; g.textAlign = 'center'; g.fillText(`${h}時`, x + w / 2, H - 6); }
   });
-  g.strokeStyle = ink; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(P5C.l, y(3)); g.lineTo(W - P5C.r, y(3)); g.stroke(); g.setLineDash([]); g.fillStyle = ink; g.textAlign = 'right'; g.fillText('3', P5C.l - 3, y(3) + 4); g.fillText('0', P5C.l - 3, y0 + 4);
+  g.strokeStyle = ink; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(P5C.l, y(P5.nmin)); g.lineTo(W - P5C.r, y(P5.nmin)); g.stroke(); g.setLineDash([]); g.fillStyle = ink; g.textAlign = 'right'; g.fillText(P5.nmin, P5C.l - 3, y(P5.nmin) + 4); g.fillText('0', P5C.l - 3, y0 + 4);
 }
 $('p5c').addEventListener('click', x => { const n = cur ? cur.frames.length : 0, c = $('p5c'), i = Math.floor((x.offsetX - P5C.l) / ((c.clientWidth - P5C.l - P5C.r) / n)); if (i >= 0 && i < n) { stop(); fi = i; draw(); } });
 function drawAq(k, d) {
@@ -735,11 +737,11 @@ window.addEventListener('hashchange', async () => {
   if (!cur || cur.id !== +m[1]) load(+m[1]);
 });
 // 事例の一覧を読む
-const NOTE = '局地前線の190事例。次の2つが同時に6時間以上続くもの(1時間の途切れは可)。① 風: 海からの風がある(5 m/s以上で、銚子が北北東〜南西、または館山が東〜西。Fujibe 1990・1992 の条件をもとに、館山だけ西南西から西へ広げた)。② 気温と風の不連続: 隣どうしの2地点(40 km以内)で、気温差が5 ℃以上あり(5 ℃は沿岸前線の定義 約5〜10 ℃/10 km による。10 kmより近い組だけ10 kmあたりに直す)、暖かい側の地点だけに海からの風(南風か東風の成分が1 m/s以上)があって、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違う(どちらも差が1 m/s以上。同じ向きで速さだけが違う風は数えない)組が、3組以上ある。どちらも地点の観測だけで決まる。組が1本の線に並ぶことは求めないので、前線から離れた組も数えることがある。黒い線(不連続線)は、選んだ事例の前線の位置を描くためのもので、事例を選ぶ条件には使っていない。そこから、総観規模の前線を上空の風と天気図で見分けて除いた。途中で寒冷前線が入る事例は、入る前で期間を切った。熊谷の上空の観測がない12事例は、総観規模の前線の形かどうかを判定できないまま残している。2027-01-01に条件を変え、一覧も選び直した。番号は古い順の1〜190で、あとで総観規模の前線を外しても、残りの番号は変えない。';
+const NOTE = '局地前線の190事例。次の2つが同時に6時間以上続くもの(1時間の途切れは可)。① 風: 海からの風がある(5 m/s以上で、銚子が北北東〜南西、または館山が東〜西。Fujibe 1990・1992 の条件をもとに、館山だけ西南西から西へ広げた)。② 気温と風の不連続: 北緯36.5度より南の52地点のうち、隣どうしの2地点(40 km以内)で、気温差が5 ℃以上あり(5 ℃は沿岸前線の定義 約5〜10 ℃/10 km による。10 kmより近い組だけ10 kmあたりに直す)、暖かい側の地点だけに海からの風(南風か東風の成分が1 m/s以上)があって、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違う(どちらも差が1 m/s以上。同じ向きで速さだけが違う風は数えない)組が、2組以上ある(線が三角形の網を1つ通り抜けると、辺を2本横切る)。北の8地点は、冬の冷気がたまりやすく、前線と関係ない気温差が出るので使わない。どちらも地点の観測だけで決まる。組が1本の線に並ぶことは求めないので、前線から離れた組も数えることがある。黒い線(不連続線)は、選んだ事例の前線の位置を描くためのもので、事例を選ぶ条件には使っていない。そこから、総観規模の前線を上空の風と天気図で見分けて除いた。途中で寒冷前線が入る事例は、入る前で期間を切った。熊谷の上空の観測がない12事例は、総観規模の前線の形かどうかを判定できないまま残している。2027-01-01に条件を変え、一覧も選び直した。番号は古い順の1〜190で、あとで総観規模の前線を外しても、残りの番号は変えない。';
 
-const NOTE_NW = '今回の作り直しで加わった78事例: 条件を「気温と風がどちらも不連続な組が3組以上、海からの風と同時に6時間以上」に変えて(2027-01-01)、新しく局地前線に入った事例。その前の一覧にはなかったもの。総観規模の前線などが混ざっている可能性がある。';
+const NOTE_NW = '今回の作り直しで加わった78事例: 条件②を「北緯36.5度より南の地点だけで、2組以上」に変えて(2027-01-01。その前は全60地点で3組以上)、新しく局地前線に入った事例。その前の一覧にはなかったもの。総観規模の前線などが混ざっている可能性がある。';
 const NOTE_UN = '局地前線のうち、まだ目で確認していない149事例。総観規模の前線などが混ざっている可能性がある。';
-const NOTE_OUT = '局地前線に入れていない387事例。2つの条件は満たすが外した22事例(901〜922。総観規模の前線、局地前線ではないもの、寒冷前線が入る前は条件を満たさないもの、寒冷前線が入った後のもの)と、条件に当てはまらない365事例(501〜865。以前の条件で選んだもの。気温と風が不連続な組が3組未満のもの、2つの条件が同時に6時間続かないものなど)。外した理由は一覧に書いてある。';
+const NOTE_OUT = '局地前線に入れていない387事例。2つの条件は満たすが外した22事例(901〜922。総観規模の前線、局地前線ではないもの、寒冷前線が入る前は条件を満たさないもの、寒冷前線が入った後のもの)と、条件に当てはまらない365事例(501〜865。以前の条件で選んだもの。気温と風が不連続な組が2組未満のもの、2つの条件が同時に6時間続かないものなど)。外した理由は一覧に書いてある。';
 const FT = ['熱的な型', '房総不連続線型', 'CAD型', '東風型', '型を判定できない'];
 const FT0 = '型は、岡さんの修士論文の3つの分け方をもとにした仮の分類で、事例を選ぶ条件には使っていない。熱的な型と房総不連続線型の境は、はっきりしない。';
 const NOTE_T = ['熱的な型: 内陸にたまった寒気と、南〜西の暖かい風の境。暖気側の風が南〜西で、熊谷の上空1〜2.5 km の風が季節風の向き(250〜330°)でない事例。', '房総不連続線型: 冬の季節風のとき、関東に入る北寄りの風と、中部の山を南へ回り込んだ南西寄りの風の境。暖気側の風が南〜西で、熊谷の上空1〜2.5 km の風が季節風の向き(250〜330°)の事例。', 'CAD型: 山にせき止められた北東の冷たい風と、南東の暖かい風の境。Ohara and Yamazaki (2024) の基準の CAD の期間と重なる事例。', '東風型: 東寄りの暖かい風と、内陸の寒気の境にできる、CAD を伴わない沿岸前線。暖気側の風が北〜東〜南東の事例。「CAD を伴わない」は、Ohara and Yamazaki (2024) の基準に届かないという意味で、弱い北高・南低の気圧配置のものもある。線はどれも関東の東部(鹿島灘の側)にある。', '暖気側の風は南〜西だが、熊谷の上空の観測がなく、熱的な型か房総不連続線型かを決められない事例。'].map(t => t + FT0);

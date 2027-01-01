@@ -1,4 +1,4 @@
-"""論文に日付のある事例(paper_cases.csv)を、今の検出の条件 ① 海からの風・② 気温と風がどちらも不連続な組が3組以上(kanto_pair_count.py)でどのくらい拾えるか(答え合わせ、2026-12-31、ユーザーの質問。2027-01-01 に今の条件に直した)。1990年代も同じ計算をする。
+"""論文に日付のある事例(paper_cases.csv)を、今の検出の条件 ① 海からの風・② 気温と風がどちらも不連続な組が2組以上(北緯36.5度より南の地点。kanto_pair_count.py)でどのくらい拾えるか(答え合わせ、2026-12-31、ユーザーの質問。2027-01-01 に今の条件に直した)。1990年代も同じ計算をする。
 地点は、その事例のころに気温と風の観測がある地点だけ。前後36時間を計算し、①と②が同時に6時間以上続く期間(事例の期間)が、論文の期間と1時間以上重なれば「拾えた」。総観規模の前線を除く判定は使わない。
 出力: <data>/paper_now.csv と画面。使い方: python3 kanto_paper_now.py <hourly.pkl> <地点.csv> <data>"""
 import sys, pickle
@@ -16,7 +16,7 @@ if __name__ == '__main__':
         N = [n for n in ALL if P[n].loc[h, ['temp', 'ws']].notna().all(axis=1).mean() > .5]; g = lambda k: np.array([P[n].loc[h, k].values for n in N], float).T
         PR.T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); PR.Vs, PR.Us = (np.where(ws == 0, 0, -ws * fn(wd)) for fn in (np.cos, np.sin)); PR.xy = K.station_xy(S, N); PR.mask = K.make_mask(PR.xy); A, B = np.triu_indices(len(N), 1); k = PR.SL.neighbours(PR.xy); PR.A, PR.B = A[k], B[k]; PR.DS = np.hypot(*(PR.xy[PR.A] - PR.xy[PR.B]).T)
         s = sea[h].values
-        n = PC.counted(PR.T, PR.Vs, PR.Us, np.asarray(PR.xy, float), PR.A, PR.B)[2].sum(1); c = PC.met(pd.Series(s, h), pd.Series(n, h))
+        n = PC.counted(PR.T, PR.Vs, PR.Us, np.asarray(PR.xy, float), *PC.net(S, N, PR.xy))[2].sum(1); c = PC.met(pd.Series(s, h), pd.Series(n, h))
         E = PC.clusters(c); E = E[(E.start <= r.b) & (E.end >= r.a)]; i = (h >= r.a) & (h <= r.b)
-        out.append(dict(論文=r.論文, 種類=r.種類, 期間=r.期間, 地点数=len(N), 拾えた期間='、'.join(f'{a:%m/%d %H}〜{b:%m/%d %H}時' for a, b in zip(E.start, E.end)) or '×', 時間=int(i.sum()), 風=int(s[i].sum()), 組3以上=int((n[i] >= PC.N_MIN).sum()), 組の最大=int(n[i].max()), すべて=int(c[i].sum())))
+        out.append(dict(論文=r.論文, 種類=r.種類, 期間=r.期間, 地点数=len(N), 拾えた期間='、'.join(f'{a:%m/%d %H}〜{b:%m/%d %H}時' for a, b in zip(E.start, E.end)) or '×', 時間=int(i.sum()), 風=int(s[i].sum()), 組2以上=int((n[i] >= PC.N_MIN).sum()), 組の最大=int(n[i].max()), すべて=int(c[i].sum())))
     O = pd.DataFrame(out); O.to_csv(f'{D}/paper_now.csv', index=False); pd.options.display.width = 260; print(O.to_string()); z = O[O.種類 != '局地前線なし']; print((z.拾えた期間 != '×').sum(), '/', len(z))
