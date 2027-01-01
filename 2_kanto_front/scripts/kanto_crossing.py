@@ -23,7 +23,7 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_profile_runs import threshold
-from kanto_speed import L_MIN
+from kanto_front_line import L_SEG as L_MIN
 
 D_LIM = 30.0
 PAD = 3

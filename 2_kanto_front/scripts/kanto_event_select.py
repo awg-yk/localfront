@@ -5,8 +5,8 @@
   検出の条件を海からの風に変えたとき(2026-12-24)も、この判定はそのまま引き継ぐ(ユーザー)。
 今の番号での目視の判定(events_judged_new.csv)は label に書く。天気図で確認して「総観規模の前線」とした事例は外す。
 期間の途中で総観規模の寒冷前線が関東に入る事例(event_front_passage.csv。天気図で確かめた事例だけ、入った時刻 front_in を記録)は、入る前の時刻までで期間を切る。前線が入った後の時間だけの事例(until = 判定したときの期間の終わり、までに始まるもの)も外す。残りが6時間未満なら外す(理由「寒冷前線が入る前が6時間未満」。一覧の期間は切る前のまま)。
-気温差の条件(不連続線をはさむ隣どうしの2地点で 5 ℃ 以上)は、2026-12-27 から検出の毎時の条件に入れた(kanto_profile_events.satisfied)。寒冷前線の前で切ったあとも、3つの条件が6時間以上続くことを確かめる
-入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、profile_runs.csv.gz
+検出の毎時の条件は ① 海からの風、② 気温差の広がり(kanto_profile_events.satisfied。2027-01-01 から線は使わない)。寒冷前線の前で切ったあとも、2つの条件が6時間以上続くことを確かめる
+入力: <data>/profile_events.csv、events_226_judged.csv、events_judged_new.csv、event_front_passage.csv、profile_runs.csv.gz、pair_span.csv.gz
 出力: <data>/event_exclusions.csv(全事例の一覧と、外した理由)、<data>/speed_spans.csv(残した事例だけ。以後の解析はこれを読む)。番号 event は profile_events.csv の no。
 使い方: python3 kanto_event_select.py <data>
 """

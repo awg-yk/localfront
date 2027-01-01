@@ -48,7 +48,7 @@ FAC = [('dT', '前線の両側の気温差 (℃、30 km)'), ('inland_cooling', '
        ('depth_kumagaya', '熊谷の冷たい空気の層の厚さ (m)')]
 s_, m_ = Ev[Ev['class'] == 'stationary'], Ev[Ev['class'] == 'moving']
 L = ['# 局地前線の移動速度と停滞の条件(11〜3月、2009/10〜2024/25)', '',
-     f'事例: 風の境目が20 km以内に50 km以上並ぶ等温線のうち、温度傾度の合計(平均 × 長さ)が一番大きいもの(続く時刻の離れが20 km以内)・線をはさむ2地点の気温差5 ℃以上・海からの風・6時間以上で検出し、総観規模の前線を外した {len(SP)} 事例(kanto_event_select.py)。位置と速度は、5 ℃以上の組と交わる線だけで求めた。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
+     f'事例: 隣どうしの2地点の5 ℃以上の気温差が50 km以上に広がる・海からの風・6時間以上で検出し、総観規模の前線を外した {len(SP)} 事例(kanto_event_select.py)。位置と速度は、5 ℃以上の組と交わる線だけで求めた。速度が3時間以上求まった {len(Ev)} 事例、{len(sp)} 時間。',
      '速度は前線に直角、正 = 冷たい側へ進む(暖かい空気が押し込む)、負 = 暖かい側へ戻る。3時間の移動平均。', '',
      '## 速度の分布', '',
      f'- 1時間ごと(3時間平均): 中央値 {sp.v3.median():+.1f} km/h、絶対値の中央値 {sp.v3.abs().median():.1f} km/h、'
@@ -86,5 +86,5 @@ for ax, c in zip(list(axs[0, 3:]) + list(axs[1]), TT):
     data = [Ev[Ev['class'] == k][c].dropna() for k in ('stationary', 'middle', 'moving')]
     ax.boxplot(data, tick_labels=[f'stationary\n(n={len(data[0])})', f'middle\n(n={len(data[1])})', f'moving\n(n={len(data[2])})'])
     ax.set_title(TT[c], fontsize=10); ax.grid(alpha=.3)
-fig.suptitle(f'Speed of local fronts (sea wind >=5 m/s, frontogenesis line >=50 km, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
+fig.suptitle(f'Speed of local fronts (sea wind >=5 m/s, 5 K contrast over >=50 km, >=6 h), Nov-Mar 2009/10-2024/25, {len(Ev)} events', fontsize=11)
 fig.tight_layout(); fig.savefig(f'{Fg}/3_speed/speed_conditions.png', dpi=80); plt.close(fig)

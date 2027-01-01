@@ -2,7 +2,7 @@
 
 1. 気温 T と風の南風成分・東風成分を、幅 SIG(10 km)のガウスでならす(smooth)。
 2. T の等温線を STEP_T(0.5 ℃)おきに引く。点ごとに、線に直角な断面の寒気側・暖気側それぞれ SIDE_W(20 km = アメダスの間隔とほぼ同じ)の中に風の境目があるかを見る。風の境目 = 南風成分か東風成分が、寒気側の W_LV(1 m/s)未満から暖気側の W_LV 以上に変わる所(border)。南風と東風は別々に調べる(型 ty = 南・東)。暖気側が海からの風の来る側を向く部分だけを使う(南風の境目なら南寄り、東風の境目なら東寄り。seaward)。
-3. 風の境目が並ぶ部分が L_MIN(50 km)以上続くところを候補にする。HOLE(20 km)までの途切れはつなぐ(candidates)。
+3. 風の境目が並ぶ部分を候補にする。HOLE(20 km)までの途切れはつなぐ(candidates)。長さの条件はない(2027-01-01 から。それまで50 km 以上。事例は地点の観測だけで選び(kanto_pair_span.py)、線は位置を描く道具として使う。L_SEG = 10 km より短い切れ端だけは、向きが決まらないので使わない)。
 4. 熊谷が暖かい側に入る線(behind)は候補にしない(2026-12-23 ユーザーの希望。北や西の山すそに沿った、山と平野の気温差の線を減らすため)。線から見て熊谷が暖かい側にあり、しかも熊谷の気温が線の上の平均より高いとき。
 5. 1時刻だけなら、候補のうち、温度傾度の合計 = 線に沿った平均 G × 長さ(total)が一番大きい1本を前線ラインにする(lines。温度傾度は、ならす前の気温の値)。
    事例では、続く時刻(1時間の途切れは可)の線の離れ(線の点から前の線の点までの距離の中央値)を JUMP(20 km)以内とし、その中で合計の和が一番大きくなる線のつながりを選ぶ(chain)。
@@ -15,7 +15,8 @@ from scipy.interpolate import RegularGridInterpolator as RI
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from scipy.spatial import cKDTree
 import kanto_grid as K
-L_MIN, GAP, STEP, SIDE = 50, 20, 2.5, 30.0
+L_MIN, GAP, STEP, SIDE = 50, 20, 2.5, 30.0     # L_MIN は以前の方法(f_lines・band_lines)だけで使う
+L_SEG = 10              # 線の候補にする部分の最短(km)。気温と風をならす幅と同じ。切れ端を除くだけで、事例を選ぶ条件ではない
 JUMP = 20.0             # 続く時刻の線の離れの上限(km)
 SIG, HOLE = 10, 20      # ならす幅(ガウス、km) / 条件を外れても、この長さ(km)までの途切れはつなぐ
 RANGE = 10.0            # (以前の方法)選んだ等温線を、前線形成関数の重心へ寄せるときの、線を横切る方向の範囲(片側、km)
@@ -140,11 +141,11 @@ def seaward(n, ty):
     return n[:, 1] < 0 if ty == '南' else n[:, 0] > 0
 
 
-def candidates(p_, lmin=L_MIN, types='南東', temps=None):
+def candidates(p_, lmin=L_SEG, types='南東', temps=None):
     """等温線(STEP_T ℃おき。temps = 調べる温度)のうち、風の境目が並ぶ部分 = 前線ラインの候補すべて。p_ = prepare の結果"""
     T, f, fv, fu = (p_[k] for k in ('T', 'f', 'fv', 'fu')); o = []; W = {t: RI(AX, e.W, bounds_error=False) for t, e in (('南', fv), ('東', fu)) if t in types}
     for c in np.arange(np.ceil(np.nanmin(T) / STEP_T) * STEP_T, np.nanmax(T), STEP_T) if temps is None else temps:
-        for q in contour(T, float(c), L_MIN, f):
+        for q in contour(T, float(c), lmin, f):
             r = q[:, ::-1]; x, y = fv.nx(r), fv.ny(r); d = np.gradient(q, axis=0); n = np.c_[-d[:, 1], d[:, 0]] / np.hypot(*d.T)[:, None]; n = n * np.sign(np.nansum(n[:, 0] * x + n[:, 1] * y)); g = np.nan_to_num(f.G(r))
             for ty, I in W.items():
                 for a, b in spans(bridge(q, border(q, n, I) & seaward(n, ty))):
@@ -216,7 +217,7 @@ def total(m):
     return m['G'] * m['len'] / 100
 
 
-def lines(F, V, U, thr=0, lmin=L_MIN, types='南東', check=True, pick=None, move=True):
+def lines(F, V, U, thr=0, lmin=L_SEG, types='南東', check=True, pick=None, move=True):
     """F = 気温、V = 南風成分、U = 西風成分(東風成分 = −U)の格子から、前線ライン(1時刻に1本。なければ空のリスト)。候補のうち温度傾度の合計(total)が一番大きいもの。pick = (温度, 緯度, 経度)なら、その線を引き直す。thr・check・move は以前の方法の名残で、使わない
       c 等温線の温度 / ty 型(風の境目が南風か東風か) / xy 線の点 / len 長さ km / G 温度傾度の平均 ℃/100 km / ff 前線形成関数の平均(参考) / nx, ny 暖かい側を向く単位ベクトルの平均 / wn 点ごとの、線に直角で暖かい側を向く単位ベクトル / dv, de 寒気側から暖気側へ SIDE km 進む間の、南風成分・東風成分の増え方(ならした場の、線の上の傾きから)[m/s] / ext・extn は xy・wn と同じ"""
     if np.isnan(F).all() or np.isnan(V).all(): return []

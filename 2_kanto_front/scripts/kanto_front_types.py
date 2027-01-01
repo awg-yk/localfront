@@ -5,7 +5,7 @@
   房総不連続線型 = 熊谷の上空1〜2.5 km の風(期間の平均)が 250〜330°(岡 図36 = 河村 1966 の冬の季節風の主方向)
   熱的な型       = 残り(暖気側が南〜西の風で、上空は季節風の向きでない)
   判定できない   = 暖気側は南〜西の風で、熊谷の上空の観測がない
-暖気側の風 = 線をはさむ5 ℃以上の組の、暖かいほうの地点の風の平均(warming_or_cooling.csv)。上空の風 = ビューアの JSON の熊谷(1164〜2329 m)。
+暖気側の風 = 5 ℃以上の組(検出の条件②に数える組)の、暖かいほうの地点の風の平均(warming_or_cooling.csv)。上空の風 = ビューアの JSON の熊谷(1164〜2329 m)。
 確かめ: 気圧の並び。西−東 = (名古屋・浜松) − (仙台・小名浜)、南−北 = (八丈島・大島) − (新潟・仙台)、仙台 − (前橋の代わりに 長野・甲府 は標高が高いので使わず) 御前崎。
 出力: <data>/front_types.csv と画面。使い方: python3 kanto_front_types.py <data> <viewer>"""
 import sys, json
@@ -23,4 +23,4 @@ for i, r in E.iterrows():
 O = pd.DataFrame(o); O.round(2).to_csv(f'{D}/front_types.csv', index=False)
 g = O.groupby('type'); print(g[['upper_ws', 'p_we', 'p_sn', 'p_ne', 'dt', 'net', 'act']].median().round(1).assign(n=g.size(), 確認=g.confirmed.sum()).reindex(NAMES).to_string())
 print('西−東 が 2 hPa 以上', g.p_we.apply(lambda x: (x >= 2).mean()).round(2).to_dict()); q = O[O.type == NAMES[1]]; print('房総: 上空10 m/s 未満', (q.upper_ws < 10).sum(), '西高東低でない(西−東<=0)', (q.p_we <= 0).sum()); print('南−北 が 6 hPa 以上(日本海側が低い)', g.p_sn.apply(lambda x: (x >= 6).mean()).round(2).to_dict())
-print('前の37事例の型', O[O.event.isin([5, 23, 24, 25, 50, 52, 65, 89, 90, 92, 93, 101, 102, 107, 112, 115, 121, 144, 148, 150, 155, 156, 159, 175, 206, 221, 225, 239, 241, 242, 253, 260, 275, 278, 282, 285, 286])].type.value_counts().to_dict()); print('風向の境を±10°動かすと', [(a, b, int(((O.type.isin(NAMES[:2])) & O.upper_dir.between(a, b)).sum())) for a, b in ((240, 340), (250, 330), (260, 320))]); print(pd.crosstab(O.type, O.month))
+print('風向の境を±10°動かすと', [(a, b, int(((O.type.isin(NAMES[:2])) & O.upper_dir.between(a, b)).sum())) for a, b in ((240, 340), (250, 330), (260, 320))]); print(pd.crosstab(O.type, O.month))

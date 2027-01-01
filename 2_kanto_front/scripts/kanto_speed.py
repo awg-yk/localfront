@@ -1,7 +1,7 @@
 """局地前線の事例(kanto_event_select.py の局地前線の事例。条件は kanto_profile_events.py)の位置と移動速度を求め、
 動いた前線と止まった前線で、Yoshikado (1998) が挙げた停滞の条件にあたる量を比べる。
 
-【事例】 speed_spans.csv。線は、風の境目が20 km以内に50 km以上並ぶ等温線のうち、温度傾度の合計(平均 × 長さ)が一番大きいもの(1時刻に1本)で、5 ℃以上の組と少なくとも1つ交わるもの(kanto_strong_lines.py。2026-12-28 から)(kanto_front_line.py)で、事例の型(南・東)の線。
+【事例】 speed_spans.csv。線は、風の境目が20 km以内に並ぶ等温線のうち、温度傾度の合計(平均 × 長さ)が一番大きいもの(1時刻に1本)で、5 ℃以上の組と少なくとも1つ交わるもの(kanto_strong_lines.py。2026-12-28 から)(kanto_front_line.py)で、事例の型(南・東)の線。
 【位置】 事例の各時刻に格子法を計算し直し、条件を満たす前線ライン(黒線)を、同じ線の続きに沿って延ばした線(2026-12-28 からは延ばさないので、黒線そのもの)
         (温度傾度が冬の中央値6.8 ℃/100 km を下回るところか、データのある範囲の端までたどった線)を
         前線の位置とし、2 kmおきの点にする(黒線だけより長く、しきい値の前後での伸び縮みに左右されにくい)。
@@ -36,7 +36,6 @@ from kanto_common import load_stations
 
 from kanto_strong_lines import strong
 from kanto_profile_runs import threshold     # 0 = 温度傾度のしきい値は使わない
-L_MIN = 50
 DMAX, NMIN, STEP = 40.0, 10, 2.0
 
 
@@ -51,7 +50,7 @@ def hour_state(t, types='南東'):
     wd = np.array([A[n].wd.get(t, np.nan) for n in names]); Vs = -ws * np.cos(np.radians(wd)); Vs[ws == 0] = 0.0
     Us = -ws * np.sin(np.radians(wd)); Us[ws == 0] = 0.0
     F = K.interp(xy, T, mask); G, TFP, nx, ny = K.gradients(F); V = K.interp(xy, Vs, mask); U = K.interp(xy, Us, mask)
-    pk = PICK.get(t); runs = strong(FL.lines(F, V, U, THR, L_MIN, types, pick=pk), xy, T) if pk else []     # 前後の線とつながるように選んだ線(kanto_profile_runs.py。ビューアに描く線と同じ)
+    pk = PICK.get(t); runs = strong(FL.lines(F, V, U, THR, FL.L_SEG, types, pick=pk), xy, T) if pk else []     # 前後の線とつながるように選んだ線(kanto_profile_runs.py。ビューアに描く線と同じ)
     if not runs: return None
     ax = (K.GY[:, 0], K.GX[0])
     I = {k: RegularGridInterpolator(ax, np.nan_to_num(a, nan=np.nan), bounds_error=False, fill_value=np.nan)

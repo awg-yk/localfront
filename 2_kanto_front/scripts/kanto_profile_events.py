@@ -1,19 +1,19 @@
-"""海からの風(藤部 1990・1992)と前線ライン(kanto_front_line.py)で、局地前線の事例を検出する(2026-12-24 ユーザーが採用。以前は熊谷の上下の風で選んでいた。その版は b96880c:archive/4_condition_tests/scripts/kanto_profile_events.py)。
-次の3つをすべて満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とする(2026-12-27 確定。説明では ①風 ②気温差 ③不連続線 の順に書く)。
-  1. 海からの風: 銚子が北北東〜南西で 5 m/s 以上、または館山が東〜西で 5 m/s 以上
+"""海からの風(藤部 1990・1992)と地点の気温差の広がりで、局地前線の事例を検出する(2026-12-24 ユーザーが採用。以前は熊谷の上下の風で選んでいた。その版は b96880c:archive/4_condition_tests/scripts/kanto_profile_events.py)。
+次の2つを満たす時刻が6時間以上続く(1時間の途切れは可)ものを事例とする(2027-01-01 ユーザーが採用)。どちらも地点の観測だけで決まり、格子の補間や線の引き方によらない。
+  ① 海からの風: 銚子が北北東〜南西で 5 m/s 以上、または館山が東〜西で 5 m/s 以上
      (銚子の東北東〜南西と館山の東〜西南西・風速は Fujibe (1992) の海からの流れ込みの条件、館山の西は岡 (修士論文) の範囲 東〜南〜西 による(西岸の館山では西風も海を渡ってくる)。銚子の北北東〜東北東は Fujibe (1990) の NE レジーム)
-  2. 線: 風の境目(南風か東風の成分が、寒気側の 1 m/s 未満から暖気側の 1 m/s 以上に変わる所)が20 km以内に並び、暖気側が海からの風の来る側(南風の境目なら南寄り、東風の境目なら東寄り)を向く部分が50 km以上続く等温線のうち、温度傾度の合計(線に沿った平均 × 長さ)が一番大きいもの(1時刻に1本。kanto_front_line.py。2026-12-30 から)。続く時刻の線の離れは20 km以内とし、その中で温度傾度の合計の和が一番大きくなるように選ぶ(kanto_profile_runs.py)。離れが20 kmを超えて続かないときは、そこで事例を分ける。
-  3. 気温差: 2 の線をはさむ(結ぶ線分が線と交わる。kanto_pair5_test.sides)隣どうしの2地点(ドロネーの網、40 km 以内)の1組以上で、気温差(暖気側 − 寒気側。10 km より近い組だけ ℃/10 km)が T_MIN = 5 ℃ 以上(profile_runs.csv.gz の c1)。沿岸前線の定義(約5〜10 ℃/10 km、AMS Glossary)による。届かない時刻は局地前線とみなさない
+  ② 気温差の広がり: 隣どうしの2地点(ドロネーの網、40 km 以内)の組で、気温差が 5 ℃ 以上あり、暖かい側の地点だけに海からの風(南風か東風の成分 1 m/s 以上)があるものが、50 km 以上の範囲に広がる(一番遠い2組の中点の距離。kanto_pair_span.py)。5 ℃ は沿岸前線の定義(約5〜10 ℃/10 km、AMS Glossary)、50 km はアメダスの間隔の約2倍
+線(kanto_front_line.py、③ 不連続線)は、選んだ事例の前線の位置を描く道具で、事例を選ぶ条件には使わない。2026-12-31 までは、線が50 km 以上続くこと、線をはさむ組が 5 ℃ 以上あることを条件にしていた(その版は 2add982)。線の長さは格子の間隔や引き方で変わり、ほかの人が再現しにくいためやめた。
 外すもの: 総観規模の前線の形 = 熊谷の寒気の層(下から続く北風の層)が600 m 以上ある時刻が半分以上で、風向が上空へ反時計回りに30°以上回る事例。CAD型(線を越えるときの風の変わり方が、南北より東西で大きい)は外さない。熊谷の上空の観測がない事例は判定できないので外さない(nowp = 1)。目で局地前線と確かめた事例(events_judged_new.csv)は、この自動の判定では外さない。
 使わないもの(2026-12-24 にやめた。ユーザーの判断): 熊谷の地上風(寒気側の弱い風は向きが定まらず、海からの風に見えることがある)、熊谷の上空の南風(満たさない事例の多くは西風)、上空の観測の抜けの割合と2014年1〜3月の除外(よい事例でも拾えない)、館山の 2 m/s。
 出力: <data>/profile_events.csv(no 番号、ctype 冷気層の型、old = 重なる以前の226事例の番号、new = 重なりなし、cad = 論文の方法の CAD と重なる、cho・tat = 銚子・館山の海からの風がある時刻の割合。番号は event_numbers.csv を期間の重なりで引き継ぎ、重ならない事例は新しい番号)
 使い方: python3 kanto_profile_events.py <data>"""
 import sys
 import numpy as np, pandas as pd
-import kanto_front_line as FL
+import kanto_front_line as FL, kanto_pair_span as PS
 from kanto_profile_runs import flags
 from kanto_profile_eval import truth, hit, events
-PCT, L_MIN, DUR, T_MIN = 100, 50, 6, 5.0   # PCT 100 = 温度傾度のしきい値なし(kanto_profile_runs.py)
+PCT, DUR, T_MIN = 100, 6, 5.0   # PCT 100 = 温度傾度のしきい値なし(kanto_profile_runs.py)
 COLD_H, COLD_SHARE, TURN = 600, .5, 30   # 総観規模の前線の形(cold_types)
 SEEN = r'局地前線に見える|局地前線\(|局地前線だけ|CAD|暖域内の局地前線|冬型の気圧配置による局地前線|総観規模の前線の影響を受けた局地前線|判断できない\(天気図では寒冷前線の位置が不明'
 LINE = {k: (lambda R, k=k: R['ty'] == k) for k in '南東'}
@@ -25,14 +25,13 @@ def pair_line(D, t):
 
 
 def satisfied(D, f):
-    """3つの条件をすべて満たす時刻の、線のつながりの番号(毎時。満たさない時刻は 0)。続く線の離れが20 kmを超えると、別のつながりになる"""
-    R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); R = R[R.core == 1]; w = f.sea_cho | f.sea_tat; assert w[R.t].all() and (R.c1 >= T_MIN).all() and (R.len >= L_MIN).all()
-    return R.groupby('t').chain.first().reindex(f.index).fillna(0).astype(int)
+    """条件 ①② を満たす時刻は 1、満たさない時刻は 0(毎時)"""
+    return ((f.sea_cho | f.sea_tat) & (PS.read(D).span.reindex(f.index) >= PS.SPAN)).astype(int)
 
 
 def detect(c):
-    """つながりごとに、6時間以上(1時間の途切れは可)続くものを事例とする"""
-    E = [events((q == k).values, q.index, DUR) for k, q in ((k, c[g.index[0]:g.index[-1]]) for k, g in c[c > 0].groupby(c[c > 0]))]; return pd.concat([e for e in E if len(e)]).sort_values('start').reset_index(drop=True)
+    """6時間以上(1時間の途切れは可)続くものを事例とする"""
+    return events((c > 0).values, c.index, DUR)
 
 
 def cold_types(D, f, E):
@@ -62,9 +61,9 @@ def numbers(D, E):
 
 
 def front_lines(D, ty=None):
-    """3つの条件を満たす時刻の線(core = 1)。ty = 型(南・東。省くと両方)。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
+    """条件 ①② を満たす時刻の線(core = 1)。ty = 型(南・東。省くと両方)。戻り値 t = 線の時刻(ns)、off・cells = 線 q の格子の番号は cells[off[q]:off[q + 1]]、sel = 条件を満たす線の番号"""
     R = pd.read_csv(f'{D}/profile_runs.csv.gz', parse_dates=['t']); z = np.load(f'{D}/profile_runs_cells.npz'); off = np.r_[0, np.cumsum(z['n'])]
-    sel = np.flatnonzero(((R.core == 1) & (R.pct == PCT) & (R.len >= L_MIN) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)])).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
+    sel = np.flatnonzero(((R.core == 1) & (R.pct == PCT) & np.logical_or.reduce([LINE[k](R) for k in ([ty] if ty else LINE)])).values); return R.t.values.astype('datetime64[ns]').astype(np.int64)[sel], off, z['cells'], sel
 
 
 if __name__ == '__main__':

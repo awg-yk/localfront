@@ -1,12 +1,12 @@
 """11〜3月のすべての時刻に、前線ラインを引く(検出 kanto_profile_events.py が読む)。ほかに、毎時の風の指標(flags)を作る関数。
-線 = 風の境目が20 km以内に50 km以上並ぶ等温線のうち、温度傾度の合計(平均 × 長さ)が一番大きいもの(1時刻に1本。5 ℃以上の隣どうしの組と交わるものだけ)。続く時刻の離れを20 km以内とし、温度傾度の合計の和が一番大きくなるつながりを選ぶ(kanto_front_line.py の chain、choose。2026-12-30 から)。
+線 = 風の境目が20 km以内に並ぶ等温線(長さの条件はない。2027-01-01 から)のうち、温度傾度の合計(平均 × 長さ)が一番大きいもの(1時刻に1本。5 ℃以上の隣どうしの組と交わるものだけ)。続く時刻の離れを20 km以内とし、温度傾度の合計の和が一番大きくなるつながりを選ぶ(kanto_front_line.py の chain、choose。2026-12-30 から)。
   2026-12-24 までは、熊谷の上下の風の形を満たす時刻だけで、上位30%・40%の線も書き出していた(b96880c:archive/4_condition_tests/ の古い試しは、そのファイルを使う。作り直すには、git の履歴 8269a41 のこのスクリプトを使う)。
-出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty(風の境目が南風か東風か)、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均(参考)、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら3つの条件(海からの風・気温差・線)を満たす時刻)、profile_runs_cells.npz(線が通る格子)、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
+出力: <data>/profile_runs.csv.gz(線ごと: 時刻、しきい値、型 ty(風の境目が南風か東風か)、長さ、傾度、dv・de = 線を寒気側から暖気側へ越えるときの南風・東風成分の増え方、位置、nx・ny = 暖かい側を向く単位ベクトルの平均、c = 等温線の温度、ff = 前線形成関数の平均(参考)、c1 = はさむ組の気温差の最大(10 km より近い組は ℃/10 km)、chain = つながりの番号、core = 1 なら検出の条件(① 海からの風・② 気温差の広がり)を満たす時刻)、profile_runs_cells.npz(線が通る格子)、pair5_lines.csv.gz(core の線だけ、1時刻に1行)
 使い方: python3 kanto_profile_runs.py <hourly.pkl> <stations.csv> <data> [候補.pkl(なければ作り、あれば読む)]"""
 import os, sys, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL
+import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL, kanto_pair_span as PS
 from kanto_common import load_stations
 PCT = (100,)   # 温度傾度のしきい値(上位何%か)。100 = しきい値なし(2026-12-28 から。それまで 20)
 SEA = 5   # 海からの風の下限(m/s。藤部 1990・1992)
@@ -97,7 +97,7 @@ def pick_run(a):
 
 
 def choose(C, on, pool):
-    """C = 毎時の候補、on = 海からの風がある時刻。戻り値 {時刻の番号: (候補の番号, つながりの番号, core)}。core 1 = 3つの条件を満たす時刻だけでつないだ線(検出に使う)、0 = そのほかの時刻(ビューアに描くだけ。まず core の線から前後へ JUMP km 以内でたどり、core の線とその続きから PAD 時間より離れた残りは、風の条件なしで同じようにつなぐ)"""
+    """C = 毎時の候補、on = 検出の条件 ①② を満たす時刻。戻り値 {時刻の番号: (候補の番号, つながりの番号, core)}。core 1 = ①② を満たす時刻だけでつないだ線、0 = そのほかの時刻(ビューアに描くだけ。まず core の線から前後へ JUMP km 以内でたどり、core の線とその続きから PAD 時間より離れた残りは、風の条件なしで同じようにつなぐ)"""
     S = {}; has = np.array([len(q) > 0 for q in C]); n = 0; w = lambda q: [(z['w'], z['q']) for z in q]
     def run(ok, core):
         nonlocal n
@@ -125,9 +125,9 @@ if __name__ == '__main__':
     else:
         with Pool(4) as p: C = list(p.imap(one, range(len(H)), chunksize=32))
         if CP: pickle.dump(C, open(CP, 'wb'))
-    with Pool(4) as p: S = choose(C, (f.sea_cho | f.sea_tat).values, p)
+    with Pool(4) as p: S = choose(C, ((f.sea_cho | f.sea_tat) & (PS.read(D).span.reindex(H) >= PS.SPAN)).values, p)
     ks = sorted(S)
     with Pool(4) as p: Z = dict(zip(ks, p.imap(moved, [(k, C[k][S[k][0]]) for k in ks], chunksize=32)))
     X = [(H[k], PCT[0], ty, m, S[k][1], S[k][2]) for k in ks for m in [C[k][S[k][0]]] for ty in m['ty']]; COL = 'len G dv de lat lon nx ny c ff c1 pairs d1'.split()
     d = pd.DataFrame([(t, p, ty, *[m[c] for c in COL], ch, core) for t, p, ty, m, ch, core in X], columns=['t', 'pct', 'ty', *COL, 'chain', 'core']); d.round(3).to_csv(f'{D}/profile_runs.csv.gz', index=False); np.savez_compressed(f'{D}/profile_runs_cells.npz', n=[len(Z[k]) for k in ks for _ in C[k][S[k][0]]['ty']], cells=np.concatenate([Z[k] for k in ks for _ in C[k][S[k][0]]['ty']]).astype(np.int32))
-    q = d[d.core == 1].drop_duplicates('t'); q.assign(k=1)['t k len G dv de lat lon pairs d1 c1'.split()].round(3).to_csv(f'{D}/pair5_lines.csv.gz', index=False); print('線のある時刻', d.t.nunique(), ' 3つの条件を満たす時刻', len(q), ' つながり', q.chain.nunique())
+    q = d[d.core == 1].drop_duplicates('t'); q.assign(k=1)['t k len G dv de lat lon pairs d1 c1'.split()].round(3).to_csv(f'{D}/pair5_lines.csv.gz', index=False); print('線のある時刻', d.t.nunique(), ' ①②を満たし線のある時刻', len(q), ' つながり', q.chain.nunique())
