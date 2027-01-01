@@ -1,5 +1,5 @@
-"""5 ℃以上の気温差(検出の条件②に数える組。kanto_pair_span.py)が、暖気側が暖まってできたのか、寒気側が冷えてできたのかを事例ごとに調べる(2026-12-31、ユーザーの質問「夜に内陸が冷えただけの気温差と本当の前線を区別する方法」)。検出の条件には使わない。
-気温差が最大の時刻に数えた組(一番長いつながりに入る組)の、暖かい側・冷たい側の地点の平均気温について、事例の開始の back 時間前からの変化を求め、同じ地点の平年の変化(16冬の月・時刻ごとの平均)を引く(dwa・dca)。
+"""5 ℃以上の気温差(検出の条件②に数える組。kanto_pair_count.py)が、暖気側が暖まってできたのか、寒気側が冷えてできたのかを事例ごとに調べる(2026-12-31、ユーザーの質問「夜に内陸が冷えただけの気温差と本当の前線を区別する方法」)。検出の条件には使わない。
+気温差が最大の時刻に数えた組の、暖かい側・冷たい側の地点の平均気温について、事例の開始の back 時間前からの変化を求め、同じ地点の平年の変化(16冬の月・時刻ごとの平均)を引く(dwa・dca)。
 型: 暖気側が平年より1 ℃以上暖まった = warm、寒気側だけが平年より1 ℃以上冷えた = cool、どちらもなし = none。注意: 風が強いだけでも夜は冷えにくいので、warm がすべて暖気の流れ込みとは限らない。
 出力: <data>/warming_or_cooling.csv と画面。使い方: python3 kanto_warming_or_cooling.py <hourly.pkl> <data> <viewer>"""
 import sys, json, pickle
@@ -12,7 +12,7 @@ o=[]
 for e in M['events']:
     i=e['id']
     if i>1000 or i not in X.index: continue
-    F=json.load(open(f'{V}ev_{i}.json'))['frames']; f=[[*a[:2],[a[2][j] for j in a[4]],*a[3:]] for a in Q[str(i)]['f']]; k=[j for j,a in enumerate(F) if a['in'] and f[j][2]]
+    F=json.load(open(f'{V}ev_{i}.json'))['frames']; f=Q[str(i)]['f']; k=[j for j,a in enumerate(F) if a['in'] and f[j][2]]
     if not k: continue
     tv={j:F[j]['T'] for j in k}; j=max(k,key=lambda j:max(tv[j][p[0]]-tv[j][p[1]] for p in f[j][2])); t=pd.Timestamp(F[j]['t']); b,a=[sorted({st[p[q]] for p in f[j][2]}) for q in(0,1)]   # a 寒気側 b 暖気側(組は [暖かい側, 冷たい側])
     s=X.start[i]-3*h; d=lambda z,n,b0=3:z.loc[t,n].mean()-z.loc[X.start[i]-b0*h,n].mean(); HR=[pd.Timestamp(F[j]['t']) for j in k]; con=[]

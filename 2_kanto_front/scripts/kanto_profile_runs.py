@@ -6,7 +6,7 @@
 import os, sys, pickle
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL, kanto_pair_span as PS
+import kanto_grid as K, kanto_front_line as FL, kanto_strong_lines as SL, kanto_pair_count as PC
 from kanto_common import load_stations
 PCT = (100,)   # 温度傾度のしきい値(上位何%か)。100 = しきい値なし(2026-12-28 から。それまで 20)
 SEA = 5   # 海からの風の下限(m/s。藤部 1990・1992)
@@ -125,7 +125,7 @@ if __name__ == '__main__':
     else:
         with Pool(4) as p: C = list(p.imap(one, range(len(H)), chunksize=32))
         if CP: pickle.dump(C, open(CP, 'wb'))
-    with Pool(4) as p: S = choose(C, PS.met(f.sea_cho | f.sea_tat, PS.read(D).span).values, p)
+    with Pool(4) as p: S = choose(C, PC.met(f.sea_cho | f.sea_tat, PC.read(D).n).values, p)
     ks = sorted(S)
     with Pool(4) as p: Z = dict(zip(ks, p.imap(moved, [(k, C[k][S[k][0]]) for k in ks], chunksize=32)))
     X = [(H[k], PCT[0], ty, m, S[k][1], S[k][2]) for k in ks for m in [C[k][S[k][0]]] for ty in m['ty']]; COL = 'len G dv de lat lon nx ny c ff c1 pairs d1'.split()

@@ -1,0 +1,48 @@
+"""検出の条件② 気温と風がどちらも不連続な組の数(2027-01-01 ユーザーが採用。同じ日の前の版は kanto_pair_span.py = つながった組で50 km 以上。つながりが1地点で切れて事例を落とすのと、決まりが複雑なのでやめた)。地点の観測だけで、毎時に計算する(格子の補間や線は使わない)。
+  組 = 隣どうしの2地点(ドロネーの網、DMAX = 40 km 以内)で、次をすべて満たすもの
+    気温: T_MIN = 5 ℃ 以上の差(10 km より近い組だけ ℃/10 km)
+    風1: 暖かい側の地点だけに海からの風がある(南風か東風の成分が、暖かい側で W_LV = 1 m/s 以上、冷たい側で 1 m/s 未満。南風と東風は別々に調べ、どちらかが当てはまればよい)
+    風2: 2地点の風の差(暖かい側 - 冷たい側)のうち、ぶつかる向き(暖かい側 → 冷たい側)か、低気圧性にすれ違う向き(暖かい側から冷たい側を見て右)の成分が W_LV 以上
+  条件② = 組が N_MIN = 3 組以上(線が三角形を2つ続けて通り抜けると、辺を3本横切る。組が隣り合うことは求めない)
+条件を満たす時刻 met = ① 海からの風 と ② が同時に満たされ、それが DUR = 6 時間以上続く(1時間の途切れは可)期間の中の、①② を満たす時刻。事例 = その期間
+出力: <data>/pair_count.csv.gz(t, n5 = 5 ℃以上の組の数(風は問わない), n1 = 風1 も満たす組の数, n = 条件②の組の数)
+使い方: python3 kanto_pair_count.py <hourly.pkl> <地点.csv> <data>"""
+import sys, pickle
+import numpy as np, pandas as pd
+import kanto_grid as K, kanto_front_line as FL
+from kanto_common import load_stations
+from kanto_grid_cells import event_spans
+from kanto_pair_span import pairs, warm_sea
+N_MIN, DUR = 3, 6
+
+
+def read(D): return pd.read_csv(f'{D}/pair_count.csv.gz', index_col='t', parse_dates=True)
+
+
+def counted(T, V, U, xy, A, B):
+    """T・V(南風成分)・U(西風成分) = (時刻, 地点)。戻り値 = 5 ℃以上か(時刻, 組)、風1 も満たすか、条件②に数えるか、暖かい側・冷たい側の地点の番号"""
+    DS = np.hypot(*(xy[A] - xy[B]).T); v, one, h, c = warm_sea(T, V, U, A, B, DS); r = np.arange(len(T))[:, None]; du, dv = U[r, h] - U[r, c], V[r, h] - V[r, c]; nx, ny = (xy[c] - xy[h]).transpose(2, 0, 1) / DS
+    with np.errstate(invalid='ignore'): return v, one, one & (np.maximum(du * nx + dv * ny, du * ny - dv * nx) >= FL.W_LV), h, c
+
+
+def runs(on):
+    """on(毎時)が DUR 時間以上続く期間(1時間の途切れは可)。冬ごとに分けて調べる"""
+    blk = (on.index.to_series().diff() != pd.Timedelta('1h')).cumsum().values; return [s for _, q in on.groupby(blk) for s in event_spans(q, min_h=DUR)]
+
+
+def met(sea, n):
+    """sea = 海からの風があるか(毎時)、n = 組の数。戻り値 = 条件を満たす時刻か(毎時)"""
+    c = sea.astype(bool) & (n.reindex(sea.index) >= N_MIN); on = pd.Series(False, c.index)
+    for a, b in runs(c): on[a:b] = True
+    return on & c
+
+
+def clusters(on):
+    """met の時刻から事例を作る。戻り値 = 開始・終了・条件を満たす時刻の数 n"""
+    return pd.DataFrame([(a, b, int(on[a:b].sum())) for a, b in runs(on)], columns=['start', 'end', 'n'])
+
+
+if __name__ == '__main__':
+    HP, SPT, D = sys.argv[1:4]; I = pd.read_csv(f'{D}/profile_hourly.csv.gz', index_col=0, parse_dates=True).index; P = pickle.load(open(HP, 'rb')); S = load_stations(SPT); N = [n for n in S if n in P]; xy = np.asarray(K.station_xy(S, N), float); g = lambda k: np.array([P[n][k][~P[n].index.duplicated()].reindex(I).values for n in N], float).T
+    T, ws, wd = g('temp'), g('ws'), np.radians(g('wd')); V, U = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); v, one, ok, _, _ = counted(T, V, U, xy, *pairs(xy))
+    O = pd.DataFrame(dict(n5=v.sum(1), n1=one.sum(1), n=ok.sum(1)), index=pd.Index(I, name='t')); O.to_csv(f'{D}/pair_count.csv.gz'); print(len(O), '組のある時刻', int((O.n > 0).sum()), f' {N_MIN}組以上', int((O.n >= N_MIN).sum()))
