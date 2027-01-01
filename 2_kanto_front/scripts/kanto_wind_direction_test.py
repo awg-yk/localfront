@@ -19,10 +19,10 @@ P = pickle.load(open(HP, 'rb')); St = load_stations(SPT); ALL = [n for n in St i
 
 def masks(N, h):
     """戻り値 = {決め方: 数える組か(時刻, 組)}, 組の地点, 位置"""
-    xy = np.asarray(K.station_xy(St, N), float); A, B = PC.pairs(xy); T, ws, wd = (np.array([P[n][k].reindex(h).values for n in N], float).T for k in ('temp', 'ws', 'wd')); wd = np.radians(wd); V, U = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); _, one, now, a, b = PC.counted(T, V, U, xy, A, B)
+    xy = np.asarray(K.station_xy(St, N), float); A, B = PC.pairs(xy); T, ws, wd = (np.array([P[n][k].reindex(h).values for n in N], float).T for k in ('temp', 'ws', 'wd')); wd = np.radians(wd); V, U = np.where(ws == 0, 0, -ws * np.cos(wd)), np.where(ws == 0, 0, -ws * np.sin(wd)); _, one, _, a, b = PC.counted(T, V, U, xy, A, B)
     r = np.arange(len(h))[:, None]; nx, ny = (xy[b] - xy[a]).transpose(2, 0, 1) / np.hypot(*(xy[A] - xy[B]).T); hn, cn, hp, cp = (U[r, k] * p + V[r, k] * q for p, q in ((nx, ny), (ny, -nx)) for k in (a, b)); an = np.abs((np.degrees(wd[r, a] - wd[r, b]) + 180) % 360 - 180)
     with np.errstate(invalid='ignore'):
-        cv, cy = hn - cn, hp - cp; o = {'今': now, '寄': one & (cv >= 1), '離無': now & (cv >= 0), '逆': one & ((cv >= 1) & (cn <= 0) | (cy >= 1) & (cp <= 0)), '寄逆': one & ((cv >= 1) | (cy >= 1) & (cp <= 0))}
+        cv, cy = hn - cn, hp - cp; now = one & (np.maximum(cv, cy) >= 1); o = {'今': now, '寄': one & (cv >= 1), '離無': now & (cv >= 0), '逆': one & ((cv >= 1) & (cn <= 0) | (cy >= 1) & (cp <= 0)), '寄逆': one & ((cv >= 1) | (cy >= 1) & (cp <= 0) & (hp > 0))}
         for x in (45, 60, 90): o[f'角{x}'] = now & ((ws[r, b] < 1) | (an >= x))
     return o, A, B, xy
 

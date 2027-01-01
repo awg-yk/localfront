@@ -2,7 +2,9 @@
   組 = 隣どうしの2地点(ドロネーの網、DMAX = 40 km 以内)で、次をすべて満たすもの
     気温: T_MIN = 5 ℃ 以上の差(10 km より近い組だけ ℃/10 km)
     風1: 暖かい側の地点だけに海からの風がある(南風か東風の成分が、暖かい側で W_LV = 1 m/s 以上、冷たい側で 1 m/s 未満。南風と東風は別々に調べ、どちらかが当てはまればよい)
-    風2: 2地点の風の差(暖かい側 - 冷たい側)のうち、ぶつかる向き(暖かい側 → 冷たい側)か、低気圧性にすれ違う向き(暖かい側から冷たい側を見て右)の成分が W_LV 以上
+    風2: 次のどちらか(2027-01-01 に直した。それまでは、同じ向きの風の速さの差だけでもすれ違いとして数えていた)
+      ぶつかる = 2地点の風の差(暖かい側 - 冷たい側)の、暖かい側 → 冷たい側の向きの成分が W_LV 以上
+      反対向きにすれ違う = 2地点を結ぶ線に直角な成分(暖かい側から冷たい側を見て右が正)が、暖かい側で正、冷たい側で 0 以下、その差が W_LV 以上(低気圧性)
   条件② = 組が N_MIN = 3 組以上(線が三角形を2つ続けて通り抜けると、辺を3本横切る。組が隣り合うことは求めない)
 条件を満たす時刻 met = ① 海からの風 と ② が同時に満たされ、それが DUR = 6 時間以上続く(1時間の途切れは可)期間の中の、①② を満たす時刻。事例 = その期間
 出力: <data>/pair_count.csv.gz(t, n5 = 5 ℃以上の組の数(風は問わない), n1 = 風1 も満たす組の数, n = 条件②の組の数)
@@ -21,8 +23,8 @@ def read(D): return pd.read_csv(f'{D}/pair_count.csv.gz', index_col='t', parse_d
 
 def counted(T, V, U, xy, A, B):
     """T・V(南風成分)・U(西風成分) = (時刻, 地点)。戻り値 = 5 ℃以上か(時刻, 組)、風1 も満たすか、条件②に数えるか、暖かい側・冷たい側の地点の番号"""
-    DS = np.hypot(*(xy[A] - xy[B]).T); v, one, h, c = warm_sea(T, V, U, A, B, DS); r = np.arange(len(T))[:, None]; du, dv = U[r, h] - U[r, c], V[r, h] - V[r, c]; nx, ny = (xy[c] - xy[h]).transpose(2, 0, 1) / DS
-    with np.errstate(invalid='ignore'): return v, one, one & (np.maximum(du * nx + dv * ny, du * ny - dv * nx) >= FL.W_LV), h, c
+    DS = np.hypot(*(xy[A] - xy[B]).T); v, one, h, c = warm_sea(T, V, U, A, B, DS); r = np.arange(len(T))[:, None]; nx, ny = (xy[c] - xy[h]).transpose(2, 0, 1) / DS; hn, cn, hp, cp = (U[r, k] * p + V[r, k] * q for p, q in ((nx, ny), (ny, -nx)) for k in (h, c))
+    with np.errstate(invalid='ignore'): return v, one, one & ((hn - cn >= FL.W_LV) | (hp - cp >= FL.W_LV) & (cp <= 0) & (hp > 0)), h, c
 
 
 def runs(on):

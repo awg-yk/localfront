@@ -26,7 +26,7 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     e.pop('un',None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
-A=pd.read_csv(D+'event_number_map_203.csv').set_index('new')   # nw = 気温差の条件を「気温と風がどちらも不連続な組が3組以上、①と同時に6時間以上」に変えて加わった(前の167事例にない)
+A=pd.read_csv(D+'event_number_map_190.csv').set_index('new')   # nw = 気温差の条件を「気温と風がどちらも不連続な組が3組以上、①と同時に6時間以上」に変えて加わった(その前の167事例にない)
 for e in M['events']:
     for k in ('ad','ag','bb','bg','nw'): e.pop(k,None)
     if e['cls'] in FR: e.update({} if A.no167[e['id']]<=167 else {'nw':1})
