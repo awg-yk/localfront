@@ -135,12 +135,14 @@ label{display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px;cur
 <label><input type="checkbox" id="c-t" checked> 地点の気温の数字</label>
 <label><input type="checkbox" id="c-n"> 地点名</label>
 <label><input type="checkbox" id="c-g" checked> 前線ライン(黒。点線 = 条件を満たさない時刻)</label>
+<label><input type="checkbox" id="c-sw" checked> 新しい線の案(紫の太い帯。見比べ用)</label>
 <label for="pu">隣どうしの2地点の数字</label>
 <select id="pu"><option value="d">気温差(℃)</option><option value="g">温度傾度(℃/10 km)</option></select>
 <label><input type="checkbox" id="c-p5" checked> 隣どうしの数字: 5 ℃以上の組</label>
 <label><input type="checkbox" id="c-p6"> 隣どうしの数字: 5 ℃未満の組</label>
 <div style="margin-top:8px" id="cbox"><div id="cbar"></div><div class="ticks"><span id="t0"></span><span id="tn"></span><span id="t1"></span></div></div>
 <div class="key"><i></i>前線ライン(黒の実線)。前線の位置を示すための線で、事例を選ぶ条件には使っていない。風の境目(南風か東風の成分が 1 m/s の線)が20 km以内に並んでいる等温線のうち、温度傾度の合計(線に沿った平均 × 長さ。ならす前の気温の値)が一番大きいものを、1時刻に1本選ぶ。等温線は0.5 ℃おきに試し、5 ℃以上の組と交わるものだけを使う。暖気側が海からの風の来る側(南風の境目なら南寄り、東風の境目なら東寄り)を向く部分だけを使う(内陸の冷気や東京湾の周りを回り込む部分は使わない)。続く時刻の線の離れは20 km以内とする。20 km以内につながる線がないときは、離れた線に移ることがある(その時刻の速さは求めない)。気温と風は10 kmの幅でならし、20 kmまでの途切れはつなぐ。10 kmより短い切れ端と、熊谷が暖気側に入る線は使わない</div>
+<div class="key"><i style="border-top:9px solid #b48be0"></i>紫の太い帯: 新しい線の案(まだ採用していない)。黒い線は補間した風から風の境目を探すが、紫は赤い組と同じ風の見方(隣どうしの2地点の風)を使う。等温線が横切る隣どうしの組のうち、風の条件(暖かい側に海からの風があり、ぶつかるか低気圧性にすれ違う)を満たす所を、40 kmまでの途切れを許してつなぐ。そのうち、赤い組を1つ以上横切り、温度傾度の合計が一番大きいものを1時刻に1本選ぶ。点線は、条件を満たさない時刻。黒と重なる所は、黒い線の両わきに紫が見える。局地前線の事例だけにある</div>
 <div class="key"><svg width="34" height="14" aria-hidden="true"><line x1="3" y1="7" x2="33" y2="7" stroke="#111" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 9"/></svg>黒の点線: 同じ引き方の線だが、その時刻に条件(海からの風と、赤い組が2組以上。両方が同時に6時間以上続く)を満たさないか、前後の時刻の線とつながらないもの。理由は「前線ライン」の欄に書いてある</div>
 <div class="key"><i style="border-top:4px solid #d0021b"></i>赤い組(条件②に数える組): 北緯36.5度(灰色の破線)より南の、隣どうしの2地点(40 km以内)で、気温差が5 ℃以上あり、暖かい側の地点に海からの風(南風か東風の成分)があり、冷たい側との間で風がぶつかるか、反対向きに低気圧性にすれ違うもの。風の強さは問わない。同じ向きで速さだけが違う風は、冷たい側が風下で弱ければ「ぶつかる」として数え、すれ違いには数えない。静穏(0.2 m/s以下)は風0とする。冷たい側が静穏の組は、向きがないので、すれ違いには数えず、暖かい側の風が冷たい側へ向かうときだけ「ぶつかる」として数える。2組以上あれば条件②を満たす。数字は気温差(℃。10 km より近い組だけ ℃/10 km)</div>
 <div class="key"><i style="border-top:4px solid #1f5fa8"></i>青い組: 気温差は5 ℃以上だが、風が上の条件に合わないもの。数えない</div>
@@ -363,6 +365,7 @@ function draw() {
     cx.strokeText(t_, x - 46 * d, y + 12 * d); cx.fillStyle = '#6a3d9a'; cx.fillText(t_, x - 46 * d, y + 12 * d);
   });
   if ($('c-p6').checked) drawP6(d);
+  if ($('c-sw').checked) drawSW(d);
   // 前線ライン(実線 = 条件を満たす時刻。点線 = 満たさない時刻か、つながらない線)
   for (const L of f.lines) {
     if (!$('c-g').checked) continue;
@@ -436,6 +439,14 @@ async function loadAq() {   // 選んだときだけ読む
   if (!aqSrc.has(key)) aqSrc.set(key, fetch(key).then(q => { if (!q.ok) throw new Error(`${key} ${q.status}`); return q.json(); }).then(unz).catch(err => { aqSrc.delete(key); throw err; }));
   try { const q = await aqSrc.get(key); if (cur.id === id && $('aq').value === k) { AQ = M.pack ? q[id] : q; draw(); } }
   catch (err) { console.error(err); $('aqnote').textContent = '監視局のデータを読み込めませんでした。項目を選び直してください。'; }
+}
+// ---- 比べる用: 風の見方を②とそろえた線の案(scripts/make_viewer_samewind.py の samewind.json。採用していない)
+let SW = null;
+fetch('samewind.json').then(q => q.json()).then(q => { SW = q; if (cur) draw(); }).catch(err => console.error(err));   // なくても、ほかの表示は使える
+function drawSW(d) {
+  const L = SW && cur && SW[cur.id] && SW[cur.id][fi]; if (!L) return;
+  cx.save(); cx.beginPath(); L[1].forEach(([lo, la], i) => { const [x, y] = P(lo / 1000, la / 1000); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+  cx.lineJoin = 'round'; cx.lineCap = 'round'; cx.setLineDash(L[0] ? [.1, 15 * d] : []); cx.strokeStyle = 'rgba(124,58,205,.62)'; cx.lineWidth = (L[0] ? 9 : 13) * d; cx.stroke(); cx.restore();
 }
 // ---- 隣どうしの2地点の気温差と、条件②に数える組(scripts/make_viewer_pair.py の pair.json)
 let P5 = null;
@@ -729,7 +740,7 @@ $('pe').addEventListener('click', () => moveEvent(-1));
 $('ne').addEventListener('click', () => moveEvent(1));
 $('shade').addEventListener('change', () => { legend(); draw(); });
 $('aq').addEventListener('change', () => { AQ = null; draw(); if (cur) loadAq(); });
-['c-tc', 'c-wv', 'c-wu', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'pu', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
+['c-tc', 'c-wv', 'c-wu', 'c-p', 'c-ps', 'c-w', 'c-t', 'c-n', 'c-g', 'c-sw', 'pu', 'c-p5', 'c-p6', 'c-aw'].forEach(id => $(id).addEventListener('change', draw));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if ($('big').open) { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { showBig(bi + k); e.preventDefault(); } return; }
