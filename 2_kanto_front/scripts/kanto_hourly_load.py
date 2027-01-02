@@ -5,12 +5,14 @@
     4行目=「風向」ラベル、5行目=品質情報/均質番号のラベル、6行目以降=データ。
   - 1地点あたり8列:  気温, 気温の品質, 気温の均質番号, 風速, 風速の品質, 風向, 風向の品質, 風向の均質番号
   - 時刻は 'YYYY/M/D H:MM:SS'(JST、その時刻の「終わり」の観測値)。各月の最終行は翌月1日0:00。
-  - 風向は16方位の日本語名(北, 北北東, ...)。静穏は空欄(NaN)になる。
+  - 風向は16方位の日本語名(北, 北北東, ...)。静穏(風速 0.2 m/s 以下)は空欄(NaN)になる。calm() で、静穏の風速を 0.0 にそろえる
+    (2027-01-02 から。それまでは 0.1・0.2 m/s のまま残り、風の成分を「風速が 0 のときだけ 0」と計算するスクリプトで、風の観測なしの扱いになっていた)。
 品質情報(実データで確認): 8=正常(値あり)。0・1・空=欠測(値なし)。5=値ありだが準正常(そのまま使う)。
 
 出力: 地点名→DataFrame(index=時刻JST, 列 temp, ws, wd(度, 北=0 時計回り, 風の吹いてくる向き))。
     load_hourly(zip_path, cache=None) を使う。cache にパスを渡すとpickleに保存して2回目以降は速い。
 使い方: python3 kanto_hourly_load.py <zip> <cache.pkl>   (点検の表示)
+       python3 kanto_hourly_load.py --calm <前の cache.pkl> <新しい cache.pkl>   (作り直さずに、静穏だけを直す)
 """
 import sys, io, csv, zipfile, pickle, os
 import numpy as np, pandas as pd
@@ -25,6 +27,15 @@ def _num(x):
         return float(x)
     except ValueError:
         return np.nan
+
+
+CALM = 0.2   # m/s。気象庁の静穏の上限
+
+
+def calm(A):
+    """静穏(風速 CALM 以下で風向がない)の風速を 0.0 にする。A を直接書きかえる"""
+    for d in A.values(): d.loc[(d.ws <= CALM) & d.wd.isna(), 'ws'] = 0.0
+    return A
 
 
 def load_hourly(zip_path, cache=None):
@@ -54,12 +65,14 @@ def load_hourly(zip_path, cache=None):
         d = pd.concat(L)
         d = d[~d.index.duplicated(keep='first')].sort_index()   # 月境界の重複(翌月1日0:00)を除く
         out[st] = d
+    calm(out)
     if cache:
         pickle.dump(out, open(cache, 'wb'))
     return out
 
 
 if __name__ == '__main__':
+    if sys.argv[1] == '--calm': pickle.dump(calm(pickle.load(open(sys.argv[2], 'rb'))), open(sys.argv[3], 'wb')); sys.exit()
     A = load_hourly(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
     print(len(A), '地点')
     for st, d in A.items():
