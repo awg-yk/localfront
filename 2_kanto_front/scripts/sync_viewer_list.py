@@ -26,7 +26,7 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     e.pop('un',None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
-A=pd.read_csv(D+'event_number_map_317.csv').set_index('new')   # nw = 条件②の風1で、冷たい側に海からの風がないことを求めるのをやめて加わった(その前の287事例にない)、pw = その1つ前に、風の境を 1 m/s から 0 に変えて加わった(257事例になく、287事例にある)
+A=pd.read_csv(D+'event_number_map_313.csv').set_index('new')   # nw = 条件②の風1で、冷たい側に海からの風がないことを求めるのをやめて加わった(287事例になく、317事例にある。そのあと静穏のすれ違いを数えないことにして313事例。加わった事例はない)、pw = その1つ前に、風の境を 1 m/s から 0 に変えて加わった(257事例になく、287事例にある)
 for e in M['events']:
     for k in ('ad','ag','bb','bg','nw','pw'): e.pop(k,None)
     if e['cls'] in FR: e.update({'nw':1} if not A.no287[e['id']]<=287 else {} if A.no257[e['id']]<=257 else {'pw':1})
@@ -36,7 +36,7 @@ json.dump(M,open('events.json','w'),ensure_ascii=False,separators=(',',':')); n=
 s=open('index.html').read(); old=int(re.search(r'局地前線\((\d+)事例\)',s)[1]); s=s.replace(f'{old}事例',f'{N}事例')
 c=lambda k:sum(e['cls']==k for e in f)
 s,k=re.subn(r'(\(901〜)\d+(。)',rf'\g<1>{900+ex}\g<2>',s); assert k==1; s,k=re.subn(r'(\(501〜)\d+(。)',rf'\g<1>{500+RM}\g<2>',s); assert k==1; s,k=re.subn(r'(古い順の1〜)\d+(で)',rf'\g<1>{N}\g<2>',s); assert k==1
-for pat,v in ((r'(満たすが外した)\d+(事例\(901)',ex),(r'(当てはまらない)\d+(事例\(501)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(局地前線のうち、まだ目で確認していない)\d+(事例)',n('un')),(r'(>今回の作り直しで加わった\()\d+(事例\))',n('nw')),(r'(今回の作り直しで加わった)\d+(事例: )',n('nw')),(r'(>1つ前の作り直しで加わった\()\d+(事例\))',n('pw')),(r'(1つ前の作り直しで加わった)\d+(事例: )',n('pw')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(観測がない)\d+(事例は)',n('nowp'))):
+for pat,v in ((r'(満たすが外した)\d+(事例\(901)',ex),(r'(当てはまらない)\d+(事例\(501)',RM),(r'(入れていない)\d+(事例)',ex+RM),(r'(外した事例\()\d+(事例\))',ex+RM),(r'(>まだ目で確認していない\()\d+(事例\))',n('un')),(r'(局地前線のうち、まだ目で確認していない)\d+(事例)',n('un')),(r'(>1つ前の作り直しで加わった\()\d+(事例\))',n('nw')),(r'(1つ前の作り直しで加わった)\d+(事例: )',n('nw')),(r'(>2つ前の作り直しで加わった\()\d+(事例\))',n('pw')),(r'(2つ前の作り直しで加わった)\d+(事例: )',n('pw')),(r'(停滞\()\d+(事例\))',c('stationary')),(r'(中間\()\d+(事例\))',c('middle')),(r'(移動\()\d+(事例\))',c('moving')),(r'(観測がない)\d+(事例は)',n('nowp'))):
     s,k=re.subn(pat,rf'\g<1>{v}\g<2>',s); assert k==1,(pat,k)
 for j in range(5): s,k=re.subn(rf'(<option value="t{j}">[^<(]+\()\d+(事例\))',rf'\g<1>{sum(e.get("ft")==j for e in f)}\g<2>',s); assert k==1,j
 open('index.html','w').write(s); print(N,ex,{k:n(k) for k in('cad','un','nw','pw','nowp')},'外れた',RM)
