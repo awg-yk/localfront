@@ -2610,3 +2610,8 @@ matplotlib は pip で導入が必要だった。
   - 同じ向きでも横の差が低気圧性なら数える場合の中身(ユーザーの質問): 自動で除いた後 342 → 352。加わる10事例のうち7は、暖かい側が銚子の組で足りない時刻が埋まって6時間になる(銚子の足した組を除くと345)。足した組1685のうち733(43%)が銚子。銚子は全時刻の95〜97%で鹿嶋・香取・横芝光より風が強いので、前線がなくても横の差が出る。加わる10事例は、今の条件でも数える組が延べ12〜33あり、続く時間が6時間に少し足りないもの。採用は未決定
   - 定義との照らし合わせ(ユーザーの質問「定義的にはどうなるか」): AMS Glossary の coastal front は "marked by a distinct cyclonic windshift"、荒木(2015)は「明瞭な低気圧性の水平風の変化」。どちらも「低気圧性」と「明瞭な変化」を求め、反対向きであることは求めていない(反対向きは Claude が銚子の速さの差を除くために入れた決まり)。windshift の角度の目安は NWCG(米国の山火事の用語集、航空用)に「平均風向が15分未満に45度以上変わる、風速6ノット以上」とある。時間の変化の決まりで、2地点の比べにそのまま当てはまるものではない。AMS Glossary の windshift と cyclonic shear の項は、ネットワークの制限で読めていない
   - これにより、Claude の勧めを「今のまま」から「低気圧性の差があり、風向が45度以上違う組も数える」(自動で除いた後346)に変えた。採用は未決定
+  - 定義の中の「暖気側は内陸へ向かう風」(2027-01-02、ユーザーの質問。原文で確認): 書いてある
+    - Fujibe (1990) 本文: "define a coastal front simply as the bo[un]dary of warm air associated with an onshore wind and colder air in the inland, without regard to its formation process"(要旨にも同じ趣旨)。Suzuki et al. (2021) もこの定義を引用。Fujibe (1992) は Nielsen (1989) を引いて "a MF between maritime air and a colder airmass trapped inland"
+    - AMS Glossary: 定義の1文は低気圧性の風の変化と温度差だけ。説明文に "a warmer onshore flow encounters a colder continental air stream"、"an axis of enhanced thermal contrast and a maximum in cyclonic vorticity and convergence"、解消は "the cessation of onshore flow"
+    - どれも冷たい側の風向は決めていない → 冷たい側の条件を外したことと合う。「内陸へ向かう」は海から陸への向きのことで、2地点を結ぶ線に沿って冷たい地点へ向かうことまでは求めていない
+    - 段階2(ぶつかる・すれ違う)をやめ、暖かい側の海からの風だけにすると、①②を満たす406 → 自動で除いた後372(今342)。今の317のうち316、CAD30は23。風の不連続を確かめないことになる。採用しない案
