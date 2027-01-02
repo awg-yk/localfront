@@ -2,10 +2,11 @@
   使う地点 = 北緯 LAT_MAX = 36.5 度より南の52地点(2027-01-01、ユーザーが採用)。北の奥の8地点(大田原・北茨城・大子・那須烏山・常陸大宮・鹿沼・日立・宇都宮)は、冬型の風のときに冷気がたまった谷とまわりの気温差を数えてしまうので使わない(比較は kanto_region_station_test.py)。不連続線の計算には今までどおり60地点を使う
   組 = 使う地点の中で隣どうしの2地点(使う地点だけで作ったドロネーの網、DMAX = 40 km 以内)で、次をすべて満たすもの
     気温: T_MIN = 5 ℃ 以上の差(10 km より近い組だけ ℃/10 km)
-    風1: 暖かい側の地点だけに海からの風がある(南風か東風の成分が、暖かい側で W_LV = 1 m/s 以上、冷たい側で 1 m/s 未満。南風と東風は別々に調べ、どちらかが当てはまればよい)
+    風1: 暖かい側の地点だけに海からの風がある(南風か東風の成分が、暖かい側で 0 より大きく、冷たい側で 0 以下。南風と東風は別々に調べ、どちらかが当てはまればよい)
     風2: 次のどちらか(2027-01-01 に直した。それまでは、同じ向きの風の速さの差だけでもすれ違いとして数えていた)
-      ぶつかる = 2地点の風の差(暖かい側 - 冷たい側)の、暖かい側 → 冷たい側の向きの成分が W_LV 以上
-      反対向きにすれ違う = 2地点を結ぶ線に直角な成分(暖かい側から冷たい側を見て右が正)が、暖かい側で正、冷たい側で 0 以下、その差が W_LV 以上(低気圧性)
+      ぶつかる = 2地点の風の差(暖かい側 - 冷たい側)の、暖かい側 → 冷たい側の向きの成分が 0 より大きい
+      反対向きにすれ違う = 2地点を結ぶ線に直角な成分(暖かい側から冷たい側を見て右が正)が、暖かい側で正、冷たい側で 0 以下(低気圧性)
+      風1・風2 とも、2027-01-02 までは 0 ではなく 1 m/s を境にしていた(ユーザーが採用。根拠のあいまいな数字をなくし、風の向きだけで決める。比較は kanto_zero_wind_test.py)。静穏は風0
   条件② = 組が N_MIN = 2 組以上(線が三角形を1つ通り抜けると、辺を2本横切る。組が隣り合うことは求めない。3組だと、前線が東岸に沿う CAD 型の事例を落とすので、2027-01-01 に 3 → 2 に変えた)
 条件を満たす時刻 met = ① 海からの風 と ② が同時に満たされ、それが DUR = 6 時間以上続く(1時間の途切れは可)期間の中の、①② を満たす時刻。事例 = その期間
 出力: <data>/pair_count.csv.gz(t, n5 = 5 ℃以上の組の数(風は問わない), n1 = 風1 も満たす組の数, n = 条件②の組の数)
@@ -16,7 +17,7 @@ import kanto_grid as K, kanto_front_line as FL
 from kanto_common import load_stations
 from kanto_grid_cells import event_spans
 from kanto_pair_span import pairs, warm_sea
-N_MIN, DUR, LAT_MAX = 2, 6, 36.5
+N_MIN, DUR, LAT_MAX, W_MIN = 2, 6, 36.5, 1e-9   # W_MIN = 0 より大きいとみなす風の成分(m/s。計算の丸めで 0 がわずかに正になるのを除くための値)
 
 
 def read(D): return pd.read_csv(f'{D}/pair_count.csv.gz', index_col='t', parse_dates=True)
@@ -29,8 +30,8 @@ def net(S, N, xy):
 
 def counted(T, V, U, xy, A, B):
     """T・V(南風成分)・U(西風成分) = (時刻, 地点)。戻り値 = 5 ℃以上か(時刻, 組)、風1 も満たすか、条件②に数えるか、暖かい側・冷たい側の地点の番号"""
-    DS = np.hypot(*(xy[A] - xy[B]).T); v, one, h, c = warm_sea(T, V, U, A, B, DS); r = np.arange(len(T))[:, None]; nx, ny = (xy[c] - xy[h]).transpose(2, 0, 1) / DS; hn, cn, hp, cp = (U[r, k] * p + V[r, k] * q for p, q in ((nx, ny), (ny, -nx)) for k in (h, c))
-    with np.errstate(invalid='ignore'): return v, one, one & ((hn - cn >= FL.W_LV) | (hp - cp >= FL.W_LV) & (cp <= 0) & (hp > 0)), h, c
+    DS = np.hypot(*(xy[A] - xy[B]).T); v, one, h, c = warm_sea(T, V, U, A, B, DS, W_MIN); r = np.arange(len(T))[:, None]; nx, ny = (xy[c] - xy[h]).transpose(2, 0, 1) / DS; hn, cn, hp, cp = (U[r, k] * p + V[r, k] * q for p, q in ((nx, ny), (ny, -nx)) for k in (h, c))
+    with np.errstate(invalid='ignore'): return v, one, one & ((hn - cn >= W_MIN) | (hp >= W_MIN) & (cp < W_MIN)), h, c
 
 
 def runs(on):

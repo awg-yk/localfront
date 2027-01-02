@@ -26,10 +26,10 @@ for e in M['events']:
 for e in M['events']:   # un = まだ目で確認していない(人の判定 label がない)
     e.pop('un',None)
     if e['cls'] in FR and not isinstance(X.label[e['id']],str): e['un']=1
-A=pd.read_csv(D+'event_number_map_257.csv').set_index('new')   # nw = 静穏(0.2 m/s 以下)を風0として数えるように直して加わった(その前の240事例にない)、pw = その1つ前に、北緯36.5度より南・2組以上に変えて加わった(190事例になく、240事例にある)
+A=pd.read_csv(D+'event_number_map_287.csv').set_index('new')   # nw = 条件②の風の境を 1 m/s から 0 に変えて加わった(その前の257事例にない)、pw = その1つ前に、静穏を風0として数えるように直して加わった(240事例になく、257事例にある)
 for e in M['events']:
     for k in ('ad','ag','bb','bg','nw','pw'): e.pop(k,None)
-    if e['cls'] in FR: e.update({'nw':1} if not A.no240[e['id']]<=240 else {} if A.no190[e['id']]<=190 else {'pw':1})
+    if e['cls'] in FR: e.update({'nw':1} if not A.no257[e['id']]<=257 else {} if A.no240[e['id']]<=240 else {'pw':1})
 T=pd.read_csv(D+'front_types.csv').set_index('event').type; TN=['熱的な型','房総不連続線型','CAD型','東風型','判定できない']   # ft = でき方による型(kanto_front_types.py。一覧を変えたら先に動かし直す)
 for e in M['events']: e.pop('ft',None); e.update({'ft':TN.index(T[e['id']])} if e['cls'] in FR else {})
 json.dump(M,open('events.json','w'),ensure_ascii=False,separators=(',',':')); n=lambda k:sum(1 for e in f if e.get(k)); N=len(f); ex=sum(e['cls']=='ex' for e in M['events'])

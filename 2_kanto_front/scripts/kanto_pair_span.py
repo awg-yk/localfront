@@ -24,9 +24,9 @@ def pairs(xy):
     A, B = np.triu_indices(len(xy), 1); k = SL.neighbours(xy); return A[k], B[k]
 
 
-def warm_sea(T, V, U, A, B, DS):
-    """T・V(南風成分)・U(西風成分) = (時刻, 地点)。戻り値 = 5 ℃以上か(時刻, 組)、条件②に数える組か、暖かい側・冷たい側の地点の番号"""
-    d = T[:, A] - T[:, B]; v = np.nan_to_num((np.abs(d) / np.minimum(DS, 10) * 10).round(3)) >= SL.T_MIN; h, c, r = np.where(d > 0, A, B), np.where(d > 0, B, A), np.arange(len(T))[:, None]; w = FL.W_LV
+def warm_sea(T, V, U, A, B, DS, w=FL.W_LV):
+    """T・V(南風成分)・U(西風成分) = (時刻, 地点)。戻り値 = 5 ℃以上か(時刻, 組)、条件②に数える組か、暖かい側・冷たい側の地点の番号。w = 風の成分の境(m/s。今の条件は 0、前の版は 1)"""
+    d = T[:, A] - T[:, B]; v = np.nan_to_num((np.abs(d) / np.minimum(DS, 10) * 10).round(3)) >= SL.T_MIN; h, c, r = np.where(d > 0, A, B), np.where(d > 0, B, A), np.arange(len(T))[:, None]
     with np.errstate(invalid='ignore'): return v, v & (((V[r, h] >= w) & (V[r, c] < w)) | ((-U[r, h] >= w) & (-U[r, c] < w))), h, c
 
 
